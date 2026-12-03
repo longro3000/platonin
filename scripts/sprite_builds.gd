@@ -23,6 +23,7 @@ const SPLITS := {
 	"res://art/village.pxl": "res://assets/background",
 	"res://art/arrow.pxl": "res://assets/sprites",
 	"res://art/icons.pxl": "res://assets/ui",
+	"res://art/props.pxl": "res://assets/props",
 }
 
 
