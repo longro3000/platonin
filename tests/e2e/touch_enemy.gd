@@ -1,18 +1,16 @@
-# ABOUTME: End-to-end test for contact damage: runs at the archer without attacking, must lose a heart by touching it,
+# ABOUTME: End-to-end test for contact damage: RouteBot runs at the archer without attacking, must lose a heart touching it,
 # ABOUTME: then use the post-hit pass-through window to get past it. Run headless like the other e2e scripts.
 extends SceneTree
 
+const RouteBot := preload("res://tests/e2e/route_bot.gd")
 const MAX_FRAMES := 1200
-const JUMP_AT_X := 640.0
-const JUMP_HOLD_FRAMES := 20
 ## The run succeeds once the player is this far past the archer.
 const PAST_ARCHER := 40.0
 
 var _level: Level
 var _archer: Enemy
+var _bot: RouteBot
 var _frame := 0
-var _jumped := false
-var _jump_hold_left := 0
 var _contact_hits := 0
 var _finished := false
 
@@ -26,7 +24,8 @@ func _initialize() -> void:
 	archer.tuning.attack_range = -1.0
 	root.add_child(_level)
 	_level.respawned.connect(func() -> void: _fail("player died or fell at frame %d" % _frame))
-	_send(&"move_right", true)
+	_bot = RouteBot.new(_level)
+	_bot.fights = false
 
 
 ## The player's @onready vars and the enemies' groups are only ready on the first frame.
@@ -44,7 +43,7 @@ func _physics_process(_delta: float) -> bool:
 	if _frame > MAX_FRAMES:
 		_fail("timed out at x=%.0f (contact hits %d)" % [_level.player.global_position.x, _contact_hits])
 		return true
-	_drive_jump()
+	_bot.step()
 	var player := _level.player
 	if is_instance_valid(_archer) and player.global_position.x > _archer.global_position.x + PAST_ARCHER:
 		_finish()
@@ -65,26 +64,6 @@ func _finish() -> void:
 		_contact_hits, player.health.hp, player.health.max_hp])
 	_finished = true
 	quit(0)
-
-
-func _drive_jump() -> void:
-	if _jump_hold_left > 0:
-		_jump_hold_left -= 1
-		if _jump_hold_left == 0:
-			_send(&"jump", false)
-		return
-	var player := _level.player
-	if not _jumped and player.global_position.x >= JUMP_AT_X and player.is_on_floor():
-		_send(&"jump", true)
-		_jump_hold_left = JUMP_HOLD_FRAMES
-		_jumped = true
-
-
-func _send(action: StringName, pressed: bool) -> void:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = pressed
-	Input.parse_input_event(event)
 
 
 func _fail(reason: String) -> void:

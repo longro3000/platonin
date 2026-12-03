@@ -1,9 +1,14 @@
-# ABOUTME: End-to-end test for line of sight: RouteBot plays to the samurai's ground, hides left of the step block,
-# ABOUTME: and the samurai must not notice; climbing over the block into view must get him spotted.
+# ABOUTME: End-to-end test for line of sight: RouteBot hides behind the crate (archer must not draw), then left of the
+# ABOUTME: step block (samurai must not notice); climbing over the block into view must get him spotted.
 extends SceneTree
 
 const RouteBot := preload("res://tests/e2e/route_bot.gd")
-const MAX_FRAMES := 1500
+const MAX_FRAMES := 1800
+## Behind the crate on GroundB: stop once this close to the crate's left face. Must be wider than RouteBot's
+## OBSTACLE_PROBE gap (24px from the player's center, 8px from his edge), or the bot hops onto the crate first,
+## where the archer can rightly see him over it.
+const CRATE_STOP_GAP := 14.0
+const CRATE_HIDE_FRAMES := 90
 ## Where the bot stops: on GroundC, left of the StepBlock (x 1960..2040) that stands between it and the samurai.
 const HIDE_AT_X := 1880.0
 const HIDE_FRAMES := 120
@@ -13,12 +18,13 @@ const REVEALED_AT_X := 2050.0
 ## Frames the samurai gets to react once the player is in view.
 const SPOT_FRAMES := 60
 
-enum Phase { APPROACH, HIDE, CLIMB, IN_VIEW }
+enum Phase { TO_CRATE, BEHIND_CRATE, APPROACH, HIDE, CLIMB, IN_VIEW }
 
 var _level: Level
 var _bot: RouteBot
 var _samurai: Enemy
-var _phase := Phase.APPROACH
+var _archer: Enemy
+var _phase := Phase.TO_CRATE
 var _frame := 0
 var _phase_frames := 0
 var _post_x := 0.0
@@ -38,6 +44,7 @@ func _physics_process(_delta: float) -> bool:
 		return true
 	if _frame == 0:
 		_samurai = _level.get_node("SamuraiGate")
+		_archer = _level.get_node("ArcherGroundB")
 		_post_x = _samurai.global_position.x
 	_frame += 1
 	_phase_frames += 1
@@ -45,6 +52,10 @@ func _physics_process(_delta: float) -> bool:
 		_fail("timed out in phase %s at x=%.0f" % [Phase.keys()[_phase], _level.player.global_position.x])
 		return true
 	match _phase:
+		Phase.TO_CRATE:
+			_to_crate()
+		Phase.BEHIND_CRATE:
+			_behind_crate()
 		Phase.APPROACH:
 			_approach()
 		Phase.HIDE:
@@ -54,6 +65,29 @@ func _physics_process(_delta: float) -> bool:
 		Phase.IN_VIEW:
 			_watch_samurai_react()
 	return false
+
+
+func _to_crate() -> void:
+	var player := _level.player
+	var crate: StaticBody2D = _level.get_node("CoverCrate")
+	var crate_left := crate.global_position.x - 16.0
+	if player.is_on_floor() and player.standing_on() == _level.get_node("GroundB") \
+			and player.global_position.x + 16.0 >= crate_left - CRATE_STOP_GAP:
+		_release_moves()
+		_enter(Phase.BEHIND_CRATE)
+		return
+	_bot.step()
+
+
+func _behind_crate() -> void:
+	if _archer.brain.state != EnemyBrain.State.IDLE:
+		_fail("archer drew on Hopmaru hiding behind the crate (player at %s)" % _level.player.global_position)
+		return
+	if _phase_frames < CRATE_HIDE_FRAMES:
+		return
+	print("E2E hide: archer never drew while Hopmaru crouched behind the crate for %d frames" % CRATE_HIDE_FRAMES)
+	_bot._move_dir = 0  # the bot let go of both keys while hiding
+	_enter(Phase.APPROACH)
 
 
 func _approach() -> void:
@@ -95,7 +129,7 @@ func _watch_samurai_react() -> void:
 	var chased := _samurai.global_position.x < _post_x - _samurai.tuning.patrol_distance - 4.0
 	var attacking := _samurai.brain.state != EnemyBrain.State.IDLE
 	if chased or attacking:
-		print("E2E PASS: hidden behind the block Hopmaru went unnoticed; in view he was spotted within %d frames" % _phase_frames)
+		print("E2E PASS: unnoticed behind crate and block; in view the samurai spotted him within %d frames" % _phase_frames)
 		_finished = true
 		quit(0)
 	elif _phase_frames > SPOT_FRAMES:

@@ -9,6 +9,8 @@ const MIN_ENEMY_TRAVEL := 20.0
 ## Player body 32x32 and enemy body 28x32: closer than this on both axes means overlapping (1px slack).
 const OVERLAP_X := 29.0
 const OVERLAP_Y := 31.0
+## The moving high ledge must carry the player at least this far.
+const MIN_RIDE := 40.0
 ## Extra pass-through frames allowed per hit, for walking out of an enemy after the window ends.
 const PASS_THROUGH_SLACK_FRAMES := 30
 
@@ -25,6 +27,9 @@ var _overlap_frames := 0
 var _pass_through_frames := 0
 ## Hits the player took during the run.
 var _hits := 0
+## How far the moving ledge carried the player.
+var _ridden := 0.0
+var _ledge_last_x := 0.0
 var _finished := false
 
 
@@ -49,6 +54,14 @@ func _track_enemy_travel() -> void:
 	for enemy in get_nodes_in_group("enemies"):
 		var travel: Array = _enemy_travel[enemy.name]
 		travel[1] = maxf(travel[1], absf(enemy.global_position.x - travel[0]))
+
+
+func _track_ride() -> void:
+	var ledge: Platform = _level.get_node("LedgeHigh")
+	var player := _level.player
+	if player.is_on_floor() and player.standing_on() == ledge:
+		_ridden += absf(ledge.global_position.x - _ledge_last_x)
+	_ledge_last_x = ledge.global_position.x
 
 
 func _on_health_changed(hp: int, max_hp: int) -> void:
@@ -79,6 +92,7 @@ func _physics_process(_delta: float) -> bool:
 		_fail("timed out after %d frames at x=%.0f" % [MAX_FRAMES, _level.player.global_position.x])
 		return true
 	_track_enemy_travel()
+	_track_ride()
 	_check_enemy_overlap()
 	_bot.step()
 	return false
@@ -109,9 +123,13 @@ func _on_completed() -> void:
 	if _pass_through_frames > allowed:
 		_fail("player passed through enemies for %d frames but %d hit(s) allow only %d" % [_pass_through_frames, _hits, allowed])
 		return
+	if _ridden < MIN_RIDE:
+		_fail("the moving ledge only carried the player %.0fpx" % _ridden)
+		return
 	var walked := ", ".join(_enemy_travel.keys().map(func(n: String) -> String: return "%s %.0fpx" % [n, _enemy_travel[n][1]]))
 	var player: Player = _level.player
 	print("E2E walked: " + walked)
+	print("E2E rode the moving ledge %.0fpx" % _ridden)
 	print("E2E solid enemies: 0 overlap frames; %d pass-through frames after %d hit(s)" % [_pass_through_frames, _hits])
 	print("E2E PASS: level completed in %d frames; dummies hit=%d/%d; enemies defeated=%d; player hp=%d/%d" % [
 		_frame, throw_target.hits_taken, slash_target.hits_taken, _enemies_defeated, player.health.hp, player.health.max_hp])

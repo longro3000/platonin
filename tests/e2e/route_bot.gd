@@ -1,9 +1,18 @@
-# ABOUTME: Shared e2e driver that plays the main level with real input events: runs right, jumps the gaps,
-# ABOUTME: hits the training dummies, and fights every enemy it meets wherever that enemy has walked to.
+# ABOUTME: Shared e2e driver that plays the main level with real input events: runs right, jumps gaps and obstacles,
+# ABOUTME: rides the moving ledge, hits the dummies, and fights every enemy it can see wherever it has walked to.
 extends RefCounted
 
-## X positions where the bot jumps, in order: first pit, low ledge, high ledge, step block.
-const JUMP_AT_X := [640.0, 1260.0, 1440.0, 1900.0]
+## X positions where the bot jumps, in order: first pit, low ledge, step block. The moving high ledge is
+## boarded by timing instead (see _drive_moving_ledge), and crates or barrels are hopped when bumped into.
+const JUMP_AT_X := [640.0, 1260.0, 1900.0]
+## On the low ledge, wait here for the moving ledge.
+const WAIT_FOR_LEDGE_AT_X := 1430.0
+## Jump once the moving ledge's left edge is this close to the low ledge's right edge.
+const BOARD_GAP := 70.0
+## Step off the moving ledge once it is this close to its far end.
+const ALIGHT_MARGIN := 6.0
+## Look this far ahead of the player's center for an obstacle to hop.
+const OBSTACLE_PROBE := 24.0
 const JUMP_HOLD_FRAMES := 20
 ## Dummy attacks in route order; the bot keeps running while it swings or throws.
 const DUMMY_ATTACKS := [
@@ -25,6 +34,8 @@ const ATTACK_GAP_FRAMES := 24
 const TAP_FRAMES := 2
 
 var level: Level
+## When false, the bot ignores enemies and just runs the route.
+var fights := true
 
 var _next_jump := 0
 var _jump_hold_left := 0
@@ -52,13 +63,59 @@ func restart_on(fresh: Level) -> void:
 func step() -> void:
 	_tick_releases()
 	_attack_wait = maxi(_attack_wait - 1, 0)
-	var enemy := _nearest_enemy_in_reach()
+	var enemy := _nearest_enemy_in_reach() if fights else null
 	if enemy:
 		_fight(enemy)
 		return
+	if _drive_moving_ledge():
+		return
 	_set_move(1)
 	_drive_jump()
+	_hop_obstacle()
 	_drive_dummies()
+
+
+## Handles the low ledge -> moving ledge -> GroundC crossing. Returns true while it is in charge of movement.
+func _drive_moving_ledge() -> bool:
+	var player := level.player
+	var low: Platform = level.get_node("LedgeLow")
+	var moving: Platform = level.get_node("LedgeHigh")
+	var floor := player.standing_on()
+	if _jump_hold_left > 0:
+		return false  # mid-jump: keep running right; _drive_jump lets go of the button
+	if floor == low and player.is_on_floor() and player.global_position.x >= WAIT_FOR_LEDGE_AT_X:
+		var gap := (moving.global_position.x - moving.size.x / 2.0) - (low.global_position.x + low.size.x / 2.0)
+		if gap <= BOARD_GAP:
+			_set_move(1)
+			_start_jump()
+		else:
+			_set_move(0)
+		return true
+	if floor == moving and player.is_on_floor():
+		var at_far_end := moving.position.x >= _moving_far_x(moving) - ALIGHT_MARGIN
+		_set_move(1 if at_far_end else 0)
+		return true
+	return false
+
+
+func _moving_far_x(moving: Platform) -> float:
+	return moving.route_start().x + moving.travel.x
+
+
+## Jumps over a crate, barrel or other low obstacle right in front of the player.
+func _hop_obstacle() -> void:
+	var player := level.player
+	if _jump_hold_left > 0 or not player.is_on_floor() or _move_dir == 0:
+		return
+	var from := player.global_position
+	if _world_hit(from, from + Vector2(OBSTACLE_PROBE * _move_dir, 0.0)):
+		_start_jump()
+
+
+## True when level geometry (not the player) lies between the two points.
+func _world_hit(from: Vector2, to: Vector2) -> bool:
+	var query := PhysicsRayQueryParameters2D.create(from, to, Combat.WORLD_LAYER, [level.player.get_rid()])
+	return not level.get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func _nearest_enemy_in_reach() -> Enemy:
@@ -75,6 +132,8 @@ func _nearest_enemy_in_reach() -> Enemy:
 		var reach := THROW_REACH if enemy.tuning.attack_kind == EnemyTuning.AttackKind.RANGED else MELEE_ENGAGE
 		if absf(offset.y) > SAME_LEVEL or absf(offset.x) > reach:
 			continue
+		if _world_hit(player.global_position, enemy.global_position):
+			continue  # behind cover: no clear shot
 		if absf(offset.x) < best_dist:
 			best = enemy
 			best_dist = absf(offset.x)
@@ -111,9 +170,13 @@ func _drive_jump() -> void:
 		return
 	var player := level.player
 	if player.global_position.x >= JUMP_AT_X[_next_jump] and player.is_on_floor():
-		send(&"jump", true)
-		_jump_hold_left = JUMP_HOLD_FRAMES
+		_start_jump()
 		_next_jump += 1
+
+
+func _start_jump() -> void:
+	send(&"jump", true)
+	_jump_hold_left = JUMP_HOLD_FRAMES
 
 
 func _drive_dummies() -> void:

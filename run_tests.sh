@@ -20,4 +20,4 @@ echo "== End-to-end contact damage =="
 godot --headless --fixed-fps 60 -s res://tests/e2e/touch_enemy.gd
 
 echo "== End-to-end line of sight =="
-godot --headless --fixed-fps 60 -s res://tests/e2e/hide_from_samurai.gd
+godot --headless --fixed-fps 60 -s res://tests/e2e/hide_behind_cover.gd
