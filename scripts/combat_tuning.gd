@@ -31,3 +31,5 @@ extends Resource
 @export var hurt_stun_time: float = 0.25
 ## Velocity applied when hurt: x away from the attack, y upward (negative).
 @export var knockback: Vector2 = Vector2(220, -280)
+## Seconds after a hit during which the player can walk through enemies (kept up while still inside one).
+@export var pass_through_time: float = 0.5

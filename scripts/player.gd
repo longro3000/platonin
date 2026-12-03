@@ -1,4 +1,4 @@
-# ABOUTME: Hopmaru the player: reads input actions, moves via PlatformerMotion, fights via CombatState, and takes hits.
+# ABOUTME: Hopmaru the player: moves via PlatformerMotion, fights via CombatState, takes hits, and is blocked by enemies.
 # ABOUTME: Movement and combat feel come from the MovementTuning and CombatTuning resources assigned in the scene.
 class_name Player
 extends CharacterBody2D
@@ -21,10 +21,13 @@ var _motion: PlatformerMotion
 var _combat: CombatState
 var _facing_left: bool = false
 var _hurt_timer: float = 0.0
+## Seconds left in which a recent hit lets the player walk through enemies.
+var _pass_through_timer: float = 0.0
 ## Targets already struck by the current katana swing, so each is hit once per swing.
 var _slash_hits: Array[Area2D] = []
 
 @onready var _sprite: AnimatedSprite2D = $Sprite
+@onready var _body_shape: CollisionShape2D = $CollisionShape2D
 @onready var _attack_pivot: Node2D = $AttackPivot
 @onready var _katana: Area2D = $AttackPivot/KatanaHitbox
 @onready var _slash_arc: AnimatedSprite2D = $AttackPivot/SlashArc
@@ -42,6 +45,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	health.tick(delta)
 	_hurt_timer = maxf(_hurt_timer - delta, 0.0)
+	_pass_through_timer = maxf(_pass_through_timer - delta, 0.0)
+	_update_enemy_collision()
 	var stunned := _hurt_timer > 0.0
 
 	var input_dir := 0.0 if stunned else Input.get_axis("move_left", "move_right")
@@ -68,6 +73,7 @@ func respawn_at(spawn_position: Vector2) -> void:
 func revive() -> void:
 	health.reset()
 	_hurt_timer = 0.0
+	_pass_through_timer = 0.0
 	health_changed.emit(health.hp, health.max_hp)
 
 
@@ -83,6 +89,8 @@ func take_hit(damage: int, from_direction: float = 0.0) -> void:
 	var push := from_direction if from_direction != 0.0 else -facing()
 	velocity = Vector2(push * combat.knockback.x, combat.knockback.y)
 	_hurt_timer = combat.hurt_stun_time
+	_pass_through_timer = combat.pass_through_time
+	_update_enemy_collision()
 	HitEffects.flash(_sprite)
 	HitEffects.damage_number(get_parent(), global_position, damage, HitEffects.PLAYER_HURT_COLOR)
 	HitEffects.sparks(get_parent(), global_position, push, Color(1, 0.4, 0.4))
@@ -90,6 +98,29 @@ func take_hit(damage: int, from_direction: float = 0.0) -> void:
 	health_changed.emit(health.hp, health.max_hp)
 	if health.is_dead():
 		died.emit()
+
+
+## True while enemies do not block the player: shortly after a hit, and for as long as the player is still inside one.
+func passes_through_enemies() -> bool:
+	return collision_mask & Combat.ENEMY_BODY_LAYER == 0
+
+
+## Enemies block the player except during the pass-through window after a hit. When the window ends while the
+## player overlaps an enemy, they stay passable until clear, so the physics never shoves them out of the enemy.
+func _update_enemy_collision() -> void:
+	var passing := _pass_through_timer > 0.0 or (passes_through_enemies() and _overlaps_enemy_body())
+	if passing:
+		collision_mask &= ~Combat.ENEMY_BODY_LAYER
+	else:
+		collision_mask |= Combat.ENEMY_BODY_LAYER
+
+
+func _overlaps_enemy_body() -> bool:
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = _body_shape.shape
+	query.transform = _body_shape.global_transform
+	query.collision_mask = Combat.ENEMY_BODY_LAYER
+	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func _update_combat(delta: float, stunned: bool) -> void:

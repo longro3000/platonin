@@ -1,5 +1,5 @@
 # ABOUTME: An enemy (samurai or archer) that patrols, closes in on the player, telegraphs, then slashes or shoots.
-# ABOUTME: Never walks off ledges or through walls; on the hittable layer for katana and shuriken; fades out when defeated.
+# ABOUTME: Its solid Body blocks the player; it never walks off ledges or through walls; fades out when defeated.
 class_name Enemy
 extends Area2D
 
@@ -102,6 +102,7 @@ func _on_hitbox_area_entered(area: Area2D) -> void:
 
 func _defeat(from_direction: float) -> void:
 	set_deferred("monitorable", false)
+	$Body/CollisionShape2D.set_deferred("disabled", true)
 	if _hitbox:
 		_hitbox.set_deferred("monitoring", false)
 	_alert.hide()
@@ -127,19 +128,23 @@ func _walk(delta: float, to_player: Vector2) -> float:
 
 
 ## True when there is no ground just ahead of the enemy's front edge, or a wall right in front of it.
+## A solid player counts as a wall; one passing through enemies after a hit does not.
 func _path_blocked(dir: float) -> bool:
 	var front := global_position + Vector2(dir * _half_size.x, 0.0)
 	var below := front + Vector2(0.0, _half_size.y + LEDGE_PROBE_DEPTH)
-	if not _ray_hits(front, below):
+	if not _ray_hits(front, below, false):
 		return true
-	return _ray_hits(global_position, front + Vector2(dir * WALL_PROBE_REACH, 0.0))
+	return _ray_hits(global_position, front + Vector2(dir * WALL_PROBE_REACH, 0.0), true)
 
 
-## Casts a ray against the level geometry, ignoring the player's body (which shares the world layer).
-func _ray_hits(from: Vector2, to: Vector2) -> bool:
+## Casts a ray against the world layer, which the player's body shares. The player is ignored unless
+## include_solid_player is set and the player is currently solid to enemies.
+func _ray_hits(from: Vector2, to: Vector2, include_solid_player: bool) -> bool:
 	var exclude: Array[RID] = []
 	for body in get_tree().get_nodes_in_group("player"):
-		exclude.append((body as CollisionObject2D).get_rid())
+		var player := body as Player
+		if not include_solid_player or player.passes_through_enemies():
+			exclude.append(player.get_rid())
 	var query := PhysicsRayQueryParameters2D.create(from, to, Combat.WORLD_LAYER, exclude)
 	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 

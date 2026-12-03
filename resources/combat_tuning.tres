@@ -17,3 +17,4 @@ player_max_hp = 5
 invulnerable_time = 1.0
 hurt_stun_time = 0.25
 knockback = Vector2(220, -280)
+pass_through_time = 0.5

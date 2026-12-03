@@ -124,6 +124,7 @@ animations = [{
 }]
 
 [node name="Player" type="CharacterBody2D"]
+collision_mask = 17
 script = ExtResource("1_player")
 tuning = ExtResource("2_tuning")
 combat = ExtResource("4_combat")

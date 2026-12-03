@@ -9,3 +9,5 @@ const WORLD_LAYER := 1
 const HITTABLE_LAYER := 4
 ## The player's hurtbox, the target of enemy attacks, lives on layer 4.
 const PLAYER_HURTBOX_LAYER := 8
+## Solid enemy bodies that block the player's movement live on layer 5 (not projectiles, not enemy probes).
+const ENEMY_BODY_LAYER := 16
