@@ -46,7 +46,9 @@ func _on_body_entered(body: Node2D) -> void:
 	# The player's body shares the world layer; its Hurtbox decides whether it gets hit.
 	if body is Player:
 		return
-	_finish()
+	# Finish at the end of the frame, so a target hurtbox touched in the same step (e.g. a crate's)
+	# still takes the hit regardless of which signal arrives first.
+	_finish.call_deferred()
 
 
 func _on_area_entered(area: Area2D) -> void:
@@ -57,6 +59,8 @@ func _on_area_entered(area: Area2D) -> void:
 
 
 func _finish() -> void:
+	if _spent and is_queued_for_deletion():
+		return
 	_spent = true
 	remove_from_group(group_name)
 	queue_free()
