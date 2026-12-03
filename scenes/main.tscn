@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
@@ -14,6 +14,8 @@
 [ext_resource type="PackedScene" path="res://scenes/archer.tscn" id="12_archer"]
 [ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
 [ext_resource type="Script" path="res://scripts/health_bar.gd" id="14_health_bar"]
+[ext_resource type="PackedScene" path="res://scenes/crate.tscn" id="15_crate"]
+[ext_resource type="PackedScene" path="res://scenes/barrel.tscn" id="16_barrel"]
 
 [sub_resource type="Gradient" id="Gradient_sky"]
 interpolation_mode = 1
@@ -118,9 +120,12 @@ size = Vector2(140, 32)
 style = 1
 
 [node name="LedgeHigh" parent="." instance=ExtResource("3_platform")]
-position = Vector2(1620, 474)
+position = Vector2(1590, 474)
 size = Vector2(140, 32)
 style = 1
+travel = Vector2(140, 0)
+travel_speed = 80.0
+end_pause = 0.6
 
 [node name="GroundC" parent="." instance=ExtResource("3_platform")]
 position = Vector2(2080, 680)
@@ -156,6 +161,12 @@ position = Vector2(450, 576)
 
 [node name="DummySlashTarget" parent="." instance=ExtResource("10_dummy")]
 position = Vector2(560, 576)
+
+[node name="CoverCrate" parent="." instance=ExtResource("15_crate")]
+position = Vector2(940, 600)
+
+[node name="CoverBarrel" parent="." instance=ExtResource("16_barrel")]
+position = Vector2(972, 600)
 
 [node name="ArcherGroundB" parent="." instance=ExtResource("12_archer")]
 position = Vector2(1180, 584)

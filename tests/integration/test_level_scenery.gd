@@ -78,3 +78,33 @@ func test_level_has_a_samurai_and_an_archer() -> void:
 		kinds.append(enemy.tuning.attack_kind)
 	assert_eq(kinds.count(EnemyTuning.AttackKind.MELEE), 1, "one samurai")
 	assert_eq(kinds.count(EnemyTuning.AttackKind.RANGED), 1, "one archer")
+
+
+func test_high_ledge_drifts_across_the_pit() -> void:
+	var ledge: Platform = level.get_node("LedgeHigh")
+	assert_ne(ledge.travel, Vector2.ZERO, "the high ledge moves")
+	assert_eq(ledge.travel.y, 0.0, "sideways only")
+
+
+func test_high_ledge_near_end_is_within_a_jump_of_the_low_ledge() -> void:
+	var low: Platform = level.get_node("LedgeLow")
+	var high: Platform = level.get_node("LedgeHigh")
+	var gap := (high.position.x - high.size.x / 2.0) - (low.position.x + low.size.x / 2.0)
+	assert_between(gap, 0.0, 80.0)
+
+
+func test_high_ledge_far_end_overhangs_ground_c() -> void:
+	var high: Platform = level.get_node("LedgeHigh")
+	var ground_c: Platform = level.get_node("GroundC")
+	var far_right_edge := high.position.x + high.travel.x + high.size.x / 2.0
+	assert_gt(far_right_edge, ground_c.position.x - ground_c.size.x / 2.0, "the player can drop onto GroundC")
+
+
+func test_cover_stands_between_the_archer_and_where_the_player_lands() -> void:
+	var ground_b: Platform = level.get_node("GroundB")
+	var archer: Node2D = level.get_node("ArcherGroundB")
+	var ground_top := ground_b.position.y - ground_b.size.y / 2.0
+	var cover_on_b := get_tree().get_nodes_in_group("cover").filter(func(c: Node2D) -> bool:
+		return c.position.y == ground_top and c.position.x > ground_b.position.x - ground_b.size.x / 2.0 + 60.0 \
+			and c.position.x < archer.position.x - 100.0)
+	assert_gte(cover_on_b.size(), 2, "a crate and a barrel to hide behind")
