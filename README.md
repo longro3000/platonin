@@ -21,9 +21,11 @@ hearts and the goal all come back.
 - **Training dummies:** 3 HP, walk-through targets placed on the route.
 - **Hopmaru's health:** 5 hearts (HUD, top left). A hit knocks him back, stuns him briefly, then
   gives ~1s of blinking invulnerability. At 0 hearts he respawns at the start with full health.
-- **Solid enemies:** living enemies block Hopmaru's path. After a hit he can walk through enemies for
-  0.5s (`pass_through_time`), and stays passable for as long as he is still inside one, so he is never
-  shoved out. Enemy bodies never stop arrows or shurikens, and a defeated enemy stops blocking at once.
+- **Solid enemies:** living enemies block Hopmaru's path, and **touching one costs a heart**
+  (`contact_damage`) and knocks him away from it, landing on an enemy's head included. After any hit he
+  can walk through enemies for 0.5s (`pass_through_time`) and stays passable while still inside one, so
+  he is never shoved out; if he is still inside when the 1s invulnerability ends, the touch hurts again.
+  Enemy bodies never stop arrows or shurikens, and a defeated enemy is harmless and stops blocking at once.
 - Numbers live in `resources/combat_tuning.tres`. Anything on physics layer 3 with a
   `take_hit(damage: int, from_direction: float)` method can be struck (see `scripts/combat.gd`).
 
@@ -52,6 +54,8 @@ screen shake, and a fade-out on defeat.
 - `tests/e2e/play_level.gd` — a headless bot plays the real level with input events and must reach the goal without dying,
   defeating every enemy (each must have walked from its post), never standing inside a solid enemy, and
   passing through enemies only for as long as his hits allow
+- `tests/e2e/touch_enemy.gd` — runs at an archer with its bow put away: touching it must cost a heart,
+  then the pass-through window must carry Hopmaru past it
 - `tests/e2e/route_bot.gd` — the shared bot: jumps at fixed x positions, but fights enemies wherever they have walked to
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
 
