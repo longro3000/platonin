@@ -1,4 +1,5 @@
-# Cover props, 16x16, drawn at 2x: a braced wooden crate and an iron-hooped barrel.
+# Cover props, 16x16, drawn at 2x: a braced wooden crate (plus its cracked look once damaged) and an
+# iron-hooped barrel.
 # Each frame is built to its own PNG in assets/props/.
 
 size 16 16
@@ -47,3 +48,21 @@ frame barrel
 ..KLBBbBBbBBbK..
 ..KLBBbBBbBBbK..
 ...KKKKKKKKKK...
+
+frame crate_cracked
+KKKKKKKKKKKKKKKK
+KLLLLLLLLLLLLLLK
+KLBBBBBBBBBBLLLK
+KLBBKBBBBBBKLLLK
+KLBBBKBBBBLLKBLK
+KLbbbKbbbLLLbbLK
+KLBBBBKBLLLBBBLK
+KLBBBBKLLLBBBBLK
+KLBBBBLKLBBBBBLK
+KLBBBLLLBBBKBBLK
+KLbbLLLbbbKbbbLK
+KLBKLLBBBBKBBBLK
+KLLLKBBBBKBBBBLK
+KLLLBBBBBBBBBBLK
+KLLLLLLLLLLLLLLK
+KKKKKKKKKKKKKKKK

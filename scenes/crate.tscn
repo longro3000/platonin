@@ -1,17 +1,38 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=8 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/props/crate.png" id="1_tex"]
+[ext_resource type="Script" path="res://scripts/breakable.gd" id="1_breakable"]
+[ext_resource type="Texture2D" path="res://assets/props/crate.png" id="2_intact"]
+[ext_resource type="Texture2D" path="res://assets/props/crate_cracked.png" id="3_cracked"]
+[ext_resource type="Material" path="res://resources/hit_flash_material.tres" id="4_flash"]
+[ext_resource type="Script" path="res://scripts/hurtbox.gd" id="5_hurtbox"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
 size = Vector2(32, 32)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(36, 36)
+
 [node name="Crate" type="StaticBody2D" groups=["cover"]]
+script = ExtResource("1_breakable")
+intact_texture = ExtResource("2_intact")
+cracked_texture = ExtResource("3_cracked")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -16)
 shape = SubResource("RectangleShape2D_crate")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
+material = ExtResource("4_flash")
 position = Vector2(0, -16)
 scale = Vector2(2, 2)
-texture = ExtResource("1_tex")
+texture = ExtResource("2_intact")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("5_hurtbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -16)
+shape = SubResource("RectangleShape2D_hurtbox")
