@@ -6,6 +6,11 @@ const RouteBot := preload("res://tests/e2e/route_bot.gd")
 const MAX_FRAMES := 2400
 ## Each enemy must walk at least this far from its post during the run.
 const MIN_ENEMY_TRAVEL := 20.0
+## Player body 32x32 and enemy body 28x32: closer than this on both axes means overlapping (1px slack).
+const OVERLAP_X := 29.0
+const OVERLAP_Y := 31.0
+## Extra pass-through frames allowed per hit, for walking out of an enemy after the window ends.
+const PASS_THROUGH_SLACK_FRAMES := 30
 
 var _level: Level
 var _bot: RouteBot
@@ -14,6 +19,12 @@ var _enemies_defeated := 0
 var _enemy_total := 0
 ## Enemy name -> [post x, furthest distance walked from it].
 var _enemy_travel := {}
+## Frames on which the player stood inside a living enemy while it should have blocked him.
+var _overlap_frames := 0
+## Frames on which the player was passing through enemies after a hit.
+var _pass_through_frames := 0
+## Hits the player took during the run.
+var _hits := 0
 var _finished := false
 
 
@@ -25,8 +36,9 @@ func _initialize() -> void:
 	_bot = RouteBot.new(_level)
 
 
-## Enemies join their group in _ready, which runs after _initialize, so they are watched on the first frame.
+## Nodes run _ready after _initialize (no groups, no @onready player yet), so they are watched on the first frame.
 func _watch_enemies() -> void:
+	_level.player.health_changed.connect(_on_health_changed)
 	for enemy in get_nodes_in_group("enemies"):
 		_enemy_total += 1
 		_enemy_travel[enemy.name] = [enemy.global_position.x, 0.0]
@@ -39,6 +51,24 @@ func _track_enemy_travel() -> void:
 		travel[1] = maxf(travel[1], absf(enemy.global_position.x - travel[0]))
 
 
+func _on_health_changed(hp: int, max_hp: int) -> void:
+	if hp < max_hp:
+		_hits += 1
+
+
+func _check_enemy_overlap() -> void:
+	var player := _level.player
+	if player.passes_through_enemies():
+		_pass_through_frames += 1
+		return
+	for enemy: Enemy in get_nodes_in_group("enemies"):
+		if enemy.health.is_dead():
+			continue
+		var offset := enemy.global_position - player.global_position
+		if absf(offset.x) < OVERLAP_X and absf(offset.y) < OVERLAP_Y:
+			_overlap_frames += 1
+
+
 func _physics_process(_delta: float) -> bool:
 	if _finished:
 		return true
@@ -49,6 +79,7 @@ func _physics_process(_delta: float) -> bool:
 		_fail("timed out after %d frames at x=%.0f" % [MAX_FRAMES, _level.player.global_position.x])
 		return true
 	_track_enemy_travel()
+	_check_enemy_overlap()
 	_bot.step()
 	return false
 
@@ -70,9 +101,18 @@ func _on_completed() -> void:
 	if not still.is_empty():
 		_fail("enemies never walked from their posts: %s" % [still])
 		return
+	if _overlap_frames > 0:
+		_fail("player stood inside a solid enemy on %d frames" % _overlap_frames)
+		return
+	var window_frames := roundi(_level.player.combat.pass_through_time * 60.0)
+	var allowed := _hits * (window_frames + PASS_THROUGH_SLACK_FRAMES)
+	if _pass_through_frames > allowed:
+		_fail("player passed through enemies for %d frames but %d hit(s) allow only %d" % [_pass_through_frames, _hits, allowed])
+		return
 	var walked := ", ".join(_enemy_travel.keys().map(func(n: String) -> String: return "%s %.0fpx" % [n, _enemy_travel[n][1]]))
 	var player: Player = _level.player
 	print("E2E walked: " + walked)
+	print("E2E solid enemies: 0 overlap frames; %d pass-through frames after %d hit(s)" % [_pass_through_frames, _hits])
 	print("E2E PASS: level completed in %d frames; dummies hit=%d/%d; enemies defeated=%d; player hp=%d/%d" % [
 		_frame, throw_target.hits_taken, slash_target.hits_taken, _enemies_defeated, player.health.hp, player.health.max_hp])
 	_finished = true
