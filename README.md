@@ -17,8 +17,22 @@ K/C throws a shuriken. Both attack in the direction Hopmaru faces.
 - **Katana:** short reach in front, 2 damage, hits each target once per swing.
 - **Shuriken:** flies in a straight line for 256px (8 character lengths), 1 damage, stopped by walls.
 - **Training dummies:** 3 HP, walk-through targets placed on the route.
+- **Hopmaru's health:** 5 hearts (HUD, top left). A hit knocks him back, stuns him briefly, then
+  gives ~1s of blinking invulnerability. At 0 hearts he respawns at the start with full health.
 - Numbers live in `resources/combat_tuning.tres`. Anything on physics layer 3 with a
-  `take_hit(damage: int)` method can be struck (see `scripts/combat.gd`).
+  `take_hit(damage: int, from_direction: float)` method can be struck (see `scripts/combat.gd`).
+
+## Enemies
+
+Stationary for now; both face Hopmaru and show a **"!" wind-up** before every attack.
+
+| Enemy | HP | Attack | Hit reaction | Tuning |
+|---|---|---|---|---|
+| Samurai | 4 | Melee katana slash (red arc), 0.5s wind-up | Armored: keeps swinging | `resources/samurai_tuning.tres` |
+| Archer | 2 | Straight-line arrow, 400px range, 0.6s draw | Staggered out of the draw | `resources/archer_tuning.tres` |
+
+Hit feedback (`scripts/hit_effects.gd`): white flash shader, floating damage numbers, spark bursts,
+screen shake, and a fade-out on defeat.
 
 ## Test
 
@@ -41,6 +55,9 @@ pixel, one block per frame):
 | `stone_lantern.pxl` | `assets/sprites/stone_lantern.png` (sheet) | `scenes/stone_lantern.tscn` |
 | `torii.pxl` | `assets/sprites/torii.png` | goal gate |
 | `slash_arc.pxl`, `shuriken.pxl`, `training_dummy.pxl` | `assets/sprites/*.png` (sheets) | combat effects and targets |
+| `samurai.pxl`, `archer.pxl` | `assets/sprites/*.png` (sheets) | enemies (idle, windup, attack, hurt) |
+| `arrow.pxl` | `assets/sprites/arrow.png` | archer projectile |
+| `icons.pxl` | `assets/ui/*.png` | hearts and the "!" wind-up warning |
 | `tiles.pxl` | `assets/tiles/*.png` | `Platform` styles: GROUND, WOOD, STONE |
 | `mountains.pxl`, `moon.pxl`, `village.pxl` | `assets/background/*.png` | parallax layers in `scenes/main.tscn` |
 
