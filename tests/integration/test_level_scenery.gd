@@ -70,3 +70,11 @@ func test_camera_is_zoomed_in_by_half() -> void:
 func test_level_has_training_dummies_on_the_route() -> void:
 	var dummies := level.get_tree().get_nodes_in_group("dummies")
 	assert_gte(dummies.size(), 2)
+
+
+func test_level_has_a_samurai_and_an_archer() -> void:
+	var kinds := []
+	for enemy in level.get_tree().get_nodes_in_group("enemies"):
+		kinds.append(enemy.tuning.attack_kind)
+	assert_eq(kinds.count(EnemyTuning.AttackKind.MELEE), 1, "one samurai")
+	assert_eq(kinds.count(EnemyTuning.AttackKind.RANGED), 1, "one archer")
