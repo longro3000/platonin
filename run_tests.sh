@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# ABOUTME: Runs every Cube Hopper test suite: GUT unit + integration tests, then the headless e2e playthrough.
+# ABOUTME: Exits non-zero if any suite fails.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+echo "== Importing project =="
+godot --headless --import >/dev/null 2>&1
+
+echo "== Unit + integration tests (GUT) =="
+godot --headless -s addons/gut/gut_cmdln.gd
+
+echo "== End-to-end playthrough =="
+godot --headless --fixed-fps 60 -s res://tests/e2e/play_level.gd
