@@ -202,3 +202,26 @@ func test_faces_the_way_it_patrols() -> void:
 
 func test_faces_a_seen_player_over_its_walking_direction() -> void:
 	assert_eq(brain.facing(Vector2(100, 0), -1.0, -50.0), 1.0)
+
+
+func test_patrols_around_the_spot_where_it_lost_the_player() -> void:
+	assert_eq(brain.move_speed(Vector2(-150, 0), 500.0), -tuning.chase_speed, "chasing")
+	brain.move_speed(Vector2.INF, 300.0)  # lost sight at x=300
+	assert_eq(brain.home_x, 300.0)
+	assert_lt(brain.move_speed(Vector2.INF, 300.0 + tuning.patrol_distance), 0.0, "turns at the new beat's right end")
+	assert_gt(brain.move_speed(Vector2.INF, 300.0 - tuning.patrol_distance), 0.0, "turns at the new beat's left end")
+
+
+func test_keeps_its_post_if_it_never_saw_the_player() -> void:
+	brain.home_x = 100.0
+	brain.move_speed(Vector2.INF, 130.0)
+	brain.move_speed(Vector2.INF, 90.0)
+	assert_eq(brain.home_x, 100.0)
+
+
+func test_updates_its_post_each_time_it_loses_the_player() -> void:
+	brain.move_speed(Vector2(-150, 0), 500.0)
+	brain.move_speed(Vector2.INF, 400.0)
+	brain.move_speed(Vector2(200, 0), 400.0)
+	brain.move_speed(Vector2.INF, 450.0)
+	assert_eq(brain.home_x, 450.0)

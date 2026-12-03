@@ -7,10 +7,14 @@ enum State { IDLE, WINDUP, ATTACK, RECOVER }
 
 var tuning: EnemyTuning
 var state: State = State.IDLE
+## The x position the enemy patrols around. Moves to wherever the enemy loses sight of the player.
+var home_x: float = 0.0
 
 var _timer: float = 0.0
 ## Direction of the patrol walk: 1.0 right, -1.0 left.
 var _patrol_dir: float = -1.0
+## Whether the player was in sight on the previous move_speed call.
+var _saw_player: bool = false
 
 
 func _init(enemy_tuning: EnemyTuning) -> void:
@@ -67,10 +71,16 @@ func sees(to_player: Vector2) -> bool:
 	return absf(to_player.x) <= tuning.sight_range and absf(to_player.y) <= tuning.sight_height
 
 
-## Horizontal speed in pixels per second (negative = left). from_home is the enemy's offset from its post.
-## Idle: chase a seen player until within attack range, otherwise patrol. Wind-up and attack: stand.
+## Horizontal speed in pixels per second (negative = left). x is the enemy's current position.
+## Idle: chase a seen player until within attack range, otherwise patrol around home_x. Wind-up and attack: stand.
 ## Recover: ranged enemies back away from a player who is too close.
-func move_speed(to_player: Vector2, from_home: float) -> float:
+## Losing sight of the player makes the current position the new home_x.
+func move_speed(to_player: Vector2, x: float) -> float:
+	var seen := sees(to_player)
+	if _saw_player and not seen:
+		home_x = x
+	_saw_player = seen
+	var from_home := x - home_x
 	match state:
 		State.IDLE:
 			if sees(to_player):
