@@ -31,9 +31,12 @@ hearts and the goal all come back.
 
 ## Enemies
 
-Both patrol a short beat around their post, notice Hopmaru within their sight box, and show a
-**"!" wind-up** before every attack. They stop at ledges and walls, and walk back to their post
-when they lose sight of him. They are solid: they block Hopmaru and stop walking when they bump into him.
+Both patrol a short beat around their post and show a **"!" wind-up** before every attack.
+They only **spot Hopmaru on their own platform**, within their sight range, with **nothing solid in
+between**: hide behind a wall or block (e.g. left of the step block on the samurai's ground) and they
+won't see you. Other enemies don't block the view. Mid-jump, Hopmaru still counts as on the platform he
+jumped from. When an enemy loses sight of him, it patrols around **the spot where it lost him** instead
+of returning to its post. They stop at ledges and walls. They are solid: they block Hopmaru and stop walking when they bump into him.
 
 | Enemy | HP | Sight | Movement | Attack | Hit reaction | Tuning |
 |---|---|---|---|---|---|---|
@@ -56,6 +59,8 @@ screen shake, and a fade-out on defeat.
   passing through enemies only for as long as his hits allow
 - `tests/e2e/touch_enemy.gd` — runs at an archer with its bow put away: touching it must cost a heart,
   then the pass-through window must carry Hopmaru past it
+- `tests/e2e/hide_from_samurai.gd` — hides left of the step block (the samurai must keep patrolling), then
+  climbs into view (the samurai must spot him)
 - `tests/e2e/route_bot.gd` — the shared bot: jumps at fixed x positions, but fights enemies wherever they have walked to
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
 
