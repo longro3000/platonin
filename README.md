@@ -49,6 +49,12 @@ of returning to its post. They stop at ledges and walls. They are solid: they bl
   ground. They are solid world objects: they block Hopmaru, arrows and shurikens, turn patrolling
   enemies around, and hide him from enemies on the other side. You can jump on them, but standing on
   top counts as another platform, and mid-jump enemies can see you over them.
+- **Breakable crates:** crates take 3 damage (2 katana slashes or 3 shurikens). They crack when hit and
+  burst into splinters when smashed, after which they no longer block or hide anything. Barrels are
+  unbreakable. Only Hopmaru's attacks break crates.
+- **Lift and the gate perch:** the torii gate stands on a perch high against the right wall. A lift next to
+  it rises from just above the samurai's ground to the perch and back (1s pause at each end). Board it from
+  the side: standing underneath it leaves no room to jump. A breakable crate guards the gate.
 - **Moving ledge:** the high wooden ledge drifts back and forth over the pit between the low ledge and the
   samurai's ground. Any `Platform` moves when given a `travel` offset (with `travel_speed` and
   `end_pause`); riders are carried along. Miss the timing and you fall back to the start.
@@ -65,14 +71,15 @@ screen shake, and a fade-out on defeat.
 - `tests/unit/` — GUT tests for `PlatformerMotion` (pure movement rules)
 - `tests/integration/` — GUT tests for the player scene and level rules with real physics
 - `tests/e2e/play_level.gd` — a headless bot plays the real level with input events and must reach the goal without dying,
-  defeating every enemy (each must have walked from its post), riding the moving ledge, never standing inside
+  defeating every enemy (each must have walked from its post), riding the moving ledge and the lift, smashing
+  the gate crate, never standing inside
   a solid enemy, and passing through enemies only for as long as his hits allow
 - `tests/e2e/touch_enemy.gd` — runs at an archer with its bow put away: touching it must cost a heart,
   then the pass-through window must carry Hopmaru past it
 - `tests/e2e/hide_behind_cover.gd` — hides behind the crate (the archer must not draw), then left of the
   step block (the samurai must keep patrolling), then climbs into view (the samurai must spot him)
-- `tests/e2e/route_bot.gd` — the shared bot: jumps pits at fixed x positions, hops cover, waits for and rides the
-  moving ledge, and fights enemies it has a clear shot at, wherever they have walked to
+- `tests/e2e/route_bot.gd` — the shared bot: jumps pits at fixed x positions, hops barrels, smashes crates in its
+  way, waits for and rides the moving ledge and the lift, and fights enemies it has a clear shot at
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
 
 ## Art
@@ -89,7 +96,7 @@ pixel, one block per frame):
 | `samurai.pxl`, `archer.pxl` | `assets/sprites/*.png` (sheets) | enemies (idle, windup, attack, hurt, walk) |
 | `arrow.pxl` | `assets/sprites/arrow.png` | archer projectile |
 | `icons.pxl` | `assets/ui/*.png` | hearts and the "!" wind-up warning |
-| `props.pxl` | `assets/props/*.png` | crate and barrel cover |
+| `props.pxl` | `assets/props/*.png` | crate (intact, cracked) and barrel cover |
 | `tiles.pxl` | `assets/tiles/*.png` | `Platform` styles: GROUND, WOOD, STONE |
 | `mountains.pxl`, `moon.pxl`, `village.pxl` | `assets/background/*.png` | parallax layers in `scenes/main.tscn` |
 
