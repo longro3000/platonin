@@ -11,3 +11,11 @@ const HITTABLE_LAYER := 4
 const PLAYER_HURTBOX_LAYER := 8
 ## Solid enemy bodies that block the player's movement live on layer 5 (not projectiles, not enemy probes).
 const ENEMY_BODY_LAYER := 16
+
+
+## Direction (1.0 right, -1.0 left) that pushes something at target_x away from source_x.
+## Uses fallback when they are exactly lined up.
+static func away_from(source_x: float, target_x: float, fallback: float) -> float:
+	if target_x == source_x:
+		return fallback
+	return signf(target_x - source_x)
