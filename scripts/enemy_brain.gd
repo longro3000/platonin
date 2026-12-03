@@ -1,5 +1,5 @@
-# ABOUTME: Pure attack-cycle logic for stationary enemies: idle -> telegraphed wind-up -> strike -> recover.
-# ABOUTME: Also decides which way the enemy faces. No scene dependencies, so it is unit tested frame by frame.
+# ABOUTME: Pure enemy logic: the attack cycle (idle -> telegraphed wind-up -> strike -> recover), plus
+# ABOUTME: patrolling, chasing, backing away and facing. No scene dependencies, so it is unit tested frame by frame.
 class_name EnemyBrain
 extends RefCounted
 
@@ -9,6 +9,8 @@ var tuning: EnemyTuning
 var state: State = State.IDLE
 
 var _timer: float = 0.0
+## Direction of the patrol walk: 1.0 right, -1.0 left.
+var _patrol_dir: float = -1.0
 
 
 func _init(enemy_tuning: EnemyTuning) -> void:
@@ -61,11 +63,47 @@ func pose() -> StringName:
 	return &"idle"
 
 
-## Returns 1.0 (right) or -1.0 (left). Turns toward a visible player only while idle.
-func facing(to_player: Vector2, current: float) -> float:
-	if state != State.IDLE or absf(to_player.x) > tuning.sight_range or to_player.x == 0.0:
+func sees(to_player: Vector2) -> bool:
+	return absf(to_player.x) <= tuning.sight_range and absf(to_player.y) <= tuning.sight_height
+
+
+## Horizontal speed in pixels per second (negative = left). from_home is the enemy's offset from its post.
+## Idle: chase a seen player until within attack range, otherwise patrol. Wind-up and attack: stand.
+## Recover: ranged enemies back away from a player who is too close.
+func move_speed(to_player: Vector2, from_home: float) -> float:
+	match state:
+		State.IDLE:
+			if sees(to_player):
+				return 0.0 if absf(to_player.x) <= tuning.attack_range else signf(to_player.x) * tuning.chase_speed
+			return _patrol_speed(from_home)
+		State.RECOVER:
+			if sees(to_player) and absf(to_player.x) < tuning.keep_away:
+				return -signf(to_player.x) * tuning.chase_speed if to_player.x != 0.0 else 0.0
+	return 0.0
+
+
+## The enemy hit a wall or ledge while walking in direction dir; patrol the other way.
+func patrol_blocked(dir: float) -> void:
+	_patrol_dir = -signf(dir)
+
+
+## Returns 1.0 (right) or -1.0 (left). While idle, turns toward a visible player, else toward where it walks.
+func facing(to_player: Vector2, current: float, move_x: float = 0.0) -> float:
+	if state != State.IDLE:
 		return current
-	return signf(to_player.x)
+	if sees(to_player) and to_player.x != 0.0:
+		return signf(to_player.x)
+	if move_x != 0.0:
+		return signf(move_x)
+	return current
+
+
+func _patrol_speed(from_home: float) -> float:
+	if tuning.patrol_distance <= 0.0:
+		return 0.0
+	if from_home * _patrol_dir >= tuning.patrol_distance:
+		_patrol_dir = -_patrol_dir
+	return _patrol_dir * tuning.patrol_speed
 
 
 func _enter(next: State, seconds: float) -> void:

@@ -1,4 +1,4 @@
-# ABOUTME: Tunable numbers for an enemy type: health, attack kind, reach, and attack-cycle timing.
+# ABOUTME: Tunable numbers for an enemy type: health, attack kind, reach, sight, movement and attack timing.
 # ABOUTME: resources/samurai_tuning.tres and resources/archer_tuning.tres hold the shipped values.
 class_name EnemyTuning
 extends Resource
@@ -12,8 +12,10 @@ enum AttackKind { MELEE, RANGED }
 @export var attack_range: float = 56.0
 ## Vertical distance to the player still counted as in reach.
 @export var vertical_reach: float = 40.0
-## Horizontal distance within which the enemy turns to face the player.
+## Horizontal distance within which the enemy notices the player, then faces and approaches them.
 @export var sight_range: float = 400.0
+## Vertical distance within which the enemy notices the player.
+@export var sight_height: float = 120.0
 ## Telegraph: seconds between noticing the player and striking.
 @export var windup_time: float = 0.5
 ## Seconds the melee hitbox stays live after striking.
@@ -26,3 +28,11 @@ enum AttackKind { MELEE, RANGED }
 @export var projectile_speed: float = 420.0
 ## Ranged only: distance an arrow flies before vanishing.
 @export var projectile_range: float = 400.0
+## Walking speed in pixels per second while patrolling with no player in sight.
+@export var patrol_speed: float = 50.0
+## How far either side of its starting spot the enemy patrols (0 = stands guard).
+@export var patrol_distance: float = 60.0
+## Speed in pixels per second when closing in on, or backing away from, the player.
+@export var chase_speed: float = 140.0
+## Ranged only: while reloading, back away from a player closer than this (0 = never back away).
+@export var keep_away: float = 0.0

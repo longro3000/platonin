@@ -1,5 +1,5 @@
 # ABOUTME: Unit tests for EnemyBrain, the attack cycle shared by samurai and archers.
-# ABOUTME: Covers range checks, telegraphed wind-up, strike timing, cooldown, stagger and facing.
+# ABOUTME: Covers range checks, wind-up, strike timing, cooldown, stagger, facing, patrol, chase and retreat.
 extends GutTest
 
 const DT := 1.0 / 60.0
@@ -19,6 +19,11 @@ func before_each() -> void:
 	tuning.active_time = 0.15
 	tuning.cooldown = 0.9
 	tuning.stagger_time = 0.0
+	tuning.sight_height = 120.0
+	tuning.patrol_speed = 50.0
+	tuning.patrol_distance = 60.0
+	tuning.chase_speed = 140.0
+	tuning.keep_away = 0.0
 	brain = EnemyBrain.new(tuning)
 
 
@@ -110,3 +115,90 @@ func test_keeps_facing_when_player_out_of_sight() -> void:
 func test_commits_to_facing_during_windup() -> void:
 	brain.tick(DT, NEAR)
 	assert_eq(brain.facing(Vector2(100, 0), -1.0), -1.0, "cannot turn mid-attack")
+
+
+func test_patrols_when_nobody_is_in_sight() -> void:
+	assert_eq(absf(brain.move_speed(Vector2.INF, 0.0)), tuning.patrol_speed)
+
+
+func test_patrol_turns_back_at_the_end_of_its_beat() -> void:
+	assert_lt(brain.move_speed(Vector2.INF, 0.0), 0.0, "starts patrolling left")
+	assert_gt(brain.move_speed(Vector2.INF, -tuning.patrol_distance), 0.0, "turns right at the left end")
+	assert_lt(brain.move_speed(Vector2.INF, tuning.patrol_distance), 0.0, "turns left at the right end")
+
+
+func test_walks_back_home_after_losing_the_player() -> void:
+	assert_lt(brain.move_speed(Vector2.INF, 300.0), 0.0)
+	assert_gt(brain.move_speed(Vector2.INF, -300.0), 0.0)
+
+
+func test_patrol_turns_around_when_blocked() -> void:
+	var before: float = brain.move_speed(Vector2.INF, 0.0)
+	brain.patrol_blocked(signf(before))
+	assert_eq(signf(brain.move_speed(Vector2.INF, 0.0)), -signf(before))
+
+
+func test_stands_still_without_a_patrol_beat() -> void:
+	tuning.patrol_distance = 0.0
+	assert_eq(brain.move_speed(Vector2.INF, 0.0), 0.0)
+
+
+func test_sees_player_within_sight_box() -> void:
+	assert_true(brain.sees(Vector2(-150, 0)))
+	assert_true(brain.sees(Vector2(tuning.sight_range, -tuning.sight_height)))
+	assert_false(brain.sees(Vector2(tuning.sight_range + 1.0, 0)))
+	assert_false(brain.sees(Vector2(-50, -tuning.sight_height - 1.0)))
+	assert_false(brain.sees(Vector2.INF))
+
+
+func test_chases_a_seen_player_who_is_out_of_reach() -> void:
+	assert_eq(brain.move_speed(Vector2(-150, 0), 0.0), -tuning.chase_speed)
+	assert_eq(brain.move_speed(Vector2(150, 0), 0.0), tuning.chase_speed)
+
+
+func test_chases_even_far_from_home() -> void:
+	assert_eq(brain.move_speed(Vector2(150, 0), 500.0), tuning.chase_speed)
+
+
+func test_ignores_player_far_above_and_keeps_patrolling() -> void:
+	assert_eq(absf(brain.move_speed(Vector2(-150, -300), 0.0)), tuning.patrol_speed)
+
+
+func test_stops_chasing_once_within_attack_range() -> void:
+	assert_eq(brain.move_speed(Vector2(-40, -80), 0.0), 0.0, "close enough sideways, even if out of vertical reach")
+
+
+func test_stands_still_while_winding_up_and_attacking() -> void:
+	brain.tick(DT, NEAR)
+	assert_eq(brain.move_speed(Vector2(-150, 0), 0.0), 0.0)
+	_run(tuning.windup_time + DT * 2, NEAR)
+	assert_true(brain.is_attacking())
+	assert_eq(brain.move_speed(Vector2(-150, 0), 0.0), 0.0)
+
+
+func test_melee_enemy_rests_while_recovering() -> void:
+	_run(tuning.windup_time + tuning.active_time + DT * 3, NEAR)
+	assert_eq(brain.state, EnemyBrain.State.RECOVER)
+	assert_eq(brain.move_speed(NEAR, 0.0), 0.0)
+
+
+func test_ranged_enemy_backs_away_from_a_close_player_while_recovering() -> void:
+	tuning.keep_away = 140.0
+	_run(tuning.windup_time + tuning.active_time + DT * 3, NEAR)
+	assert_eq(brain.state, EnemyBrain.State.RECOVER)
+	assert_eq(brain.move_speed(NEAR, 0.0), tuning.chase_speed, "player on the left, so back away right")
+
+
+func test_ranged_enemy_holds_ground_when_player_keeps_distance() -> void:
+	tuning.keep_away = 140.0
+	_run(tuning.windup_time + tuning.active_time + DT * 3, NEAR)
+	assert_eq(brain.move_speed(Vector2(-200, 0), 0.0), 0.0)
+
+
+func test_faces_the_way_it_patrols() -> void:
+	assert_eq(brain.facing(Vector2.INF, -1.0, 50.0), 1.0)
+	assert_eq(brain.facing(Vector2.INF, 1.0, -50.0), -1.0)
+
+
+func test_faces_a_seen_player_over_its_walking_direction() -> void:
+	assert_eq(brain.facing(Vector2(100, 0), -1.0, -50.0), 1.0)
