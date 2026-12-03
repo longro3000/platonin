@@ -26,12 +26,14 @@ hearts and the goal all come back.
 
 ## Enemies
 
-Stationary for now; both face Hopmaru and show a **"!" wind-up** before every attack.
+Both patrol a short beat around their post, notice Hopmaru within their sight box, and show a
+**"!" wind-up** before every attack. They stop at ledges and walls, and walk back to their post
+when they lose sight of him.
 
-| Enemy | HP | Attack | Hit reaction | Tuning |
-|---|---|---|---|---|
-| Samurai | 4 | Melee katana slash (red arc), 0.5s wind-up | Armored: keeps swinging | `resources/samurai_tuning.tres` |
-| Archer | 2 | Straight-line arrow, 400px range, 0.6s draw | Staggered out of the draw | `resources/archer_tuning.tres` |
+| Enemy | HP | Sight | Movement | Attack | Hit reaction | Tuning |
+|---|---|---|---|---|---|---|
+| Samurai | 4 | 640px | Chases at 150px/s until within slashing range | Melee katana slash (red arc), 0.5s wind-up | Armored: keeps swinging | `resources/samurai_tuning.tres` |
+| Archer | 2 | 480px | Walks into arrow range; backs away while reloading if Hopmaru is within 140px | Straight-line arrow, 400px range, 0.6s draw | Staggered out of the draw | `resources/archer_tuning.tres` |
 
 Hit feedback (`scripts/hit_effects.gd`): white flash shader, floating damage numbers, spark bursts,
 screen shake, and a fade-out on defeat.
@@ -44,7 +46,9 @@ screen shake, and a fade-out on defeat.
 
 - `tests/unit/` — GUT tests for `PlatformerMotion` (pure movement rules)
 - `tests/integration/` — GUT tests for the player scene and level rules with real physics
-- `tests/e2e/play_level.gd` — a headless bot plays the real level with input events and must reach the goal without dying
+- `tests/e2e/play_level.gd` — a headless bot plays the real level with input events and must reach the goal without dying,
+  defeating every enemy (each must have walked from its post)
+- `tests/e2e/route_bot.gd` — the shared bot: jumps at fixed x positions, but fights enemies wherever they have walked to
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
 
 ## Art
@@ -58,7 +62,7 @@ pixel, one block per frame):
 | `stone_lantern.pxl` | `assets/sprites/stone_lantern.png` (sheet) | `scenes/stone_lantern.tscn` |
 | `torii.pxl` | `assets/sprites/torii.png` | goal gate |
 | `slash_arc.pxl`, `shuriken.pxl`, `training_dummy.pxl` | `assets/sprites/*.png` (sheets) | combat effects and targets |
-| `samurai.pxl`, `archer.pxl` | `assets/sprites/*.png` (sheets) | enemies (idle, windup, attack, hurt) |
+| `samurai.pxl`, `archer.pxl` | `assets/sprites/*.png` (sheets) | enemies (idle, windup, attack, hurt, walk) |
 | `arrow.pxl` | `assets/sprites/arrow.png` | archer projectile |
 | `icons.pxl` | `assets/ui/*.png` | hearts and the "!" wind-up warning |
 | `tiles.pxl` | `assets/tiles/*.png` | `Platform` styles: GROUND, WOOD, STONE |
@@ -79,4 +83,4 @@ All movement numbers live in `resources/player_tuning.tres` (open it in the edit
 The level layout is in `scenes/main.tscn`; platforms resize live in the editor via their `size` property.
 
 If you change jump numbers or the level, re-run `./run_tests.sh` — the e2e bot's jump points
-(`JUMP_AT_X` in `tests/e2e/play_level.gd`) may need adjusting.
+(`JUMP_AT_X` in `tests/e2e/route_bot.gd`) may need adjusting.
