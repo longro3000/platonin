@@ -1,4 +1,4 @@
-# ABOUTME: An enemy (samurai or archer) that patrols, closes in on the player, telegraphs, then slashes or shoots.
+# ABOUTME: An enemy (samurai or archer) that patrols, spots the player on its platform, closes in, then slashes or shoots.
 # ABOUTME: Its solid Body blocks the player and touching it hurts; it never walks off ledges; fades out when defeated.
 class_name Enemy
 extends Area2D
@@ -24,8 +24,8 @@ var _facing: float = -1.0
 var _hurt_timer: float = 0.0
 ## Horizontal speed this frame (pixels per second, negative = left).
 var _move_x: float = 0.0
-## The x position the enemy patrols around and returns to.
-var _home_x: float = 0.0
+## The platform this enemy walks on, found by looking straight down on its first frame.
+var _platform: Node = null
 ## Targets already struck by the current melee swing.
 var _swing_hits: Array[Area2D] = []
 
@@ -44,7 +44,7 @@ func _ready() -> void:
 	collision_mask = 0
 	health = Health.new(tuning.max_hp)
 	brain = EnemyBrain.new(tuning)
-	_home_x = global_position.x
+	brain.home_x = global_position.x
 	if _hitbox:
 		_hitbox.area_entered.connect(_on_hitbox_area_entered)
 	if _slash_arc:
@@ -129,7 +129,7 @@ func _defeat(from_direction: float) -> void:
 
 ## Moves as the brain asks unless a ledge or wall is in the way. Returns the speed actually used.
 func _walk(delta: float, to_player: Vector2) -> float:
-	var speed := brain.move_speed(to_player, global_position.x - _home_x)
+	var speed := brain.move_speed(to_player, global_position.x)
 	if speed == 0.0:
 		return 0.0
 	var dir := signf(speed)
@@ -153,13 +153,19 @@ func _path_blocked(dir: float) -> bool:
 ## Casts a ray against the world layer, which the player's body shares. The player is ignored unless
 ## include_solid_player is set and the player is currently solid to enemies.
 func _ray_hits(from: Vector2, to: Vector2, include_solid_player: bool) -> bool:
+	return _ray_collider(from, to, include_solid_player) != null
+
+
+## Same as _ray_hits, but returns the first node hit (or null).
+func _ray_collider(from: Vector2, to: Vector2, include_solid_player: bool) -> Node:
 	var exclude: Array[RID] = []
 	for body in get_tree().get_nodes_in_group("player"):
 		var player := body as Player
 		if not include_solid_player or player.passes_through_enemies():
 			exclude.append(player.get_rid())
 	var query := PhysicsRayQueryParameters2D.create(from, to, Combat.WORLD_LAYER, exclude)
-	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+	var hit := get_world_2d().direct_space_state.intersect_ray(query)
+	return hit.collider as Node if not hit.is_empty() else null
 
 
 func _pick_pose() -> StringName:
@@ -169,8 +175,19 @@ func _pick_pose() -> StringName:
 	return &"walk" if pose == &"idle" and _move_x != 0.0 else pose
 
 
+## The player's offset from this enemy, or Vector2.INF when the enemy cannot see them.
 func _vector_to_player() -> Vector2:
-	var player := get_tree().get_first_node_in_group("player") as Node2D
-	if player == null:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if player == null or not _can_see(player):
 		return Vector2.INF
 	return player.global_position - global_position
+
+
+## Enemies spot the player only on their own platform, with no solid object (wall, block) in between.
+## Other enemies never block the view: their bodies are not on the world layer.
+func _can_see(player: Player) -> bool:
+	if _platform == null:
+		_platform = _ray_collider(global_position, global_position + Vector2(0.0, _half_size.y + LEDGE_PROBE_DEPTH), false)
+	if _platform == null or player.standing_on() != _platform:
+		return false
+	return not _ray_hits(global_position, player.global_position, false)

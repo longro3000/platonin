@@ -84,13 +84,17 @@ func test_arrow_hurts_player() -> void:
 
 
 func test_wall_blocks_arrows() -> void:
+	var archer := _spawn(300.0)
+	await wait_seconds(archer.tuning.windup_time + 0.02)
+	assert_eq(_arrows().size(), 1, "arrow is in flight")
+	# The wall goes up after the shot; a wall already there would simply hide the player.
 	var wall: Platform = PlatformScene.instantiate()
 	wall.size = Vector2(40, 200)
 	wall.position = Vector2(150, 100)
 	add_child_autofree(wall)
-	var archer := _spawn(300.0)
-	await wait_seconds(archer.tuning.windup_time + 0.9)
+	await wait_seconds(0.9)
 	assert_eq(player.health.hp, player.health.max_hp)
+	assert_eq(_arrows().size(), 0, "the wall stopped the arrow")
 
 
 func test_does_not_shoot_player_beyond_its_sight() -> void:

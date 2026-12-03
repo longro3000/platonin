@@ -1,5 +1,5 @@
 # ABOUTME: Integration tests for enemy movement with real physics: patrols, the samurai's long sight and chase,
-# ABOUTME: stopping at ledges and walls, walking home, the archer advancing and backing away, and the walk pose.
+# ABOUTME: patrols stopping at ledges and walls, patrolling where the player was lost, the archer, and the walk pose.
 extends GutTest
 
 const PlayerScene := preload("res://scenes/player.tscn")
@@ -36,8 +36,12 @@ func _wall(center_x: float) -> void:
 
 
 func _spawn_player() -> void:
+	await _spawn_player_at(0.0)
+
+
+func _spawn_player_at(x: float) -> void:
 	player = PlayerScene.instantiate()
-	player.position = Vector2(0, STAND_Y)
+	player.position = Vector2(x, STAND_Y)
 	add_child_autofree(player)
 	await wait_physics_frames(10)
 
@@ -87,35 +91,38 @@ func test_samurai_catches_up_and_slashes() -> void:
 	assert_lte(absf(samurai.position.x - player.position.x), samurai.tuning.attack_range + 40.0)
 
 
-func test_samurai_stops_at_the_edge_of_its_platform() -> void:
-	_floor(0, 400)    # player: -200..200
-	_floor(600, 400)  # samurai: 400..800
-	await _spawn_player()
-	var samurai := _spawn(SamuraiScene, 500.0)
-	await wait_seconds(2.5)
-	assert_lt(samurai.position.x, 440.0, "walked toward the player")
-	assert_gte(samurai.position.x, 400.0, "but not past the ledge")
+func test_samurai_patrol_stops_at_the_edge_of_its_platform() -> void:
+	_floor(-1500, 400)  # player, far away: -1700..-1300
+	_floor(600, 400)    # samurai: 400..800, posted near the left edge
+	await _spawn_player_at(-1500.0)
+	var samurai := _spawn(SamuraiScene, 430.0)
+	var span := await _track_x(samurai, 3.0)
+	assert_gte(span[0], 400.0 + HALF_WIDTH - 1.0, "never past the ledge")
+	assert_gt(span[1], 430.0 + 20.0, "turned around and patrolled the other way")
 
 
-func test_samurai_stops_at_a_wall() -> void:
+func test_samurai_patrol_stops_at_a_wall() -> void:
 	_floor(0, 4000)
-	_wall(300)  # wall face at x=320
-	await _spawn_player()
-	var samurai := _spawn(SamuraiScene, 500.0)
-	await wait_seconds(2.5)
-	assert_lt(samurai.position.x, 360.0, "walked toward the player")
-	assert_gte(samurai.position.x, 320.0 + HALF_WIDTH - 1.0, "but not into the wall")
+	_wall(1500)  # wall face at x=1520
+	await _spawn_player_at(-1500.0)
+	var samurai := _spawn(SamuraiScene, 1550.0)
+	var span := await _track_x(samurai, 3.0)
+	assert_gte(span[0], 1520.0 + HALF_WIDTH - 1.0, "never into the wall")
+	assert_gt(span[1], 1550.0 + 20.0, "turned around and patrolled the other way")
 
 
-func test_samurai_walks_back_to_its_post_after_losing_the_player() -> void:
+func test_samurai_patrols_where_it_lost_the_player() -> void:
 	_floor(0, 4000)
 	await _spawn_player()
 	var samurai := _spawn(SamuraiScene, 400.0)
 	await wait_seconds(1.0)
 	assert_lt(samurai.position.x, 300.0, "chased first")
 	player.respawn_at(Vector2(-1800, STAND_Y))
-	await wait_seconds(3.0)
-	assert_almost_eq(samurai.position.x, 400.0, samurai.tuning.patrol_distance + 4.0)
+	await wait_physics_frames(2)
+	var lost_x := samurai.position.x
+	var span := await _track_x(samurai, 3.0)
+	assert_lte(span[1], lost_x + samurai.tuning.patrol_distance + 4.0, "did not walk back to its old post")
+	assert_gte(span[0], lost_x - samurai.tuning.patrol_distance - 4.0)
 
 
 func test_samurai_plays_walk_pose_while_moving() -> void:

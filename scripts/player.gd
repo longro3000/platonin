@@ -23,6 +23,8 @@ var _facing_left: bool = false
 var _hurt_timer: float = 0.0
 ## Seconds left in which a recent hit lets the player walk through enemies.
 var _pass_through_timer: float = 0.0
+## The floor the player last stood on; kept while airborne so a jump does not change it.
+var _standing_on: Node = null
 ## Targets already struck by the current katana swing, so each is hit once per swing.
 var _slash_hits: Array[Area2D] = []
 
@@ -59,6 +61,7 @@ func _physics_process(delta: float) -> void:
 		delta
 	)
 	move_and_slide()
+	_remember_floor()
 	_facing_left = PlayerAnimation.faces_left(input_dir, _facing_left)
 	_update_combat(delta, stunned)
 	_update_sprite()
@@ -67,6 +70,7 @@ func _physics_process(delta: float) -> void:
 func respawn_at(spawn_position: Vector2) -> void:
 	global_position = spawn_position
 	velocity = Vector2.ZERO
+	_standing_on = null
 
 
 ## Restores full health after a death.
@@ -75,6 +79,11 @@ func revive() -> void:
 	_hurt_timer = 0.0
 	_pass_through_timer = 0.0
 	health_changed.emit(health.hp, health.max_hp)
+
+
+## The platform the player last stood on (still that one mid-jump), or null before landing anywhere.
+func standing_on() -> Node:
+	return _standing_on
 
 
 ## 1.0 when facing right, -1.0 when facing left.
@@ -121,6 +130,16 @@ func _overlaps_enemy_body() -> bool:
 	query.transform = _body_shape.global_transform
 	query.collision_mask = Combat.ENEMY_BODY_LAYER
 	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func _remember_floor() -> void:
+	if not is_on_floor():
+		return
+	for i in get_slide_collision_count():
+		var collision := get_slide_collision(i)
+		if collision.get_normal().dot(up_direction) > 0.7:
+			_standing_on = collision.get_collider() as Node
+			return
 
 
 func _update_combat(delta: float, stunned: bool) -> void:
