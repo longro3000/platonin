@@ -11,6 +11,8 @@ godot -e --path .         # open in the editor
 
 Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher). J/X swings the katana,
 K/C throws a shuriken. Both attack in the direction Hopmaru faces.
+R (or the **Reset (R)** button, top right) restarts the level from scratch: enemies, dummies,
+hearts and the goal all come back.
 
 ## Combat
 
@@ -43,6 +45,7 @@ screen shake, and a fade-out on defeat.
 - `tests/unit/` — GUT tests for `PlatformerMotion` (pure movement rules)
 - `tests/integration/` — GUT tests for the player scene and level rules with real physics
 - `tests/e2e/play_level.gd` — a headless bot plays the real level with input events and must reach the goal without dying
+- `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
 
 ## Art
 
