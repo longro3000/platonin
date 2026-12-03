@@ -91,8 +91,9 @@ func test_slash_shows_red_arc() -> void:
 	assert_true(arc.is_playing())
 
 
-func test_does_not_attack_player_out_of_reach() -> void:
-	_spawn(150.0)
+func test_ignores_player_beyond_its_sight() -> void:
+	var tuning: EnemyTuning = load("res://resources/samurai_tuning.tres")
+	_spawn(tuning.sight_range + tuning.patrol_distance + 60.0)
 	await wait_seconds(1.2)
 	assert_eq(player.health.hp, player.health.max_hp)
 

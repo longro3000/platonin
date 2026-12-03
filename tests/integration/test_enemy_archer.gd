@@ -93,16 +93,16 @@ func test_wall_blocks_arrows() -> void:
 	assert_eq(player.health.hp, player.health.max_hp)
 
 
-func test_does_not_shoot_player_out_of_range() -> void:
-	var archer := _spawn(archer_range_beyond())
+func test_does_not_shoot_player_beyond_its_sight() -> void:
+	var archer := _spawn(archer_sight_beyond())
 	await wait_seconds(1.5)
 	assert_eq(_arrows().size(), 0)
 	assert_eq(archer.health.hp, archer.tuning.max_hp)
 
 
-func archer_range_beyond() -> float:
+func archer_sight_beyond() -> float:
 	var tuning: EnemyTuning = load("res://resources/archer_tuning.tres")
-	return tuning.attack_range + 100.0
+	return tuning.sight_range + tuning.patrol_distance + 60.0
 
 
 func test_arrow_vanishes_after_its_range() -> void:

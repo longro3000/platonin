@@ -1,5 +1,5 @@
-# ABOUTME: A stationary enemy (samurai or archer) that faces the player, telegraphs, then slashes or shoots.
-# ABOUTME: Lives on the hittable layer so the player's katana and shuriken can hurt it; fades out when defeated.
+# ABOUTME: An enemy (samurai or archer) that patrols, closes in on the player, telegraphs, then slashes or shoots.
+# ABOUTME: Never walks off ledges or through walls; on the hittable layer for katana and shuriken; fades out when defeated.
 class_name Enemy
 extends Area2D
 
@@ -10,6 +10,10 @@ const ArrowScene := preload("res://scenes/arrow.tscn")
 const PROJECTILE_OFFSET := Vector2(20, -2)
 const HURT_POSE_TIME := 0.15
 const DEFEAT_FADE_TIME := 0.6
+## How far below its feet an enemy looks for ground before stepping forward.
+const LEDGE_PROBE_DEPTH := 6.0
+## How far beyond its front edge an enemy looks for a wall.
+const WALL_PROBE_REACH := 2.0
 
 @export var tuning: EnemyTuning
 
@@ -18,6 +22,10 @@ var brain: EnemyBrain
 
 var _facing: float = -1.0
 var _hurt_timer: float = 0.0
+## Horizontal speed this frame (pixels per second, negative = left).
+var _move_x: float = 0.0
+## The x position the enemy patrols around and returns to.
+var _home_x: float = 0.0
 ## Targets already struck by the current melee swing.
 var _swing_hits: Array[Area2D] = []
 
@@ -26,6 +34,7 @@ var _swing_hits: Array[Area2D] = []
 @onready var _attack_pivot: Node2D = $AttackPivot
 @onready var _hitbox: Area2D = get_node_or_null("AttackPivot/AttackHitbox")
 @onready var _slash_arc: AnimatedSprite2D = get_node_or_null("AttackPivot/SlashArc")
+@onready var _half_size: Vector2 = ($CollisionShape2D.shape as RectangleShape2D).size / 2.0
 
 
 func _ready() -> void:
@@ -34,6 +43,7 @@ func _ready() -> void:
 	collision_mask = 0
 	health = Health.new(tuning.max_hp)
 	brain = EnemyBrain.new(tuning)
+	_home_x = global_position.x
 	if _hitbox:
 		_hitbox.area_entered.connect(_on_hitbox_area_entered)
 	if _slash_arc:
@@ -44,16 +54,17 @@ func _physics_process(delta: float) -> void:
 	if health.is_dead():
 		return
 	var to_player := _vector_to_player()
-	_facing = brain.facing(to_player, _facing)
+	_facing = brain.facing(to_player, _facing, _move_x)
 	_sprite.flip_h = _facing < 0.0
 	_attack_pivot.scale.x = _facing
 	if brain.tick(delta, to_player) == &"strike":
 		_strike()
+	_move_x = _walk(delta, to_player)
 	if _hitbox and _hitbox.monitoring != brain.is_attacking():
 		_hitbox.set_deferred("monitoring", brain.is_attacking())
 	_alert.visible = brain.state == EnemyBrain.State.WINDUP
 	_hurt_timer = maxf(_hurt_timer - delta, 0.0)
-	_sprite.play(&"hurt" if _hurt_timer > 0.0 else brain.pose())
+	_sprite.play(_pick_pose())
 
 
 func take_hit(damage: int, from_direction: float = 0.0) -> void:
@@ -100,6 +111,44 @@ func _defeat(from_direction: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, DEFEAT_FADE_TIME)
 	tween.tween_callback(queue_free)
+
+
+## Moves as the brain asks unless a ledge or wall is in the way. Returns the speed actually used.
+func _walk(delta: float, to_player: Vector2) -> float:
+	var speed := brain.move_speed(to_player, global_position.x - _home_x)
+	if speed == 0.0:
+		return 0.0
+	var dir := signf(speed)
+	if _path_blocked(dir):
+		brain.patrol_blocked(dir)
+		return 0.0
+	global_position.x += speed * delta
+	return speed
+
+
+## True when there is no ground just ahead of the enemy's front edge, or a wall right in front of it.
+func _path_blocked(dir: float) -> bool:
+	var front := global_position + Vector2(dir * _half_size.x, 0.0)
+	var below := front + Vector2(0.0, _half_size.y + LEDGE_PROBE_DEPTH)
+	if not _ray_hits(front, below):
+		return true
+	return _ray_hits(global_position, front + Vector2(dir * WALL_PROBE_REACH, 0.0))
+
+
+## Casts a ray against the level geometry, ignoring the player's body (which shares the world layer).
+func _ray_hits(from: Vector2, to: Vector2) -> bool:
+	var exclude: Array[RID] = []
+	for body in get_tree().get_nodes_in_group("player"):
+		exclude.append((body as CollisionObject2D).get_rid())
+	var query := PhysicsRayQueryParameters2D.create(from, to, Combat.WORLD_LAYER, exclude)
+	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func _pick_pose() -> StringName:
+	if _hurt_timer > 0.0:
+		return &"hurt"
+	var pose := brain.pose()
+	return &"walk" if pose == &"idle" and _move_x != 0.0 else pose
 
 
 func _vector_to_player() -> Vector2:
