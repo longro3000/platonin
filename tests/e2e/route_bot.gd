@@ -1,0 +1,156 @@
+# ABOUTME: Shared e2e driver that plays the main level with real input events: runs right, jumps the gaps,
+# ABOUTME: hits the training dummies, and fights every enemy it meets wherever that enemy has walked to.
+extends RefCounted
+
+## X positions where the bot jumps, in order: first pit, low ledge, high ledge, step block.
+const JUMP_AT_X := [640.0, 1260.0, 1440.0, 1900.0]
+const JUMP_HOLD_FRAMES := 20
+## Dummy attacks in route order; the bot keeps running while it swings or throws.
+const DUMMY_ATTACKS := [
+	{"x": 200.0, "action": &"throw"},  # shuriken at DummyThrowTarget
+	{"x": 520.0, "action": &"slash"},  # katana at DummySlashTarget
+]
+## Throw at archers this close; the shuriken flies 256px.
+const THROW_REACH := 220.0
+## Start closing in on a samurai this close.
+const MELEE_ENGAGE := 110.0
+## Slash once the samurai is within the katana's reach (its hitbox spans 10..58px in front).
+const SLASH_REACH := 50.0
+## Closer than this, the katana would swing past the samurai, so back off first.
+const TOO_CLOSE := 16.0
+## Enemies further above or below than this are on another platform and ignored.
+const SAME_LEVEL := 40.0
+## Frames between attacks; longer than the katana and shuriken cooldowns.
+const ATTACK_GAP_FRAMES := 24
+const TAP_FRAMES := 2
+
+var level: Level
+
+var _next_jump := 0
+var _jump_hold_left := 0
+var _next_dummy := 0
+var _attack_wait := 0
+var _move_dir := 0
+## Action name -> frames until the bot lets go of it.
+var _releases := {}
+
+
+func _init(start_level: Level) -> void:
+	level = start_level
+
+
+## Points the bot at a fresh level after a reset, starting the route over.
+func restart_on(fresh: Level) -> void:
+	level = fresh
+	_next_jump = 0
+	_next_dummy = 0
+	_jump_hold_left = 0
+	_attack_wait = 0
+
+
+## Call once per physics frame.
+func step() -> void:
+	_tick_releases()
+	_attack_wait = maxi(_attack_wait - 1, 0)
+	var enemy := _nearest_enemy_in_reach()
+	if enemy:
+		_fight(enemy)
+		return
+	_set_move(1)
+	_drive_jump()
+	_drive_dummies()
+
+
+func _nearest_enemy_in_reach() -> Enemy:
+	var player := level.player
+	if not player.is_on_floor():
+		return null
+	var best: Enemy = null
+	var best_dist := INF
+	for node in level.get_tree().get_nodes_in_group("enemies"):
+		var enemy := node as Enemy
+		if enemy.health.is_dead():
+			continue
+		var offset := enemy.global_position - player.global_position
+		var reach := THROW_REACH if enemy.tuning.attack_kind == EnemyTuning.AttackKind.RANGED else MELEE_ENGAGE
+		if absf(offset.y) > SAME_LEVEL or absf(offset.x) > reach:
+			continue
+		if absf(offset.x) < best_dist:
+			best = enemy
+			best_dist = absf(offset.x)
+	return best
+
+
+func _fight(enemy: Enemy) -> void:
+	var player := level.player
+	var dx := enemy.global_position.x - player.global_position.x
+	var toward := 1 if dx >= 0.0 else -1
+	var melee := enemy.tuning.attack_kind == EnemyTuning.AttackKind.MELEE
+	if melee and absf(dx) < TOO_CLOSE:
+		_set_move(-toward)
+		return
+	if melee and absf(dx) > SLASH_REACH:
+		_set_move(toward)
+		return
+	if player.facing() != float(toward):
+		_set_move(toward)
+		return
+	_set_move(0)
+	if _attack_wait == 0:
+		_tap(&"slash" if melee else &"throw")
+		_attack_wait = ATTACK_GAP_FRAMES
+
+
+func _drive_jump() -> void:
+	if _jump_hold_left > 0:
+		_jump_hold_left -= 1
+		if _jump_hold_left == 0:
+			send(&"jump", false)
+		return
+	if _next_jump >= JUMP_AT_X.size():
+		return
+	var player := level.player
+	if player.global_position.x >= JUMP_AT_X[_next_jump] and player.is_on_floor():
+		send(&"jump", true)
+		_jump_hold_left = JUMP_HOLD_FRAMES
+		_next_jump += 1
+
+
+func _drive_dummies() -> void:
+	if _next_dummy >= DUMMY_ATTACKS.size():
+		return
+	var attack: Dictionary = DUMMY_ATTACKS[_next_dummy]
+	if level.player.global_position.x >= attack.x:
+		_next_dummy += 1
+		_tap(attack.action)
+
+
+## -1 holds left, 1 holds right, 0 lets go of both.
+func _set_move(dir: int) -> void:
+	if dir == _move_dir:
+		return
+	if _move_dir != 0:
+		send(&"move_right" if _move_dir > 0 else &"move_left", false)
+	if dir != 0:
+		send(&"move_right" if dir > 0 else &"move_left", true)
+	_move_dir = dir
+
+
+func _tap(action: StringName) -> void:
+	send(action, true)
+	_releases[action] = TAP_FRAMES
+
+
+func _tick_releases() -> void:
+	for action: StringName in _releases.keys():
+		_releases[action] -= 1
+		if _releases[action] <= 0:
+			_releases.erase(action)
+			send(action, false)
+
+
+static func send(action: StringName, pressed: bool) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = pressed
+	Input.parse_input_event(event)

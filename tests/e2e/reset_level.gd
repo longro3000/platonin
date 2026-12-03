@@ -1,12 +1,9 @@
-# ABOUTME: End-to-end test for resetting: plays until the archer falls, presses R, then clicks the HUD reset button.
+# ABOUTME: End-to-end test for resetting: RouteBot plays until the archer falls, then R, then the HUD reset button.
 # ABOUTME: Run with `godot --headless --fixed-fps 60 -s res://tests/e2e/reset_level.gd`; exits 0 on success, 1 on failure.
 extends SceneTree
 
+const RouteBot := preload("res://tests/e2e/route_bot.gd")
 const MAX_FRAMES := 1200
-const JUMP_AT_X := 640.0
-const JUMP_HOLD_FRAMES := 20
-## Shuriken throws that defeat the archer on ground B.
-const THROW_AT_X := [930.0, 1040.0]
 ## Past the archer: where the bot presses R once the archer is down.
 const RESET_KEY_AT_X := 1100.0
 ## Distance the bot runs in the fresh level before clicking the reset button.
@@ -15,11 +12,9 @@ const CLICK_AFTER_RUNNING := 150.0
 enum Phase { DEFEAT_ARCHER, AFTER_KEY_RESET, AFTER_BUTTON_RESET }
 
 var _level: Level
+var _bot: RouteBot
 var _phase := Phase.DEFEAT_ARCHER
 var _frame := 0
-var _jumped := false
-var _jump_hold_left := 0
-var _next_throw := 0
 var _archer_down := false
 var _reset_sent := false
 var _enemy_total := 0
@@ -31,7 +26,7 @@ func _initialize() -> void:
 	root.add_child(_level)
 	current_scene = _level
 	_level.restarted.connect(_on_restarted)
-	_send("move_right", true)
+	_bot = RouteBot.new(_level)
 
 
 func _physics_process(_delta: float) -> bool:
@@ -44,28 +39,17 @@ func _physics_process(_delta: float) -> bool:
 	if _frame > MAX_FRAMES:
 		_fail("timed out in phase %s at x=%.0f" % [Phase.keys()[_phase], _level.player.global_position.x])
 		return true
+	_bot.step()
 	match _phase:
 		Phase.DEFEAT_ARCHER:
-			_drive_to_archer()
+			_reset_once_past_archer()
 		Phase.AFTER_KEY_RESET:
 			_drive_to_button_click()
 	return false
 
 
-func _drive_to_archer() -> void:
-	var player := _level.player
-	if _jump_hold_left > 0:
-		_jump_hold_left -= 1
-		if _jump_hold_left == 0:
-			_send("jump", false)
-	elif not _jumped and player.global_position.x >= JUMP_AT_X and player.is_on_floor():
-		_send("jump", true)
-		_jump_hold_left = JUMP_HOLD_FRAMES
-		_jumped = true
-	if _next_throw < THROW_AT_X.size() and player.global_position.x >= THROW_AT_X[_next_throw]:
-		_next_throw += 1
-		_tap("throw")
-	if _archer_down and not _reset_sent and player.global_position.x >= RESET_KEY_AT_X:
+func _reset_once_past_archer() -> void:
+	if _archer_down and not _reset_sent and _level.player.global_position.x >= RESET_KEY_AT_X:
 		_reset_sent = true
 		_press_r_key()
 
@@ -82,6 +66,7 @@ func _on_restarted(fresh: Level) -> void:
 	var old: Object = _level
 	_level = fresh
 	_level.restarted.connect(_on_restarted)
+	_bot.restart_on(fresh)
 	await physics_frame
 	await physics_frame
 	var problem := _fresh_level_problem(is_instance_valid(old))
@@ -139,20 +124,6 @@ func _click(at: Vector2) -> void:
 		event.global_position = window_point
 		event.pressed = pressed
 		Input.parse_input_event(event)
-
-
-func _tap(action: StringName) -> void:
-	_send(action, true)
-	await process_frame
-	await process_frame
-	_send(action, false)
-
-
-func _send(action: StringName, pressed: bool) -> void:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = pressed
-	Input.parse_input_event(event)
 
 
 func _fail(reason: String) -> void:
