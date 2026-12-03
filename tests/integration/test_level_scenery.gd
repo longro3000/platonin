@@ -108,3 +108,42 @@ func test_cover_stands_between_the_archer_and_where_the_player_lands() -> void:
 		return c.position.y == ground_top and c.position.x > ground_b.position.x - ground_b.size.x / 2.0 + 60.0 \
 			and c.position.x < archer.position.x - 100.0)
 	assert_gte(cover_on_b.size(), 2, "a crate and a barrel to hide behind")
+
+
+func _top(platform: Platform) -> float:
+	return platform.position.y - platform.size.y / 2.0
+
+
+func test_goal_sits_on_a_raised_perch() -> void:
+	var perch: Platform = level.get_node("GoalPerch")
+	var ground_c: Platform = level.get_node("GroundC")
+	assert_lt(_top(perch), _top(ground_c) - 100.0, "well above GroundC")
+	assert_between(level.goal.position.x, perch.position.x - perch.size.x / 2.0, perch.position.x + perch.size.x / 2.0)
+	assert_lt(level.goal.position.y, _top(perch))
+
+
+func test_lift_carries_the_player_from_ground_c_up_to_the_perch() -> void:
+	var lift: Platform = level.get_node("Lift")
+	var perch: Platform = level.get_node("GoalPerch")
+	var ground_c: Platform = level.get_node("GroundC")
+	assert_eq(lift.travel.x, 0.0, "straight up and down")
+	assert_lt(lift.travel.y, 0.0)
+	assert_between(_top(ground_c) - _top(lift), 20.0, 80.0, "bottom stop is a short jump up from GroundC")
+	assert_almost_eq(_top(lift) + lift.travel.y, _top(perch), 2.0, "top stop is level with the perch")
+	var gap := (perch.position.x - perch.size.x / 2.0) - (lift.position.x + lift.size.x / 2.0)
+	assert_between(gap, 0.0, 20.0, "a step across to the perch")
+
+
+func test_lift_clears_the_samurai_below() -> void:
+	var lift: Platform = level.get_node("Lift")
+	var samurai: Node2D = level.get_node("SamuraiGate")
+	assert_lt(lift.position.y + lift.size.y / 2.0, samurai.position.y - 16.0)
+
+
+func test_breakable_crate_guards_the_gate() -> void:
+	var perch: Platform = level.get_node("GoalPerch")
+	var lift: Platform = level.get_node("Lift")
+	var crate: Node2D = level.get_node("GateCrate")
+	assert_true(crate is Breakable)
+	assert_eq(crate.position.y, _top(perch), "stands on the perch")
+	assert_between(crate.position.x, lift.position.x + lift.size.x / 2.0, level.goal.position.x)

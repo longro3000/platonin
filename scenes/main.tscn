@@ -136,6 +136,19 @@ position = Vector2(2000, 560)
 size = Vector2(80, 80)
 style = 2
 
+[node name="GoalPerch" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2345, 456)
+size = Vector2(110, 32)
+style = 1
+
+[node name="Lift" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2236, 550)
+size = Vector2(80, 20)
+style = 1
+travel = Vector2(0, -100)
+travel_speed = 60.0
+end_pause = 1.0
+
 [node name="WallRight" parent="." instance=ExtResource("3_platform")]
 position = Vector2(2420, 330)
 size = Vector2(40, 860)
@@ -174,8 +187,11 @@ position = Vector2(1180, 584)
 [node name="SamuraiGate" parent="." instance=ExtResource("11_samurai")]
 position = Vector2(2130, 584)
 
+[node name="GateCrate" parent="." instance=ExtResource("15_crate")]
+position = Vector2(2310, 440)
+
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
-position = Vector2(2300, 560)
+position = Vector2(2370, 400)
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 
