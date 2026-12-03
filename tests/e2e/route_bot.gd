@@ -1,5 +1,5 @@
 # ABOUTME: Shared e2e driver that plays the main level with real input events: runs right, jumps gaps and obstacles,
-# ABOUTME: rides the moving ledge, hits the dummies, and fights every enemy it can see wherever it has walked to.
+# ABOUTME: rides the moving ledge and the lift, smashes crates in its way, hits the dummies, and fights visible enemies.
 extends RefCounted
 
 ## X positions where the bot jumps, in order: first pit, low ledge, step block. The moving high ledge is
@@ -13,6 +13,11 @@ const BOARD_GAP := 70.0
 const ALIGHT_MARGIN := 6.0
 ## Look this far ahead of the player's center for an obstacle to hop.
 const OBSTACLE_PROBE := 24.0
+## Wait this far (player's right edge to lift's left edge) beside the lift for it to come down. Running in, the
+## player slides ~15px after letting go, and must stay clear of the lift's underside or a jump bonks his head.
+const LIFT_WAIT_GAP := 40.0
+## Slash a breakable crate whose center is this close ahead.
+const SMASH_REACH := 50.0
 const JUMP_HOLD_FRAMES := 20
 ## Dummy attacks in route order; the bot keeps running while it swings or throws.
 const DUMMY_ATTACKS := [
@@ -42,6 +47,9 @@ var _jump_hold_left := 0
 var _next_dummy := 0
 var _attack_wait := 0
 var _move_dir := 0
+var _boarding_lift := false
+## Consecutive frames the lift has sat at its bottom stop (so the bot boards during the pause, not as it leaves).
+var _lift_quiet_frames := 0
 ## Action name -> frames until the bot lets go of it.
 var _releases := {}
 
@@ -62,17 +70,68 @@ func restart_on(fresh: Level) -> void:
 ## Call once per physics frame.
 func step() -> void:
 	_tick_releases()
+	_tick_jump_hold()
 	_attack_wait = maxi(_attack_wait - 1, 0)
 	var enemy := _nearest_enemy_in_reach() if fights else null
 	if enemy:
 		_fight(enemy)
 		return
-	if _drive_moving_ledge():
+	if _drive_moving_ledge() or _drive_lift():
+		return
+	if _smash_breakable_ahead():
 		return
 	_set_move(1)
 	_drive_jump()
 	_hop_obstacle()
 	_drive_dummies()
+
+
+## Handles GroundC -> lift -> GoalPerch. Returns true while it is in charge of movement.
+func _drive_lift() -> bool:
+	var player := level.player
+	var lift: Platform = level.get_node("Lift")
+	var floor := player.standing_on()
+	var lift_left := lift.global_position.x - lift.size.x / 2.0
+	var at_bottom := lift.global_position.y >= lift.route_start().y - 1.0
+	var at_top := lift.global_position.y <= lift.route_start().y + lift.travel.y + 1.0
+	if _boarding_lift and not (floor == lift and player.is_on_floor()):
+		# Jumping up: steer until over the lift's middle, then let air drag stop us.
+		_set_move(1 if player.global_position.x < lift.global_position.x - 8.0 else 0)
+		return true
+	if floor == level.get_node("GroundC") and player.is_on_floor() and player.global_position.x + 16.0 >= lift_left - LIFT_WAIT_GAP:
+		if at_bottom and _lift_quiet_frames >= 2:
+			_boarding_lift = true
+			_set_move(1)
+			_start_jump()
+		else:
+			_set_move(0)
+		_lift_quiet_frames = _lift_quiet_frames + 1 if at_bottom else 0
+		return true
+	if floor == lift and player.is_on_floor():
+		_boarding_lift = false
+		_set_move(1 if at_top else 0)
+		return true
+	return false
+
+
+## Stops and slashes a breakable crate right in front of the player. Returns true while doing so.
+func _smash_breakable_ahead() -> bool:
+	var player := level.player
+	if not player.is_on_floor():
+		return false
+	for node in level.get_tree().get_nodes_in_group("cover"):
+		var crate := node as Breakable
+		if crate == null or crate.is_broken():
+			continue
+		var dx := crate.global_position.x - player.global_position.x
+		var dy := (crate.global_position.y - 16.0) - player.global_position.y
+		if dx > 0.0 and dx <= SMASH_REACH and absf(dy) < 24.0:
+			_set_move(0)
+			if _attack_wait == 0:
+				_tap(&"slash")
+				_attack_wait = ATTACK_GAP_FRAMES
+			return true
+	return false
 
 
 ## Handles the low ledge -> moving ledge -> GroundC crossing. Returns true while it is in charge of movement.
@@ -160,13 +219,17 @@ func _fight(enemy: Enemy) -> void:
 		_attack_wait = ATTACK_GAP_FRAMES
 
 
-func _drive_jump() -> void:
+## Lets go of the jump button once a jump has been held long enough. Runs every frame, whatever else
+## the bot is doing, so the button is never left held down (which would swallow the next jump).
+func _tick_jump_hold() -> void:
 	if _jump_hold_left > 0:
 		_jump_hold_left -= 1
 		if _jump_hold_left == 0:
 			send(&"jump", false)
-		return
-	if _next_jump >= JUMP_AT_X.size():
+
+
+func _drive_jump() -> void:
+	if _jump_hold_left > 0 or _next_jump >= JUMP_AT_X.size():
 		return
 	var player := level.player
 	if player.global_position.x >= JUMP_AT_X[_next_jump] and player.is_on_floor():

@@ -3,7 +3,7 @@
 extends SceneTree
 
 const RouteBot := preload("res://tests/e2e/route_bot.gd")
-const MAX_FRAMES := 2400
+const MAX_FRAMES := 3000
 ## Each enemy must walk at least this far from its post during the run.
 const MIN_ENEMY_TRAVEL := 20.0
 ## Player body 32x32 and enemy body 28x32: closer than this on both axes means overlapping (1px slack).
@@ -11,6 +11,8 @@ const OVERLAP_X := 29.0
 const OVERLAP_Y := 31.0
 ## The moving high ledge must carry the player at least this far.
 const MIN_RIDE := 40.0
+## The lift must carry the player at least this far up.
+const MIN_LIFT := 60.0
 ## Extra pass-through frames allowed per hit, for walking out of an enemy after the window ends.
 const PASS_THROUGH_SLACK_FRAMES := 30
 
@@ -30,6 +32,10 @@ var _hits := 0
 ## How far the moving ledge carried the player.
 var _ridden := 0.0
 var _ledge_last_x := 0.0
+## How far the lift carried the player up.
+var _lifted := 0.0
+var _lift_last_y := 0.0
+var _gate_crate_smashed := false
 var _finished := false
 
 
@@ -44,6 +50,8 @@ func _initialize() -> void:
 ## Nodes run _ready after _initialize (no groups, no @onready player yet), so they are watched on the first frame.
 func _watch_enemies() -> void:
 	_level.player.health_changed.connect(_on_health_changed)
+	_level.get_node("GateCrate").broken.connect(func() -> void: _gate_crate_smashed = true)
+	_lift_last_y = _level.get_node("Lift").global_position.y
 	for enemy in get_nodes_in_group("enemies"):
 		_enemy_total += 1
 		_enemy_travel[enemy.name] = [enemy.global_position.x, 0.0]
@@ -62,6 +70,10 @@ func _track_ride() -> void:
 	if player.is_on_floor() and player.standing_on() == ledge:
 		_ridden += absf(ledge.global_position.x - _ledge_last_x)
 	_ledge_last_x = ledge.global_position.x
+	var lift: Platform = _level.get_node("Lift")
+	if player.is_on_floor() and player.standing_on() == lift:
+		_lifted += maxf(_lift_last_y - lift.global_position.y, 0.0)
+	_lift_last_y = lift.global_position.y
 
 
 func _on_health_changed(hp: int, max_hp: int) -> void:
@@ -126,10 +138,16 @@ func _on_completed() -> void:
 	if _ridden < MIN_RIDE:
 		_fail("the moving ledge only carried the player %.0fpx" % _ridden)
 		return
+	if _lifted < MIN_LIFT:
+		_fail("the lift only raised the player %.0fpx" % _lifted)
+		return
+	if not _gate_crate_smashed:
+		_fail("reached the gate without smashing the crate in front of it")
+		return
 	var walked := ", ".join(_enemy_travel.keys().map(func(n: String) -> String: return "%s %.0fpx" % [n, _enemy_travel[n][1]]))
 	var player: Player = _level.player
 	print("E2E walked: " + walked)
-	print("E2E rode the moving ledge %.0fpx" % _ridden)
+	print("E2E rode the moving ledge %.0fpx, the lift up %.0fpx, smashed the gate crate" % [_ridden, _lifted])
 	print("E2E solid enemies: 0 overlap frames; %d pass-through frames after %d hit(s)" % [_pass_through_frames, _hits])
 	print("E2E PASS: level completed in %d frames; dummies hit=%d/%d; enemies defeated=%d; player hp=%d/%d" % [
 		_frame, throw_target.hits_taken, slash_target.hits_taken, _enemies_defeated, player.health.hp, player.health.max_hp])
