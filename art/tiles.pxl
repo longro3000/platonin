@@ -1,0 +1,116 @@
+# Ninja village platform tiles, 16x16, drawn at 2x.
+# Each frame is built to its own PNG in assets/tiles/ so it can repeat.
+
+size 16 16
+
+color . transparent
+# outline and mortar
+color K 1a1c2c
+# grass
+color g 38b764
+# grass shadow
+color G 257179
+# dirt
+color d 6b4f3a
+# dirt shadow
+color D 4a3426
+# stone
+color s 8b9bb4
+# stone shadow
+color S 566c86
+# wood light
+color W d39a5e
+# wood
+color w a86b3c
+# wood dark
+color x 6e4428
+
+frame ground_top
+g..g...gg..g...g
+gggggggggggggggg
+gGgggGgggGgggGgg
+GGGGGGGGGGGGGGGG
+ddGdddGdDdGddGdD
+DddddDddddDddDdd
+ddddDddddssddddd
+dddddddddSSDdddd
+dDddddddssdddddd
+dDddddddSSdddDdd
+ddssddddDdDddddd
+ddSSdddddddddddd
+dddddddDdddddddd
+dddddDddddDddddd
+ddddDddddddDdddd
+ddddDdDdddDddddd
+
+frame ground_fill
+dDdddDdddDDDddDd
+ddddddddddddddDd
+dDDdddssdddddddd
+ddddddSSdddddDdD
+dDdDddDdDdDddddd
+ddddddddDdDddddd
+dddddddDddddssdd
+dddDdddddddDSSDd
+dddDdDdddddddddd
+ddddddDddddddddd
+ddddddDDddddssdd
+ddddddDdddddSSdd
+ddDDdddddDdddddD
+ddddddDDDDdDdDdd
+dDddDddddddddddd
+dddddddddddddddd
+
+frame wood_top
+KKKKKKKKKKKKKKKK
+WWWWWWWWWWWWWWWK
+wwwwwwwwwwwwwwwK
+wwwwxwwwwwwwwwwK
+wwwwwwwwwwwwwwwK
+xxxxxxxxxxxxxxxK
+KKKKKKKKKKKKKKKK
+WWWWWWWKWWWWWWWW
+wwwwwwwKwwwwwwww
+wwwwwwwKwwwwxwww
+wwwwwwwKwwwwwwww
+xxxxxxxKxxxxxxxx
+KKKKKKKKKKKKKKKK
+..Kx........Kx..
+..Kx........Kx..
+...K.........K..
+
+frame wood_fill
+KKKKKKKKKKKKKKKK
+WWWWWWWWWWWWWWWK
+wwwwwwwwwwwwwwwK
+wwwwxwwwwwwwwwwK
+wwwwwwwwwwwwwwwK
+xxxxxxxxxxxxxxxK
+KKKKKKKKKKKKKKKK
+WWWWWWWKWWWWWWWW
+wwwwwwwKwwwwwwww
+wwwwwwwKwwwwxwww
+wwwwwwwKwwwwwwww
+xxxxxxxKxxxxxxxx
+KKKKKKKKKKKKKKKK
+WWWWWWWWWWWKWWWW
+wwwwwwwwwwwKwwww
+xxxxxxxxxxxKxxxx
+
+frame stone
+ssssssssKsssssss
+sssSssssKsssssss
+ssssssssKsssSsss
+SSSSSSSSKSSSSSSS
+KKKKKKKKKKKKKKKK
+Ksssssssssssssss
+Ksssssssssssssss
+KssssSssssssssss
+KssssssssssSssss
+Ksssssssssssssss
+Ksssssssssssssss
+KSSSSSSSSSSSSSSS
+KKKKKKKKKKKKKKKK
+ssssssssKsssssss
+ssSsssssKsssssss
+ssssssssKsssssss

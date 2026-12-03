@@ -1,0 +1,29 @@
+# Full moon, 16x16, drawn at 4x behind the mountains.
+
+size 16 16
+
+color . transparent
+# moon
+color M fff4d6
+# moon rim
+color m e8dcc0
+# crater
+color c d4c4a0
+
+frame moon
+................
+.....mmmmmm.....
+....mmmMMmmm....
+...mmMMMMMMmm...
+..mmMMMMMMMMmm..
+.mmMMccMMMMMMmm.
+.mmMMMMMMMMMMmm.
+.mMMMMMMMMMMMMm.
+.mMMMMMMMMMMMMm.
+.mmMMMMMMccMMmm.
+.mmMcMMMMMcMMmm.
+..mmMMMMMMMMmm..
+...mmMMMMMMmm...
+....mmmMMmmm....
+.....mmmmmm.....
+................

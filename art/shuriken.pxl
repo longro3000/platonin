@@ -1,0 +1,31 @@
+# Spinning shuriken, 8x8, drawn at 2x. Two frames alternate to spin.
+
+size 8 8
+
+color . transparent
+# center hole
+color K 1a1c2c
+# steel
+color s c0cbdc
+# steel edge
+color S 566c86
+
+frame spin_0
+........
+...SS...
+...SS...
+.SSKKSS.
+.SSKKSS.
+...SS...
+...SS...
+........
+
+frame spin_1
+........
+.S....S.
+..SSSS..
+..SKKS..
+..SKKS..
+..SSSS..
+.S....S.
+........
