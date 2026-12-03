@@ -41,6 +41,7 @@ func test_sprite_has_all_animations_with_expected_frames() -> void:
 	assert_eq(frames.get_frame_count(&"fall"), 1)
 	assert_eq(frames.get_frame_count(&"slash"), 2)
 	assert_eq(frames.get_frame_count(&"throw"), 1)
+	assert_eq(frames.get_frame_count(&"hurt"), 1)
 
 
 func test_sprite_matches_collision_size() -> void:

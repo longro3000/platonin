@@ -22,3 +22,12 @@ extends Resource
 @export var throw_cooldown: float = 0.35
 ## Seconds the throw pose is shown on Hopmaru.
 @export var throw_pose_time: float = 0.15
+
+## Player hearts.
+@export var player_max_hp: int = 5
+## Seconds the player cannot be hurt again after a hit.
+@export var invulnerable_time: float = 1.0
+## Seconds the player loses control after a hit.
+@export var hurt_stun_time: float = 0.25
+## Velocity applied when hurt: x away from the attack, y upward (negative).
+@export var knockback: Vector2 = Vector2(220, -280)

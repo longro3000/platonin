@@ -1,10 +1,12 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://resources/player_tuning.tres" id="2_tuning"]
 [ext_resource type="Texture2D" path="res://assets/sprites/hopmaru.png" id="3_sheet"]
 [ext_resource type="Resource" path="res://resources/combat_tuning.tres" id="4_combat"]
 [ext_resource type="Texture2D" path="res://assets/sprites/slash_arc.png" id="5_arc"]
+[ext_resource type="Material" path="res://resources/hit_flash_material.tres" id="6_flash"]
+[ext_resource type="Script" path="res://scripts/hurtbox.gd" id="7_hurtbox"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(32, 32)
@@ -53,6 +55,13 @@ region = Rect2(144, 0, 16, 16)
 atlas = ExtResource("3_sheet")
 region = Rect2(160, 0, 16, 16)
 
+[sub_resource type="AtlasTexture" id="Atlas_hurt"]
+atlas = ExtResource("3_sheet")
+region = Rect2(176, 0, 16, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(28, 30)
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_hopmaru"]
 animations = [{
 "frames": [{"duration": 1.0, "texture": SubResource("Atlas_idle_0")}, {"duration": 1.0, "texture": SubResource("Atlas_idle_1")}],
@@ -83,6 +92,11 @@ animations = [{
 "frames": [{"duration": 1.0, "texture": SubResource("Atlas_throw")}],
 "loop": false,
 "name": &"throw",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_hurt")}],
+"loop": false,
+"name": &"hurt",
 "speed": 5.0
 }]
 
@@ -118,6 +132,7 @@ combat = ExtResource("4_combat")
 shape = SubResource("RectangleShape2D_body")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="."]
+material = ExtResource("6_flash")
 scale = Vector2(2, 2)
 sprite_frames = SubResource("SpriteFrames_hopmaru")
 animation = &"idle"
@@ -141,3 +156,12 @@ position = Vector2(26, 0)
 scale = Vector2(2, 2)
 sprite_frames = SubResource("SpriteFrames_arc")
 animation = &"swing"
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("7_hurtbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("RectangleShape2D_hurtbox")

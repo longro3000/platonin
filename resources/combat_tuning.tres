@@ -13,3 +13,7 @@ shuriken_speed = 700.0
 shuriken_range = 256.0
 throw_cooldown = 0.35
 throw_pose_time = 0.15
+player_max_hp = 5
+invulnerable_time = 1.0
+hurt_stun_time = 0.25
+knockback = Vector2(220, -280)

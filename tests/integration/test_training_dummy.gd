@@ -13,6 +13,17 @@ func before_each() -> void:
 	watch_signals(dummy)
 
 
+func after_each() -> void:
+	_free_leftover_effects()
+
+
+## Effects and projectiles parent themselves to the test node; free any still alive.
+func _free_leftover_effects() -> void:
+	for group in ["damage_numbers", "hit_sparks", "arrows", "shurikens"]:
+		for node in get_tree().get_nodes_in_group(group):
+			node.free()
+
+
 func test_starts_at_full_health() -> void:
 	assert_eq(dummy.hp, dummy.max_hp)
 	assert_false(dummy.is_destroyed())

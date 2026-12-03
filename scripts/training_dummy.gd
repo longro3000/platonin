@@ -22,12 +22,14 @@ func _ready() -> void:
 	_sprite.animation_finished.connect(_on_animation_finished)
 
 
-func take_hit(damage: int) -> void:
+func take_hit(damage: int, from_direction: float = 0.0) -> void:
 	if is_destroyed():
 		return
 	hp = maxi(hp - damage, 0)
 	hits_taken += 1
 	hit.emit(damage)
+	HitEffects.damage_number(get_parent(), global_position, damage, HitEffects.ENEMY_HURT_COLOR)
+	HitEffects.sparks(get_parent(), global_position, from_direction, Color(1, 0.85, 0.45))
 	if is_destroyed():
 		_sprite.play(&"broken")
 		set_deferred("monitorable", false)
