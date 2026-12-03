@@ -1,8 +1,8 @@
 # ABOUTME: A solid rectangle whose collision matches its exported size, drawn with repeating pixel-art tiles.
-# ABOUTME: Runs in the editor too, so resizing or restyling in the inspector updates the level live.
+# ABOUTME: Optionally moves back and forth (travel); riders are carried. Resizing in the editor updates live.
 @tool
 class_name Platform
-extends StaticBody2D
+extends AnimatableBody2D
 
 enum Style { GROUND, WOOD, STONE }
 
@@ -27,10 +27,36 @@ const TILES := {
 		style = value
 		queue_redraw()
 
+@export_group("Movement")
+## Offset from the placed position to the far end of the route. Zero keeps the platform still.
+@export var travel: Vector2 = Vector2.ZERO
+## Pixels per second along the route.
+@export var travel_speed: float = 80.0
+## Seconds the platform waits at each end.
+@export var end_pause: float = 0.5
+
+var _start: Vector2
+var _path: PlatformPath
+var _time: float = 0.0
+
 
 func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_apply_size()
+	_start = position
+	_path = PlatformPath.new(travel, travel_speed, end_pause)
+
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint() or not _path.moves():
+		return
+	_time += delta
+	position = _start + _path.offset_at(_time)
+
+
+## Where the platform was placed: one end of its route (the other is route_start() + travel).
+func route_start() -> Vector2:
+	return _start
 
 
 func tile_textures() -> Array:
