@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/enemy.gd" id="1_enemy"]
 [ext_resource type="Resource" path="res://resources/samurai_tuning.tres" id="2_tuning"]
@@ -26,6 +26,14 @@ region = Rect2(32, 0, 16, 16)
 atlas = ExtResource("3_sheet")
 region = Rect2(48, 0, 16, 16)
 
+[sub_resource type="AtlasTexture" id="Atlas_walk_0"]
+atlas = ExtResource("3_sheet")
+region = Rect2(64, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_walk_1"]
+atlas = ExtResource("3_sheet")
+region = Rect2(80, 0, 16, 16)
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_body"]
 animations = [{
 "frames": [{"duration": 1.0, "texture": SubResource("Atlas_idle")}],
@@ -47,6 +55,11 @@ animations = [{
 "loop": false,
 "name": &"hurt",
 "speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_walk_0")}, {"duration": 1.0, "texture": SubResource("Atlas_walk_1")}],
+"loop": true,
+"name": &"walk",
+"speed": 6.0
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
