@@ -1,0 +1,53 @@
+# ABOUTME: The list of text art sources and the PNG files built from them.
+# ABOUTME: Shared by tools/build_sprites.gd (writes PNGs) and tests (checks PNGs are up to date).
+class_name SpriteBuilds
+extends RefCounted
+
+## Animated sources: all frames go left to right into one sprite sheet PNG.
+const SHEETS := {
+	"res://art/hopmaru.pxl": "res://assets/sprites/hopmaru.png",
+	"res://art/stone_lantern.pxl": "res://assets/sprites/stone_lantern.png",
+	"res://art/slash_arc.pxl": "res://assets/sprites/slash_arc.png",
+	"res://art/shuriken.pxl": "res://assets/sprites/shuriken.png",
+	"res://art/training_dummy.pxl": "res://assets/sprites/training_dummy.png",
+}
+
+## Tile and prop sources: each frame becomes its own PNG named after the frame, in the given folder.
+const SPLITS := {
+	"res://art/tiles.pxl": "res://assets/tiles",
+	"res://art/torii.pxl": "res://assets/sprites",
+	"res://art/mountains.pxl": "res://assets/background",
+	"res://art/moon.pxl": "res://assets/background",
+	"res://art/village.pxl": "res://assets/background",
+}
+
+
+class Result:
+	extends RefCounted
+	var error: String = ""
+	## Output PNG path -> Image it should contain.
+	var images: Dictionary = {}
+
+
+static func expected_outputs() -> Result:
+	var result := Result.new()
+	for source in SHEETS:
+		var doc := _parse(source, result)
+		if doc == null:
+			return result
+		result.images[SHEETS[source]] = PixelArt.build_sheet(doc)
+	for source in SPLITS:
+		var doc := _parse(source, result)
+		if doc == null:
+			return result
+		for frame_name in doc.frame_names:
+			result.images["%s/%s.png" % [SPLITS[source], frame_name]] = doc.frames[frame_name]
+	return result
+
+
+static func _parse(source: String, result: Result) -> PixelArt.Doc:
+	var doc := PixelArt.parse(FileAccess.get_file_as_string(source))
+	if doc.error != "":
+		result.error = "%s: %s" % [source, doc.error]
+		return null
+	return doc
