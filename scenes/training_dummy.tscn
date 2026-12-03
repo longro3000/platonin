@@ -1,0 +1,53 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/training_dummy.gd" id="1_dummy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/training_dummy.png" id="2_sheet"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dummy"]
+size = Vector2(24, 44)
+
+[sub_resource type="AtlasTexture" id="Atlas_idle"]
+atlas = ExtResource("2_sheet")
+region = Rect2(0, 0, 16, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_hit"]
+atlas = ExtResource("2_sheet")
+region = Rect2(16, 0, 16, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_broken"]
+atlas = ExtResource("2_sheet")
+region = Rect2(32, 0, 16, 24)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_dummy"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_idle")}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_hit")}],
+"loop": false,
+"name": &"hit",
+"speed": 10.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_broken")}],
+"loop": false,
+"name": &"broken",
+"speed": 5.0
+}]
+
+[node name="TrainingDummy" type="Area2D"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_dummy")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -2)
+shape = SubResource("RectangleShape2D_dummy")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_dummy")
+animation = &"idle"
+autoplay = "idle"

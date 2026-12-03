@@ -1,0 +1,37 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/shuriken.gd" id="1_shuriken"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shuriken.png" id="2_sheet"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_star"]
+radius = 7.0
+
+[sub_resource type="AtlasTexture" id="Atlas_spin_0"]
+atlas = ExtResource("2_sheet")
+region = Rect2(0, 0, 8, 8)
+
+[sub_resource type="AtlasTexture" id="Atlas_spin_1"]
+atlas = ExtResource("2_sheet")
+region = Rect2(8, 0, 8, 8)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_star"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_spin_0")}, {"duration": 1.0, "texture": SubResource("Atlas_spin_1")}],
+"loop": true,
+"name": &"spin",
+"speed": 20.0
+}]
+
+[node name="Shuriken" type="Area2D"]
+collision_layer = 0
+collision_mask = 5
+script = ExtResource("1_shuriken")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_star")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_star")
+animation = &"spin"
+autoplay = "spin"

@@ -1,0 +1,89 @@
+# ABOUTME: Unit tests for CombatState: katana and shuriken cooldowns, the katana hit window, and attack poses.
+# ABOUTME: Also pins the shuriken range to the 5-10 character lengths the design asks for.
+extends GutTest
+
+const DT := 1.0 / 60.0
+const CHARACTER_LENGTH := 32.0
+
+var tuning: CombatTuning
+var combat: CombatState
+
+
+func before_each() -> void:
+	tuning = CombatTuning.new()
+	combat = CombatState.new(tuning)
+
+
+func _tick_for(seconds: float) -> void:
+	var t := 0.0
+	while t < seconds:
+		combat.tick(DT)
+		t += DT
+
+
+func test_default_shuriken_range_is_5_to_10_character_lengths() -> void:
+	assert_between(tuning.shuriken_range, 5.0 * CHARACTER_LENGTH, 10.0 * CHARACTER_LENGTH)
+
+
+func test_shipped_tuning_shuriken_range_is_5_to_10_character_lengths() -> void:
+	var shipped: CombatTuning = load("res://resources/combat_tuning.tres")
+	assert_between(shipped.shuriken_range, 5.0 * CHARACTER_LENGTH, 10.0 * CHARACTER_LENGTH)
+
+
+func test_can_slash_when_ready() -> void:
+	assert_true(combat.try_slash())
+
+
+func test_slash_opens_hit_window_that_closes() -> void:
+	combat.try_slash()
+	assert_true(combat.is_slashing())
+	_tick_for(tuning.slash_active_time + DT)
+	assert_false(combat.is_slashing())
+
+
+func test_slash_blocked_during_cooldown() -> void:
+	combat.try_slash()
+	combat.tick(DT)
+	assert_false(combat.try_slash())
+
+
+func test_slash_ready_again_after_cooldown() -> void:
+	combat.try_slash()
+	_tick_for(tuning.slash_cooldown + DT)
+	assert_true(combat.try_slash())
+
+
+func test_throw_blocked_during_cooldown_then_ready() -> void:
+	assert_true(combat.try_throw())
+	assert_false(combat.try_throw())
+	_tick_for(tuning.throw_cooldown + DT)
+	assert_true(combat.try_throw())
+
+
+func test_slash_and_throw_cooldowns_are_independent() -> void:
+	combat.try_slash()
+	assert_true(combat.try_throw())
+
+
+func test_no_attack_pose_when_idle() -> void:
+	assert_eq(combat.attack_pose(), &"")
+
+
+func test_slash_pose_shows_then_ends() -> void:
+	combat.try_slash()
+	assert_eq(combat.attack_pose(), &"slash")
+	_tick_for(tuning.slash_pose_time + DT)
+	assert_eq(combat.attack_pose(), &"")
+
+
+func test_throw_pose_replaces_slash_pose() -> void:
+	combat.try_slash()
+	combat.try_throw()
+	assert_eq(combat.attack_pose(), &"throw")
+
+
+func test_blocked_attack_does_not_restart_pose() -> void:
+	combat.try_throw()
+	_tick_for(tuning.throw_pose_time + DT)
+	combat.try_throw()
+	assert_eq(combat.attack_pose(), &"", "throw is still cooling down, so no new pose")
