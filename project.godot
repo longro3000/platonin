@@ -46,6 +46,10 @@ throw={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":75), Object(InputEventKey,"physical_keycode":67)]
 }
+reset={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":82)]
+}
 
 [rendering]
 
