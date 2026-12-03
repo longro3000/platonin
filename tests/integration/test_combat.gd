@@ -99,7 +99,7 @@ func test_shuriken_goes_left_when_facing_left() -> void:
 func test_shuriken_vanishes_after_its_range() -> void:
 	await _tap(&"throw")
 	await wait_physics_frames(1)
-	var star: Shuriken = _shurikens()[0]
+	var star: Projectile = _shurikens()[0]
 	var spawn_x := star.global_position.x - star.traveled
 	var final_x := [spawn_x]
 	star.tree_exiting.connect(func() -> void: final_x[0] = star.global_position.x)
