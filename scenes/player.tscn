@@ -1,0 +1,143 @@
+[gd_scene load_steps=24 format=3]
+
+[ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="Resource" path="res://resources/player_tuning.tres" id="2_tuning"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hopmaru.png" id="3_sheet"]
+[ext_resource type="Resource" path="res://resources/combat_tuning.tres" id="4_combat"]
+[ext_resource type="Texture2D" path="res://assets/sprites/slash_arc.png" id="5_arc"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(32, 32)
+
+[sub_resource type="AtlasTexture" id="Atlas_idle_0"]
+atlas = ExtResource("3_sheet")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_idle_1"]
+atlas = ExtResource("3_sheet")
+region = Rect2(16, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_run_0"]
+atlas = ExtResource("3_sheet")
+region = Rect2(32, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_run_1"]
+atlas = ExtResource("3_sheet")
+region = Rect2(48, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_run_2"]
+atlas = ExtResource("3_sheet")
+region = Rect2(64, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_run_3"]
+atlas = ExtResource("3_sheet")
+region = Rect2(80, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_jump"]
+atlas = ExtResource("3_sheet")
+region = Rect2(96, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_fall"]
+atlas = ExtResource("3_sheet")
+region = Rect2(112, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_slash_0"]
+atlas = ExtResource("3_sheet")
+region = Rect2(128, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_slash_1"]
+atlas = ExtResource("3_sheet")
+region = Rect2(144, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_throw"]
+atlas = ExtResource("3_sheet")
+region = Rect2(160, 0, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_hopmaru"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_idle_0")}, {"duration": 1.0, "texture": SubResource("Atlas_idle_1")}],
+"loop": true,
+"name": &"idle",
+"speed": 3.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_run_0")}, {"duration": 1.0, "texture": SubResource("Atlas_run_1")}, {"duration": 1.0, "texture": SubResource("Atlas_run_2")}, {"duration": 1.0, "texture": SubResource("Atlas_run_3")}],
+"loop": true,
+"name": &"run",
+"speed": 12.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_jump")}],
+"loop": false,
+"name": &"jump",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_fall")}],
+"loop": false,
+"name": &"fall",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_slash_0")}, {"duration": 2.0, "texture": SubResource("Atlas_slash_1")}],
+"loop": false,
+"name": &"slash",
+"speed": 15.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_throw")}],
+"loop": false,
+"name": &"throw",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_katana"]
+size = Vector2(48, 40)
+
+[sub_resource type="AtlasTexture" id="Atlas_arc_0"]
+atlas = ExtResource("5_arc")
+region = Rect2(0, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_arc_1"]
+atlas = ExtResource("5_arc")
+region = Rect2(24, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_arc_2"]
+atlas = ExtResource("5_arc")
+region = Rect2(48, 0, 24, 24)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_arc"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_arc_0")}, {"duration": 1.0, "texture": SubResource("Atlas_arc_1")}, {"duration": 1.0, "texture": SubResource("Atlas_arc_2")}],
+"loop": false,
+"name": &"swing",
+"speed": 18.0
+}]
+
+[node name="Player" type="CharacterBody2D"]
+script = ExtResource("1_player")
+tuning = ExtResource("2_tuning")
+combat = ExtResource("4_combat")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_hopmaru")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="AttackPivot" type="Node2D" parent="."]
+
+[node name="KatanaHitbox" type="Area2D" parent="AttackPivot"]
+collision_layer = 0
+collision_mask = 4
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackPivot/KatanaHitbox"]
+position = Vector2(34, 0)
+shape = SubResource("RectangleShape2D_katana")
+
+[node name="SlashArc" type="AnimatedSprite2D" parent="AttackPivot"]
+visible = false
+position = Vector2(26, 0)
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_arc")
+animation = &"swing"
