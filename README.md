@@ -43,6 +43,16 @@ of returning to its post. They stop at ledges and walls. They are solid: they bl
 | Samurai | 4 | 640px | Chases at 150px/s until within slashing range | Melee katana slash (red arc), 0.5s wind-up | Armored: keeps swinging | `resources/samurai_tuning.tres` |
 | Archer | 2 | 480px | Walks into arrow range; backs away while reloading if Hopmaru is within 140px | Straight-line arrow, 400px range, 0.6s draw | Staggered out of the draw | `resources/archer_tuning.tres` |
 
+## Level features
+
+- **Cover:** a crate (`scenes/crate.tscn`) and a barrel (`scenes/barrel.tscn`) stand on the archer's
+  ground. They are solid world objects: they block Hopmaru, arrows and shurikens, turn patrolling
+  enemies around, and hide him from enemies on the other side. You can jump on them, but standing on
+  top counts as another platform, and mid-jump enemies can see you over them.
+- **Moving ledge:** the high wooden ledge drifts back and forth over the pit between the low ledge and the
+  samurai's ground. Any `Platform` moves when given a `travel` offset (with `travel_speed` and
+  `end_pause`); riders are carried along. Miss the timing and you fall back to the start.
+
 Hit feedback (`scripts/hit_effects.gd`): white flash shader, floating damage numbers, spark bursts,
 screen shake, and a fade-out on defeat.
 
@@ -55,13 +65,14 @@ screen shake, and a fade-out on defeat.
 - `tests/unit/` — GUT tests for `PlatformerMotion` (pure movement rules)
 - `tests/integration/` — GUT tests for the player scene and level rules with real physics
 - `tests/e2e/play_level.gd` — a headless bot plays the real level with input events and must reach the goal without dying,
-  defeating every enemy (each must have walked from its post), never standing inside a solid enemy, and
-  passing through enemies only for as long as his hits allow
+  defeating every enemy (each must have walked from its post), riding the moving ledge, never standing inside
+  a solid enemy, and passing through enemies only for as long as his hits allow
 - `tests/e2e/touch_enemy.gd` — runs at an archer with its bow put away: touching it must cost a heart,
   then the pass-through window must carry Hopmaru past it
-- `tests/e2e/hide_from_samurai.gd` — hides left of the step block (the samurai must keep patrolling), then
-  climbs into view (the samurai must spot him)
-- `tests/e2e/route_bot.gd` — the shared bot: jumps at fixed x positions, but fights enemies wherever they have walked to
+- `tests/e2e/hide_behind_cover.gd` — hides behind the crate (the archer must not draw), then left of the
+  step block (the samurai must keep patrolling), then climbs into view (the samurai must spot him)
+- `tests/e2e/route_bot.gd` — the shared bot: jumps pits at fixed x positions, hops cover, waits for and rides the
+  moving ledge, and fights enemies it has a clear shot at, wherever they have walked to
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
 
 ## Art
@@ -78,6 +89,7 @@ pixel, one block per frame):
 | `samurai.pxl`, `archer.pxl` | `assets/sprites/*.png` (sheets) | enemies (idle, windup, attack, hurt, walk) |
 | `arrow.pxl` | `assets/sprites/arrow.png` | archer projectile |
 | `icons.pxl` | `assets/ui/*.png` | hearts and the "!" wind-up warning |
+| `props.pxl` | `assets/props/*.png` | crate and barrel cover |
 | `tiles.pxl` | `assets/tiles/*.png` | `Platform` styles: GROUND, WOOD, STONE |
 | `mountains.pxl`, `moon.pxl`, `village.pxl` | `assets/background/*.png` | parallax layers in `scenes/main.tscn` |
 
