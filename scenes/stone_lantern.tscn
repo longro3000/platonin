@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/stone_lantern.png" id="1_sheet"]
+
+[sub_resource type="AtlasTexture" id="Atlas_glow_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 0, 16, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_glow_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(16, 0, 16, 24)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_lantern"]
+animations = [{
+"frames": [{"duration": 3.0, "texture": SubResource("Atlas_glow_0")}, {"duration": 1.0, "texture": SubResource("Atlas_glow_1")}, {"duration": 1.0, "texture": SubResource("Atlas_glow_0")}, {"duration": 2.0, "texture": SubResource("Atlas_glow_1")}],
+"loop": true,
+"name": &"glow",
+"speed": 6.0
+}]
+
+[node name="StoneLantern" type="AnimatedSprite2D" groups=["lanterns"]]
+scale = Vector2(2, 2)
+offset = Vector2(0, -12)
+sprite_frames = SubResource("SpriteFrames_lantern")
+animation = &"glow"
+autoplay = "glow"

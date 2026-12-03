@@ -1,0 +1,191 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/stone_lantern.tscn" id="5_lantern"]
+[ext_resource type="Texture2D" path="res://assets/background/moon.png" id="6_moon"]
+[ext_resource type="Texture2D" path="res://assets/background/mountains.png" id="7_mountains"]
+[ext_resource type="Texture2D" path="res://assets/background/house.png" id="8_house"]
+[ext_resource type="Texture2D" path="res://assets/background/pagoda.png" id="9_pagoda"]
+[ext_resource type="PackedScene" path="res://scenes/training_dummy.tscn" id="10_dummy"]
+
+[sub_resource type="Gradient" id="Gradient_sky"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.25, 0.45, 0.62, 0.76, 0.88)
+colors = PackedColorArray(0.106, 0.102, 0.227, 1, 0.169, 0.137, 0.314, 1, 0.29, 0.204, 0.4, 1, 0.478, 0.247, 0.431, 1, 0.706, 0.325, 0.42, 1, 0.89, 0.475, 0.353, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_sky"]
+gradient = SubResource("Gradient_sky")
+width = 4
+height = 180
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 900.0
+
+[node name="SkyLayer" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="Sky" type="TextureRect" parent="SkyLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_sky")
+expand_mode = 1
+
+[node name="Moon" type="Sprite2D" parent="SkyLayer"]
+position = Vector2(1010, 150)
+scale = Vector2(4, 4)
+texture = ExtResource("6_moon")
+
+[node name="Mountains" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.2, 1)
+repeat_size = Vector2(256, 0)
+repeat_times = 12
+
+[node name="Range" type="Sprite2D" parent="Mountains"]
+position = Vector2(0, 432)
+scale = Vector2(4, 4)
+texture = ExtResource("7_mountains")
+centered = false
+
+[node name="Village" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.5, 1)
+repeat_size = Vector2(1280, 0)
+repeat_times = 3
+
+[node name="House1" type="Sprite2D" parent="Village"]
+position = Vector2(60, 490)
+scale = Vector2(3, 3)
+texture = ExtResource("8_house")
+centered = false
+
+[node name="Pagoda1" type="Sprite2D" parent="Village"]
+position = Vector2(300, 490)
+scale = Vector2(3, 3)
+texture = ExtResource("9_pagoda")
+centered = false
+
+[node name="House2" type="Sprite2D" parent="Village"]
+position = Vector2(520, 490)
+scale = Vector2(3, 3)
+texture = ExtResource("8_house")
+centered = false
+flip_h = true
+
+[node name="House3" type="Sprite2D" parent="Village"]
+position = Vector2(790, 490)
+scale = Vector2(3, 3)
+texture = ExtResource("8_house")
+centered = false
+
+[node name="Pagoda2" type="Sprite2D" parent="Village"]
+position = Vector2(1040, 490)
+scale = Vector2(3, 3)
+texture = ExtResource("9_pagoda")
+centered = false
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(100, 560)
+
+[node name="WallLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(-20, 330)
+size = Vector2(40, 860)
+style = 2
+
+[node name="GroundA" parent="." instance=ExtResource("3_platform")]
+position = Vector2(350, 680)
+size = Vector2(700, 160)
+
+[node name="GroundB" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1070, 680)
+size = Vector2(460, 160)
+
+[node name="LedgeLow" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1400, 534)
+size = Vector2(140, 32)
+style = 1
+
+[node name="LedgeHigh" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1620, 474)
+size = Vector2(140, 32)
+style = 1
+
+[node name="GroundC" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2080, 680)
+size = Vector2(640, 160)
+
+[node name="StepBlock" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2000, 560)
+size = Vector2(80, 80)
+style = 2
+
+[node name="WallRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2420, 330)
+size = Vector2(40, 860)
+style = 2
+
+[node name="LanternStart" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(230, 600)
+
+[node name="LanternPit" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(620, 600)
+
+[node name="LanternMid" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(1230, 600)
+
+[node name="LanternGateLeft" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(2210, 600)
+
+[node name="LanternGateRight" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(2385, 600)
+
+[node name="DummyThrowTarget" parent="." instance=ExtResource("10_dummy")]
+position = Vector2(450, 576)
+
+[node name="DummySlashTarget" parent="." instance=ExtResource("10_dummy")]
+position = Vector2(2160, 576)
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(2300, 560)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+zoom = Vector2(1.5, 1.5)
+limit_left = -40
+limit_top = 0
+limit_right = 2440
+limit_bottom = 720
+position_smoothing_enabled = true
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="ControlsLabel" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 900.0
+offset_bottom = 40.0
+text = "Arrows / A D move  -  Space / W jump  -  J / X katana  -  K / C shuriken"
+
+[node name="CompleteLabel" type="Label" parent="HUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -40.0
+offset_right = 200.0
+offset_bottom = 40.0
+theme_override_font_sizes/font_size = 48
+text = "Level complete!"
+horizontal_alignment = 1
+vertical_alignment = 1
