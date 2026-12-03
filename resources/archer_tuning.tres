@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+max_hp = 2
+attack_kind = 1
+damage = 1
+attack_range = 360.0
+vertical_reach = 48.0
+sight_range = 480.0
+windup_time = 0.6
+active_time = 0.1
+cooldown = 1.6
+stagger_time = 0.4
+projectile_speed = 420.0
+projectile_range = 400.0

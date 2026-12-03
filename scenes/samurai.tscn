@@ -1,0 +1,116 @@
+[gd_scene load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://resources/samurai_tuning.tres" id="2_tuning"]
+[ext_resource type="Texture2D" path="res://assets/sprites/samurai.png" id="3_sheet"]
+[ext_resource type="Material" path="res://resources/hit_flash_material.tres" id="4_flash"]
+[ext_resource type="Texture2D" path="res://assets/ui/alert.png" id="5_alert"]
+[ext_resource type="Texture2D" path="res://assets/sprites/slash_arc.png" id="6_arc"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(28, 32)
+
+[sub_resource type="AtlasTexture" id="Atlas_idle"]
+atlas = ExtResource("3_sheet")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_windup"]
+atlas = ExtResource("3_sheet")
+region = Rect2(16, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_attack"]
+atlas = ExtResource("3_sheet")
+region = Rect2(32, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_hurt"]
+atlas = ExtResource("3_sheet")
+region = Rect2(48, 0, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_body"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_idle")}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_windup")}],
+"loop": false,
+"name": &"windup",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_attack")}],
+"loop": false,
+"name": &"attack",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_hurt")}],
+"loop": false,
+"name": &"hurt",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
+size = Vector2(48, 40)
+
+[sub_resource type="AtlasTexture" id="Atlas_arc_0"]
+atlas = ExtResource("6_arc")
+region = Rect2(0, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_arc_1"]
+atlas = ExtResource("6_arc")
+region = Rect2(24, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_arc_2"]
+atlas = ExtResource("6_arc")
+region = Rect2(48, 0, 24, 24)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_arc"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_arc_0")}, {"duration": 1.0, "texture": SubResource("Atlas_arc_1")}, {"duration": 1.0, "texture": SubResource("Atlas_arc_2")}],
+"loop": false,
+"name": &"swing",
+"speed": 18.0
+}]
+
+[node name="Samurai" type="Area2D"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_enemy")
+tuning = ExtResource("2_tuning")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+material = ExtResource("4_flash")
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_body")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="Alert" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -30)
+scale = Vector2(2, 2)
+texture = ExtResource("5_alert")
+
+[node name="AttackPivot" type="Node2D" parent="."]
+
+[node name="AttackHitbox" type="Area2D" parent="AttackPivot"]
+collision_layer = 0
+collision_mask = 8
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackPivot/AttackHitbox"]
+position = Vector2(34, 0)
+shape = SubResource("RectangleShape2D_hitbox")
+
+[node name="SlashArc" type="AnimatedSprite2D" parent="AttackPivot"]
+visible = false
+modulate = Color(1, 0.45, 0.45, 1)
+position = Vector2(26, 0)
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_arc")
+animation = &"swing"
