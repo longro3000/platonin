@@ -8,6 +8,8 @@ enum AttackKind { MELEE, RANGED }
 @export var max_hp: int = 4
 @export var attack_kind: AttackKind = AttackKind.MELEE
 @export var damage: int = 1
+## Hearts the player loses just by touching this enemy (0 = harmless to touch).
+@export var contact_damage: int = 1
 ## Horizontal distance to the player that triggers an attack.
 @export var attack_range: float = 56.0
 ## Vertical distance to the player still counted as in reach.

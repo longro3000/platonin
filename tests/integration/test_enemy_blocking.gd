@@ -32,8 +32,15 @@ func after_each() -> void:
 			node.free()
 
 
-func _spawn(scene: PackedScene, x: float) -> Enemy:
+## harmless_to_touch turns off contact damage, which would otherwise knock the player back before he could
+## press against the enemy. Tuning changes happen before add_child because the brain keeps its starting tuning.
+func _spawn(scene: PackedScene, x: float, harmless_to_touch := false, keep_away := -1.0) -> Enemy:
 	var enemy: Enemy = scene.instantiate()
+	enemy.tuning = enemy.tuning.duplicate()
+	if harmless_to_touch:
+		enemy.tuning.contact_damage = 0
+	if keep_away >= 0.0:
+		enemy.tuning.keep_away = keep_away
 	enemy.position = Vector2(x, STAND_Y)
 	add_child_autofree(enemy)
 	return enemy
@@ -51,16 +58,14 @@ func test_combat_tuning_gives_half_a_second_to_pass_through() -> void:
 
 
 func test_living_samurai_blocks_the_player() -> void:
-	var samurai := _spawn(SamuraiScene, 80.0)
+	var samurai := _spawn(SamuraiScene, 80.0, true)
 	_hold(&"move_right", true)
 	await wait_seconds(0.4)
 	assert_lte(player.position.x, samurai.position.x - TOUCH_DISTANCE + 1.0)
 
 
 func test_living_archer_blocks_the_player() -> void:
-	var archer := _spawn(ArcherScene, 80.0)
-	archer.tuning = archer.tuning.duplicate()
-	archer.tuning.keep_away = 0.0  # keep it standing still for the test
+	var archer := _spawn(ArcherScene, 80.0, true, 0.0)  # no backing away, so it stands still
 	_hold(&"move_right", true)
 	await wait_seconds(0.4)
 	assert_lte(player.position.x, archer.position.x - TOUCH_DISTANCE + 1.0)

@@ -7,6 +7,7 @@ script = ExtResource("1_tuning")
 max_hp = 2
 attack_kind = 1
 damage = 1
+contact_damage = 1
 attack_range = 360.0
 vertical_reach = 48.0
 sight_range = 480.0
