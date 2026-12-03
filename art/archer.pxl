@@ -1,0 +1,99 @@
+# Straw-hatted archer enemy (ranged only), 16x16, facing right, drawn at 2x.
+# Frames: idle (bow ready), windup (bow drawn with arrow), attack (string released), hurt.
+
+size 16 16
+
+color . transparent
+# outline
+color K 1a1c2c
+# conical straw hat
+color H c2a16b
+color h 8a6a3a
+# skin and eyes
+color S f4c9a0
+color W f4f4f4
+# green tunic
+color C 257179
+color c 38b764
+# quiver, belt
+color b 8a5a3a
+# arrow fletching
+color R b13e53
+# bow wood and string
+color B 6e4428
+color s e8dcc0
+# arrow shaft and head
+color w d39a5e
+color L 94b0c2
+
+frame idle
+................
+......KHHK......
+....KHHHHHHK....
+..KhhhhhhhhhhK..
+..R.KSSWSSWK....
+..b.KSSSSSSK.B..
+..bKCcCCCCCK.sB.
+..KCcCCCCCCCKsB.
+..KSCCbbbCCCSsB.
+...KCCCCCCCK.sB.
+...KCCCCCCCK.sB.
+...KccCKCccK.sB.
+...KCCK.KCCK.B..
+...KCCK.KCCK....
+...KCCK.KCCK....
+..KKKK..KKKK....
+
+frame windup
+................
+......KHHK......
+....KHHHHHHK....
+..KhhhhhhhhhhK..
+..R.KSSWSSWK....
+..b.KSSSSSSK.B..
+..bKCcCCCCCKs.B.
+..KCcCCCCCCsK.B.
+..KSCCbbwwwwwwwL
+...KCCCCCCCs..B.
+...KCCCCCCCK..B.
+...KccCKCccK.B..
+...KCCK.KCCK....
+...KCCK.KCCK....
+...KCCK.KCCK....
+..KKKK..KKKK....
+
+frame attack
+................
+......KHHK......
+....KHHHHHHK....
+..KhhhhhhhhhhK..
+..R.KSSWSSWK....
+..b.KSSSSSSK.B..
+..bKCcCCCCCK.sB.
+..KCcCCCCCCCKsB.
+..KSCCbbbCCCSsB.
+...KCCCCCCCK.sB.
+...KCCCCCCCK.sB.
+...KccCKCccK.sB.
+...KCCK.KCCK.B..
+...KCCK.KCCK....
+...KCCK.KCCK....
+..KKKK..KKKK....
+
+frame hurt
+................
+......KHHK......
+....KHHHHHHK....
+..KhhhhhhhhhhK..
+..R.KSSKSSKK....
+..b.KSSSSSSK.B..
+..bKCcCCCCCK.sB.
+..KCcCCCCCCCKsB.
+..KSCCbbbCCCSsB.
+...KCCCCCCCK.sB.
+...KCCCCCCCK.sB.
+...KccCKCccK.sB.
+...KCCK.KCCK.B..
+...KCCK.KCCK....
+...KCCK.KCCK....
+..KKKK..KKKK....

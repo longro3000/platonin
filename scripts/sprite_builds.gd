@@ -10,6 +10,8 @@ const SHEETS := {
 	"res://art/slash_arc.pxl": "res://assets/sprites/slash_arc.png",
 	"res://art/shuriken.pxl": "res://assets/sprites/shuriken.png",
 	"res://art/training_dummy.pxl": "res://assets/sprites/training_dummy.png",
+	"res://art/samurai.pxl": "res://assets/sprites/samurai.png",
+	"res://art/archer.pxl": "res://assets/sprites/archer.png",
 }
 
 ## Tile and prop sources: each frame becomes its own PNG named after the frame, in the given folder.
@@ -19,6 +21,8 @@ const SPLITS := {
 	"res://art/mountains.pxl": "res://assets/background",
 	"res://art/moon.pxl": "res://assets/background",
 	"res://art/village.pxl": "res://assets/background",
+	"res://art/arrow.pxl": "res://assets/sprites",
+	"res://art/icons.pxl": "res://assets/ui",
 }
 
 
