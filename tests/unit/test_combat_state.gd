@@ -1,4 +1,4 @@
-# ABOUTME: Unit tests for CombatState: katana and shuriken cooldowns, the katana hit window, and attack poses.
+# ABOUTME: Unit tests for CombatState: cooldowns, the katana hit windows (slash, spin, two-strike dash slash), and poses.
 # ABOUTME: Also pins the shuriken range to the 5-10 character lengths the design asks for.
 extends GutTest
 
@@ -113,3 +113,48 @@ func test_spin_shares_the_katana_cooldown() -> void:
 func test_slash_is_not_a_spin() -> void:
 	combat.try_slash()
 	assert_false(combat.is_spinning())
+
+
+## Which dash slash strike is live at each frame over the whole move.
+func _strike_timeline() -> Array[int]:
+	var timeline: Array[int] = []
+	for i in 60:
+		timeline.append(combat.dash_slash_strike())
+		combat.tick(DT)
+	return timeline
+
+
+func test_dash_slash_starts_on_its_first_strike_with_its_own_pose() -> void:
+	assert_true(combat.try_dash_slash())
+	assert_eq(combat.dash_slash_strike(), 0)
+	assert_eq(combat.attack_pose(), &"dash_slash")
+	assert_false(combat.is_slashing(), "not a plain slash")
+	assert_false(combat.is_spinning())
+	assert_true(combat.is_dash_slashing())
+
+
+func test_dash_slash_strikes_twice_with_a_gap_between() -> void:
+	combat.try_dash_slash()
+	var timeline := _strike_timeline()
+	var first_gap := timeline.find(-1)
+	var second := timeline.find(1)
+	assert_gt(first_gap, 0, "the first strike ends")
+	assert_gt(second, first_gap, "the second strike comes after a gap")
+	assert_false(timeline.slice(second).has(0), "no first strike after the second")
+	assert_eq(timeline[-1], -1, "the move ends")
+	assert_false(timeline.has(2), "exactly two strikes")
+
+
+func test_dash_slash_shares_the_katana_cooldown() -> void:
+	assert_true(combat.try_dash_slash())
+	assert_false(combat.try_slash())
+	assert_false(combat.try_dash_slash())
+	_tick_for(tuning.dash_slash_cooldown + 0.02)
+	assert_true(combat.try_slash())
+
+
+func test_no_dash_slash_strike_when_idle_or_after_a_plain_slash() -> void:
+	assert_eq(combat.dash_slash_strike(), -1)
+	combat.try_slash()
+	assert_eq(combat.dash_slash_strike(), -1)
+	assert_false(combat.is_dash_slashing())

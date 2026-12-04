@@ -25,6 +25,19 @@ extends Resource
 ## Most air spins in one stay in the air.
 @export var max_air_slashes: int = 2
 
+## Dash slash: slashing mid-dash strikes twice straight ahead with a longer reach.
+@export var dash_slash_damage: int = 2
+## Seconds each of the two strikes stays live.
+@export var dash_slash_strike_time: float = 0.1
+## Seconds between the end of the first strike and the start of the second.
+@export var dash_slash_gap: float = 0.08
+## Seconds before the katana is ready again after a dash slash.
+@export var dash_slash_cooldown: float = 0.5
+## Seconds the dash slash pose is shown.
+@export var dash_slash_pose_time: float = 0.3
+## How far ahead of Hopmaru's center the dash slash reaches.
+@export var dash_slash_reach: float = 76.0
+
 ## Shuriken damage per hit.
 @export var shuriken_damage: int = 1
 ## Shuriken flight speed in pixels per second.

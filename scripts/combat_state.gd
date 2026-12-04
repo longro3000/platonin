@@ -1,4 +1,4 @@
-# ABOUTME: Pure timing rules for player attacks: cooldowns, the katana (slash or air spin) hit window, and attack poses.
+# ABOUTME: Pure timing rules for player attacks: cooldowns, katana hit windows (slash, air spin, two-strike dash slash), poses.
 # ABOUTME: Has no scene dependencies so it can be unit tested frame by frame.
 class_name CombatState
 extends RefCounted
@@ -7,7 +7,7 @@ var tuning: CombatTuning
 
 var _slash_cooldown: float = 0.0
 var _slash_active: float = 0.0
-## Which katana move the live hit window belongs to: &"slash" or &"spin".
+## Which katana move the live hit window belongs to: &"slash", &"spin" or &"dash_slash".
 var _katana_move: StringName = &""
 var _throw_cooldown: float = 0.0
 var _pose: StringName = &""
@@ -47,6 +47,17 @@ func try_spin() -> bool:
 	return true
 
 
+## Starts a dash slash (two strikes straight ahead) if the katana is ready. Returns whether it started.
+func try_dash_slash() -> bool:
+	if _slash_cooldown > 0.0:
+		return false
+	_slash_cooldown = tuning.dash_slash_cooldown
+	_slash_active = _dash_slash_length()
+	_katana_move = &"dash_slash"
+	_show_pose(&"dash_slash", tuning.dash_slash_pose_time)
+	return true
+
+
 ## Starts a throw if a shuriken is ready. Returns whether it started.
 func try_throw() -> bool:
 	if _throw_cooldown > 0.0:
@@ -64,6 +75,26 @@ func is_slashing() -> bool:
 ## True while an air spin can hit.
 func is_spinning() -> bool:
 	return _slash_active > 0.0 and _katana_move == &"spin"
+
+
+## True for the whole dash slash, strikes and the gap between them.
+func is_dash_slashing() -> bool:
+	return _slash_active > 0.0 and _katana_move == &"dash_slash"
+
+
+## Index of the dash slash strike that can hit right now (0 or 1), or -1 between strikes or with no dash slash.
+func dash_slash_strike() -> int:
+	if _slash_active <= 0.0 or _katana_move != &"dash_slash":
+		return -1
+	var elapsed := _dash_slash_length() - _slash_active
+	var period := tuning.dash_slash_strike_time + tuning.dash_slash_gap
+	var strike := int(elapsed / period)
+	return strike if strike < 2 and elapsed - strike * period < tuning.dash_slash_strike_time else -1
+
+
+## Two strikes with one gap between them.
+func _dash_slash_length() -> float:
+	return 2.0 * tuning.dash_slash_strike_time + tuning.dash_slash_gap
 
 
 ## The attack animation to show, or an empty name when no attack pose is active.
