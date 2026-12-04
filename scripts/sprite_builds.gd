@@ -24,6 +24,7 @@ const SPLITS := {
 	"res://art/arrow.pxl": "res://assets/sprites",
 	"res://art/icons.pxl": "res://assets/ui",
 	"res://art/props.pxl": "res://assets/props",
+	"res://art/map.pxl": "res://assets/ui",
 }
 
 
