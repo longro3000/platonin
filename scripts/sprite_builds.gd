@@ -8,6 +8,7 @@ const SHEETS := {
 	"res://art/hopmaru.pxl": "res://assets/sprites/hopmaru.png",
 	"res://art/stone_lantern.pxl": "res://assets/sprites/stone_lantern.png",
 	"res://art/slash_arc.pxl": "res://assets/sprites/slash_arc.png",
+	"res://art/dash_slash.pxl": "res://assets/sprites/dash_slash.png",
 	"res://art/shuriken.pxl": "res://assets/sprites/shuriken.png",
 	"res://art/training_dummy.pxl": "res://assets/sprites/training_dummy.png",
 	"res://art/samurai.pxl": "res://assets/sprites/samurai.png",

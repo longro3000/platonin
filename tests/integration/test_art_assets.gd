@@ -26,6 +26,7 @@ func test_expected_outputs_cover_every_art_file() -> void:
 		"res://assets/background/house.png",
 		"res://assets/background/pagoda.png",
 		"res://assets/sprites/slash_arc.png",
+		"res://assets/sprites/dash_slash.png",
 		"res://assets/sprites/shuriken.png",
 		"res://assets/sprites/training_dummy.png",
 		"res://assets/sprites/samurai.png",
