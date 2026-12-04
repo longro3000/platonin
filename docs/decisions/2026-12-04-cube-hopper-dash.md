@@ -24,6 +24,10 @@ jump so wide pits need a dash jump, and allow a ground dash plus one air dash pe
   and clears its hit list when the second strike starts, so a target in front is struck twice.
 - **Art**: `dash_0/1` and `dash_slash_0/1` frames in `art/hopmaru.pxl` (crouched lean, streaming scarf, speed
   lines) and `art/dash_slash.pxl` (an upward streak, then a downward one crossing it into an X, then a fade).
+- **Dash trail**: a `DashTrail` node on the Player draws two blur copies of the current frame right behind him,
+  and drops shadow sprites into the level (just behind the player in draw order) that fade and free themselves.
+  Both use a flat-color silhouette shader (`shaders/dash_ghost.gdshader`). Spawn timing is the pure
+  `Afterimages` class, unit tested. Indigo was picked over darker navy, which vanished against the dusk village.
 - **Map input grace**: while testing, a jump still being pressed as a level ended reached the chapter map and
   replayed the cleared level. The map now ignores input for 0.25s after opening, and after a clear until
   Hopmaru has walked on (`ChapterMap.is_listening()`).

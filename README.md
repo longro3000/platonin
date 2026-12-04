@@ -24,6 +24,9 @@ X/K throws a shuriken. Both attack in the direction Hopmaru faces.
   covering about 280px: the way across wide pits. Let go of the direction to slow down in the air.
 - **Air dash:** once per jump, Z flies level (no gravity) at dash speed for 0.2s. Landing gives it back.
 - Numbers live in `resources/player_tuning.tres` (Dash group).
+- **Dash trail:** while dashing, two pale blue blur copies smear right behind Hopmaru, and indigo shadows of his
+  current frame drop every 0.035s, stay where they fell and fade out over 0.22s (`scripts/dash_trail.gd`,
+  colors and timing exported on the Player's `DashTrail` node; silhouettes via `shaders/dash_ghost.gdshader`).
 R (or the **Reset (R)** button, top right) restarts the level from scratch: enemies, dummies,
 hearts and the goal all come back. M or Esc (or the **Map (M)** button) leaves for the chapter map without
 clearing the level.
