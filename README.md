@@ -9,8 +9,8 @@ godot --path .            # run the game
 godot -e --path .         # open in the editor
 ```
 
-Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher). J/X swings the katana,
-K/C throws a shuriken. Both attack in the direction Hopmaru faces.
+Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher). C/J swings the katana,
+X/K throws a shuriken. Both attack in the direction Hopmaru faces.
 R (or the **Reset (R)** button, top right) restarts the level from scratch: enemies, dummies,
 hearts and the goal all come back.
 
@@ -78,6 +78,7 @@ screen shake, and a fade-out on defeat.
   then the pass-through window must carry Hopmaru past it
 - `tests/e2e/hide_behind_cover.gd` — hides behind the crate (the archer must not draw), then left of the
   step block (the samurai must keep patrolling), then climbs into view (the samurai must spot him)
+- `tests/e2e/controls.gd` — presses the physical X and C keys: X must throw a shuriken, C must swing the katana
 - `tests/e2e/route_bot.gd` — the shared bot: jumps pits at fixed x positions, hops barrels, smashes crates in its
   way, waits for and rides the moving ledge and the lift, and fights enemies it has a clear shot at
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
