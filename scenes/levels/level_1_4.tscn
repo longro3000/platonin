@@ -1,0 +1,120 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/stone_lantern.tscn" id="5_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/backdrop.tscn" id="6_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Resource" path="res://resources/chapter_1.tres" id="8_chapter"]
+[ext_resource type="PackedScene" path="res://scenes/samurai.tscn" id="11_samurai"]
+[ext_resource type="PackedScene" path="res://scenes/archer.tscn" id="12_archer"]
+[ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
+[ext_resource type="PackedScene" path="res://scenes/crate.tscn" id="15_crate"]
+[ext_resource type="PackedScene" path="res://scenes/barrel.tscn" id="16_barrel"]
+
+[node name="CastleWall" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 900.0
+chapter = ExtResource("8_chapter")
+level_title = "Castle Wall"
+
+[node name="Backdrop" parent="." instance=ExtResource("6_backdrop")]
+tint = Color(0.72, 0.74, 0.92, 1)
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(100, 560)
+
+[node name="WallLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(-20, 330)
+size = Vector2(40, 860)
+style = 2
+
+[node name="GroundA" parent="." instance=ExtResource("3_platform")]
+position = Vector2(450, 680)
+size = Vector2(900, 160)
+
+[node name="LiftA" parent="." instance=ExtResource("3_platform")]
+position = Vector2(840, 550)
+size = Vector2(80, 20)
+style = 1
+travel = Vector2(0, -110)
+travel_speed = 60.0
+end_pause = 1
+
+[node name="RampartLow" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1145, 595)
+size = Vector2(510, 330)
+style = 2
+
+[node name="Bridge" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1510, 386)
+size = Vector2(120, 32)
+style = 1
+travel = Vector2(240, 0)
+travel_speed = 100.0
+end_pause = 0.5
+
+[node name="RampartHigh" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2100, 580)
+size = Vector2(600, 360)
+style = 2
+
+[node name="LiftB" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2330, 350)
+size = Vector2(80, 20)
+style = 1
+travel = Vector2(0, -120)
+travel_speed = 60.0
+end_pause = 1
+
+[node name="KeepTop" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2470, 236)
+size = Vector2(180, 32)
+style = 1
+
+[node name="WallRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2580, 330)
+size = Vector2(40, 860)
+style = 2
+
+[node name="LanternStart" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(240, 600)
+
+[node name="LanternRampart" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(950, 430)
+
+[node name="SamuraiGate" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(480, 584)
+
+[node name="SamuraiLow" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(1080, 414)
+
+[node name="ArcherLow" parent="." instance=ExtResource("12_archer")]
+position = Vector2(1260, 414)
+
+[node name="ArcherHigh" parent="." instance=ExtResource("12_archer")]
+position = Vector2(2000, 384)
+
+[node name="SamuraiHigh" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(2150, 384)
+
+[node name="GateCrate" parent="." instance=ExtResource("15_crate")]
+position = Vector2(2440, 220)
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(2510, 164)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+zoom = Vector2(1.5, 1.5)
+limit_left = -40
+limit_top = 0
+limit_right = 2600
+limit_bottom = 720
+position_smoothing_enabled = true
+script = ExtResource("13_camera")
+
+[node name="HUD" parent="." instance=ExtResource("7_hud")]
