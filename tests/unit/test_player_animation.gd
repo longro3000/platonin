@@ -48,3 +48,12 @@ func test_empty_attack_pose_falls_back_to_movement() -> void:
 
 func test_spin_pose_wins_in_the_air() -> void:
 	assert_eq(PlayerAnimation.pick(Vector2(0, -300), false, &"spin"), &"spin")
+
+
+func test_dashing_shows_the_dash_pose_on_the_ground_and_in_the_air() -> void:
+	assert_eq(PlayerAnimation.pick(Vector2(420, 0), true, &"", true), &"dash")
+	assert_eq(PlayerAnimation.pick(Vector2(420, 0), false, &"", true), &"dash")
+
+
+func test_an_attack_pose_beats_the_dash_pose() -> void:
+	assert_eq(PlayerAnimation.pick(Vector2(420, 0), true, &"dash_slash", true), &"dash_slash")

@@ -1,4 +1,4 @@
-# ABOUTME: Hopmaru the player: moves via PlatformerMotion, fights via CombatState, takes hits, and is blocked by enemies.
+# ABOUTME: Hopmaru the player: moves (and dashes) via PlatformerMotion, fights via CombatState, takes hits, is blocked by enemies.
 # ABOUTME: Movement and combat feel come from the MovementTuning and CombatTuning resources assigned in the scene.
 class_name Player
 extends CharacterBody2D
@@ -7,6 +7,10 @@ signal health_changed(hp: int, max_hp: int)
 signal died
 ## Emitted each time an air spin slash starts.
 signal spin_slashed
+## Emitted each time a dash (ground or air) starts.
+signal dashed
+## Emitted each time a dash slash starts.
+signal dash_slashed
 
 const ShurikenScene := preload("res://scenes/shuriken.tscn")
 ## Where a thrown shuriken appears, relative to the player when facing right.
@@ -30,6 +34,9 @@ var _pass_through_timer: float = 0.0
 var _standing_on: Node = null
 ## Targets already struck by the current katana swing, so each is hit once per swing.
 var _slash_hits: Array[Area2D] = []
+## Targets already struck by the current dash slash strike, and which strike that is (-1 = none).
+var _dash_slash_hits: Array[Area2D] = []
+var _dash_slash_strike: int = -1
 
 @onready var _sprite: AnimatedSprite2D = $Sprite
 @onready var _body_shape: CollisionShape2D = $CollisionShape2D
@@ -38,6 +45,8 @@ var _slash_hits: Array[Area2D] = []
 @onready var _slash_arc: AnimatedSprite2D = $AttackPivot/SlashArc
 @onready var _spin_arc: Node2D = $SpinArc
 @onready var _spin_hitbox: Area2D = $SpinHitbox
+@onready var _dash_slash_arc: AnimatedSprite2D = $AttackPivot/DashSlashArc
+@onready var _dash_slash_hitbox: Area2D = $AttackPivot/DashSlashHitbox
 
 
 func _ready() -> void:
@@ -50,6 +59,8 @@ func _ready() -> void:
 	health = Health.new(combat.player_max_hp, combat.invulnerable_time)
 	_katana.area_entered.connect(_on_katana_area_entered)
 	_slash_arc.animation_finished.connect(_slash_arc.hide)
+	_dash_slash_arc.animation_finished.connect(_dash_slash_arc.hide)
+	_fit_dash_slash_hitbox()
 
 
 func _physics_process(delta: float) -> void:
@@ -60,14 +71,19 @@ func _physics_process(delta: float) -> void:
 	var stunned := _hurt_timer > 0.0
 
 	var input_dir := 0.0 if stunned else Input.get_axis("move_left", "move_right")
+	var was_dashing := _motion.is_dashing()
 	velocity = _motion.step(
 		velocity,
 		input_dir,
 		not stunned and Input.is_action_just_pressed("jump"),
 		not stunned and Input.is_action_pressed("jump"),
 		is_on_floor(),
-		delta
+		delta,
+		not stunned and Input.is_action_just_pressed("dash"),
+		facing()
 	)
+	if _motion.is_dashing() and not was_dashing:
+		dashed.emit()
 	move_and_slide()
 	_remember_floor()
 	_air_slashes.tick(delta, is_on_floor())
@@ -93,6 +109,11 @@ func revive() -> void:
 ## The platform the player last stood on (still that one mid-jump), or null before landing anywhere.
 func standing_on() -> Node:
 	return _standing_on
+
+
+## True during a ground or air dash.
+func is_dashing() -> bool:
+	return _motion.is_dashing()
 
 
 ## 1.0 when facing right, -1.0 when facing left.
@@ -162,11 +183,16 @@ func _update_combat(delta: float, stunned: bool) -> void:
 		_katana.set_deferred("monitoring", _combat.is_slashing())
 	if _spin_hitbox.monitoring != _combat.is_spinning():
 		_spin_hitbox.set_deferred("monitoring", _combat.is_spinning())
+	_update_dash_slash()
 
 
-## On the ground the katana slashes forward; in the air it spins, if an air spin is left (see AirSlashes).
+## Mid-dash the katana dash slashes; otherwise on the ground it slashes forward and in the air it spins, if an air
+## spin is left (see AirSlashes).
 func _slash_or_spin() -> void:
-	if is_on_floor():
+	if is_dashing():
+		if _combat.try_dash_slash():
+			_start_dash_slash()
+	elif is_on_floor():
 		if _combat.try_slash():
 			_start_slash()
 	elif _air_slashes.can_use() and _combat.try_spin():
@@ -194,6 +220,40 @@ func _on_spin_area_entered(area: Area2D) -> void:
 	area.take_hit(combat.spin_damage, Combat.away_from(global_position.x, area.global_position.x, facing()))
 
 
+func _start_dash_slash() -> void:
+	_slash_arc.hide()
+	_dash_slash_arc.show()
+	_dash_slash_arc.play(&"double")
+	dash_slashed.emit()
+
+
+## Keeps the dash slash hitbox watching for the whole move, and strikes whatever is inside it once per strike.
+## Overlaps are polled rather than signalled, so a target that stays inside is struck again by the second strike.
+func _update_dash_slash() -> void:
+	if _dash_slash_hitbox.monitoring != _combat.is_dash_slashing():
+		_dash_slash_hitbox.set_deferred("monitoring", _combat.is_dash_slashing())
+	var strike := _combat.dash_slash_strike()
+	if strike != _dash_slash_strike:
+		_dash_slash_strike = strike
+		_dash_slash_hits.clear()
+	if strike < 0 or not _dash_slash_hitbox.monitoring:
+		return
+	for area in _dash_slash_hitbox.get_overlapping_areas():
+		if area in _dash_slash_hits or not area.has_method("take_hit"):
+			continue
+		_dash_slash_hits.append(area)
+		area.take_hit(combat.dash_slash_damage, facing())
+
+
+## Sizes the dash slash hitbox to reach dash_slash_reach ahead of Hopmaru's center.
+func _fit_dash_slash_hitbox() -> void:
+	var shape_node: CollisionShape2D = $AttackPivot/DashSlashHitbox/CollisionShape2D
+	var shape := shape_node.shape as RectangleShape2D
+	var near := 8.0
+	shape.size.x = combat.dash_slash_reach - near
+	shape_node.position.x = near + shape.size.x / 2.0
+
+
 func _start_slash() -> void:
 	_slash_hits.clear()
 	_slash_arc.show()
@@ -217,6 +277,6 @@ func _on_katana_area_entered(area: Area2D) -> void:
 func _update_sprite() -> void:
 	_sprite.flip_h = _facing_left
 	var pose := &"hurt" if _hurt_timer > 0.0 else _combat.attack_pose()
-	_sprite.play(PlayerAnimation.pick(velocity, is_on_floor(), pose))
+	_sprite.play(PlayerAnimation.pick(velocity, is_on_floor(), pose, is_dashing()))
 	var blink_off := health.is_invulnerable() and int(Time.get_ticks_msec() / (BLINK_STEP * 1000.0)) % 2 == 0
 	_sprite.modulate.a = 0.35 if blink_off else 1.0

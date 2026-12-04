@@ -56,3 +56,9 @@ func test_hud_hint_shows_the_new_keys() -> void:
 	var hint: String = level.get_node("HUD/ControlsLabel").text
 	assert_string_contains(hint, "C / J katana")
 	assert_string_contains(hint, "X / K shuriken")
+	assert_string_contains(hint, "Z / L dash")
+
+
+func test_pressing_z_dashes() -> void:
+	await _press_key(KEY_Z)
+	assert_true(level.player.is_dashing())
