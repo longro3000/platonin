@@ -13,21 +13,35 @@ func before_each() -> void:
 
 
 func test_sky_sits_behind_the_world() -> void:
-	var sky_layer: CanvasLayer = level.get_node("SkyLayer")
+	var sky_layer: CanvasLayer = level.get_node("Backdrop/SkyLayer")
 	assert_lt(sky_layer.layer, 0)
 	assert_true(sky_layer.get_node("Sky") is TextureRect)
 
 
+func test_backdrop_and_hud_come_from_the_shared_scenes() -> void:
+	assert_eq(level.get_node("Backdrop").scene_file_path, "res://scenes/backdrop.tscn")
+	assert_eq(level.get_node("HUD").scene_file_path, "res://scenes/hud.tscn")
+
+
+func test_backdrop_tint_colors_the_sky_and_parallax_layers() -> void:
+	var backdrop: Backdrop = load("res://scenes/backdrop.tscn").instantiate()
+	backdrop.tint = Color(0.5, 0.6, 0.9)
+	add_child_autofree(backdrop)
+	assert_eq(backdrop.get_node("SkyLayer/Sky").modulate, backdrop.tint)
+	assert_eq(backdrop.get_node("Mountains").modulate, backdrop.tint)
+	assert_eq(backdrop.get_node("Village").modulate, backdrop.tint)
+
+
 func test_far_layers_scroll_slower_than_near_layers() -> void:
-	var mountains: Parallax2D = level.get_node("Mountains")
-	var village: Parallax2D = level.get_node("Village")
+	var mountains: Parallax2D = level.get_node("Backdrop/Mountains")
+	var village: Parallax2D = level.get_node("Backdrop/Village")
 	assert_lt(mountains.scroll_scale.x, village.scroll_scale.x)
 	assert_lt(village.scroll_scale.x, 1.0)
 
 
 func test_parallax_layers_repeat_so_they_never_run_out() -> void:
 	for layer_name in ["Mountains", "Village"]:
-		var layer: Parallax2D = level.get_node(layer_name)
+		var layer: Parallax2D = level.get_node("Backdrop/" + layer_name)
 		assert_gt(layer.repeat_size.x, 0.0, "%s should repeat horizontally" % layer_name)
 
 
@@ -35,7 +49,7 @@ func test_parallax_copies_cover_the_screen_on_both_sides() -> void:
 	# repeat_times copies are spread evenly to both sides of the original.
 	var screen_width: float = ProjectSettings.get_setting("display/window/size/viewport_width")
 	for layer_name in ["Mountains", "Village"]:
-		var layer: Parallax2D = level.get_node(layer_name)
+		var layer: Parallax2D = level.get_node("Backdrop/" + layer_name)
 		var reach_each_side := layer.repeat_size.x * layer.repeat_times / 2.0
 		assert_gte(reach_each_side, screen_width, "%s runs out before the screen edge" % layer_name)
 
