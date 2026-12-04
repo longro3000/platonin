@@ -11,8 +11,19 @@ godot -e --path .         # open in the editor
 
 The game opens on the **chapter map** (see below). Pick a level there to play it.
 
-Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher). C/J swings the katana,
+Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher), Z/L to dash. C/J swings the katana,
 X/K throws a shuriken. Both attack in the direction Hopmaru faces.
+
+## Movement
+
+- **Running jumps are short:** in the air Hopmaru tops out at 180px/s (`air_speed`), slower than his 300px/s run,
+  so a plain running jump covers about 130px and falls short of the chapter's 140px pits.
+- **Dash (Z):** a burst along the ground at 420px/s for 0.25s, the way he is steering (or facing). Steering
+  back cancels it. 0.15s cooldown between dashes.
+- **Dash jump:** jumping mid-dash (or running off a ledge mid-dash) keeps dash speed in the air until landing,
+  covering about 280px: the way across wide pits. Let go of the direction to slow down in the air.
+- **Air dash:** once per jump, Z flies level (no gravity) at dash speed for 0.2s. Landing gives it back.
+- Numbers live in `resources/player_tuning.tres` (Dash group).
 R (or the **Reset (R)** button, top right) restarts the level from scratch: enemies, dummies,
 hearts and the goal all come back. M or Esc (or the **Map (M)** button) leaves for the chapter map without
 clearing the level.
@@ -54,6 +65,10 @@ Every level instances the shared `scenes/backdrop.tscn` and `scenes/hud.tscn`.
 ## Combat
 
 - **Katana:** short reach in front, 2 damage, hits each target once per swing.
+- **Dash slash:** pressing the katana key mid-dash (ground or air) strikes twice straight ahead, 2 damage per
+  strike, reaching 76px in front (`dash_slash_*` in `resources/combat_tuning.tres`). A target still in front for
+  the second strike is hit again, so it deals up to 4: enough to fell a samurai in one pass. Its own pose and an
+  X-shaped double streak. 0.5s before the katana is ready again.
 - **Air spin slash:** pressing the katana key in the air spins the blade in a full circle around Hopmaru,
   hitting everything on both sides (2 damage, 44px radius). Every jump or fall allows 1 spin right away; after
   0.4s in the air a 2nd unlocks; never more than 2 per stay in the air, and landing resets the count. Spins
@@ -123,9 +138,9 @@ screen shake, and a fade-out on defeat.
 - `tests/e2e/hide_behind_cover.gd` — hides behind the crate (the archer must not draw), then left of the
   step block (the samurai must keep patrolling), then climbs into view (the samurai must spot him)
 - `tests/e2e/controls.gd` — presses the physical keys: X must throw a shuriken, C must slash on the ground and spin
-  after jumping with Space
-- `tests/e2e/route_bot.gd` — the shared bot: follows each level's route in `tests/e2e/routes.gd` (where to jump,
-  which moving platforms to ride), hops barrels, smashes crates in its way, and fights enemies on its own
+  after jumping with Space, Z must dash, and Z then C must dash slash
+- `tests/e2e/route_bot.gd` — the shared bot: follows each level's route in `tests/e2e/routes.gd` (where to jump or
+  dash jump, which moving platforms to ride), hops barrels, smashes crates in its way, and fights enemies on its own
   platform that it has a clear shot at
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
 
@@ -139,7 +154,7 @@ pixel, one block per frame):
 | `hopmaru.pxl` | `assets/sprites/hopmaru.png` (sheet) | player, Hopmaru the ninja |
 | `stone_lantern.pxl` | `assets/sprites/stone_lantern.png` (sheet) | `scenes/stone_lantern.tscn` |
 | `torii.pxl` | `assets/sprites/torii.png` | goal gate |
-| `slash_arc.pxl`, `shuriken.pxl`, `training_dummy.pxl` | `assets/sprites/*.png` (sheets) | combat effects and targets |
+| `slash_arc.pxl`, `dash_slash.pxl`, `shuriken.pxl`, `training_dummy.pxl` | `assets/sprites/*.png` (sheets) | combat effects and targets |
 | `samurai.pxl`, `archer.pxl` | `assets/sprites/*.png` (sheets) | enemies (idle, windup, attack, hurt, walk) |
 | `arrow.pxl` | `assets/sprites/arrow.png` | archer projectile |
 | `icons.pxl` | `assets/ui/*.png` | hearts and the "!" wind-up warning |
