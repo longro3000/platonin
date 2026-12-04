@@ -17,6 +17,10 @@ hearts and the goal all come back.
 ## Combat
 
 - **Katana:** short reach in front, 2 damage, hits each target once per swing.
+- **Air spin slash:** pressing the katana key in the air spins the blade in a full circle around Hopmaru,
+  hitting everything on both sides (2 damage, 44px radius). Every jump or fall allows 1 spin right away; after
+  0.4s in the air a 2nd unlocks; never more than 2 per stay in the air, and landing resets the count. Spins
+  share the katana cooldown.
 - **Shuriken:** flies in a straight line for 256px (8 character lengths), 1 damage, stopped by walls.
 - **Training dummies:** 3 HP, walk-through targets placed on the route.
 - **Hopmaru's health:** 5 hearts (HUD, top left). A hit knocks him back, stuns him briefly, then
@@ -78,7 +82,8 @@ screen shake, and a fade-out on defeat.
   then the pass-through window must carry Hopmaru past it
 - `tests/e2e/hide_behind_cover.gd` — hides behind the crate (the archer must not draw), then left of the
   step block (the samurai must keep patrolling), then climbs into view (the samurai must spot him)
-- `tests/e2e/controls.gd` — presses the physical X and C keys: X must throw a shuriken, C must swing the katana
+- `tests/e2e/controls.gd` — presses the physical keys: X must throw a shuriken, C must slash on the ground and spin
+  after jumping with Space
 - `tests/e2e/route_bot.gd` — the shared bot: jumps pits at fixed x positions, hops barrels, smashes crates in its
   way, waits for and rides the moving ledge and the lift, and fights enemies it has a clear shot at
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
