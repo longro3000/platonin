@@ -31,6 +31,7 @@ func _open_map(just_cleared: String = "") -> void:
 	map = MapScene.instantiate()
 	map.just_cleared = just_cleared
 	map.reveal_delay = 0.1
+	map.input_grace = 0.0
 	add_child_autofree(map)
 	map.level_started.connect(func(level: Level) -> void: started = level)
 	await wait_physics_frames(2)
@@ -182,3 +183,27 @@ func test_chapter_complete_banner_only_once_every_level_is_cleared() -> void:
 	_clear_levels(5)
 	await _open_map()
 	assert_true(map.get_node("UI/ChapterCompleteLabel").visible)
+
+
+func test_presses_right_as_the_map_opens_are_ignored() -> void:
+	map = MapScene.instantiate()
+	add_child_autofree(map)
+	map.level_started.connect(func(level: Level) -> void: started = level)
+	await _press(&"jump")
+	assert_null(started, "a jump still held from the level does not start one")
+	assert_false(map.is_listening())
+	await wait_seconds(map.input_grace)
+	assert_true(map.is_listening())
+	await _press(&"jump")
+	assert_not_null(started)
+
+
+func test_presses_are_ignored_while_hopmaru_walks_on_after_a_clear() -> void:
+	_clear_levels(1)
+	await _open_map(chapter.levels[0])
+	await _press(&"jump")
+	assert_null(started, "does not replay the level just cleared")
+	await wait_seconds(map.reveal_delay + map.WALK_TIME + 0.1)
+	await _press(&"jump")
+	assert_not_null(started)
+	assert_eq(started.scene_file_path, chapter.levels[1])

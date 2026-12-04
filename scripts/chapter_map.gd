@@ -19,11 +19,16 @@ const CLICK_RADIUS := 30.0
 var just_cleared: String = ""
 ## Seconds to wait before lighting the road and walking on after a clear.
 var reveal_delay: float = 0.6
+## Seconds after the map opens during which key presses and clicks are ignored, so a button still being mashed
+## at the end of a level doesn't start one by accident. After a clear, input also waits until Hopmaru has walked on.
+var input_grace: float = 0.25
 ## Index of the stop Hopmaru is on.
 var selected: int = 0
 
 var _starting := false
 var _walk: Tween
+## Seconds left before the map listens to input.
+var _deaf_left: float = 0.0
 
 @onready var _road: MapRoad = $Road
 @onready var _cursor: Node2D = $Cursor
@@ -50,9 +55,12 @@ func _ready() -> void:
 	_title.text = "Chapter %d  -  %s" % [chapter.number, chapter.title]
 	_progress_label.text = "%d / %d cleared" % [progress.cleared_count(chapter), chapter.levels.size()]
 	_complete.visible = progress.is_chapter_cleared(chapter)
+	_deaf_left = input_grace
 	var cleared_index := chapter.index_of(just_cleared)
 	if cleared_index >= 0:
 		_select(cleared_index, false)
+		if _progress().frontier(chapter) != cleared_index:
+			_deaf_left = maxf(input_grace, reveal_delay + WALK_TIME)
 		_walk_on_after_clear(cleared_index)
 	else:
 		_select(progress.frontier(chapter), false)
@@ -60,6 +68,11 @@ func _ready() -> void:
 
 func _progress() -> ChapterProgress:
 	return ProgressStore.of(self).progress
+
+
+## False for a moment after the map opens (see input_grace), while key presses and clicks are ignored.
+func is_listening() -> bool:
+	return _deaf_left <= 0.0
 
 
 func stops() -> Array[MapStop]:
@@ -73,7 +86,13 @@ func road() -> MapRoad:
 	return _road
 
 
+func _process(delta: float) -> void:
+	_deaf_left = maxf(_deaf_left - delta, 0.0)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _deaf_left > 0.0:
+		return
 	if event.is_action_pressed(&"move_left"):
 		_step(-1)
 	elif event.is_action_pressed(&"move_right"):
