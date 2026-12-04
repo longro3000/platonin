@@ -44,3 +44,7 @@ func test_attack_pose_overrides_movement_animation() -> void:
 
 func test_empty_attack_pose_falls_back_to_movement() -> void:
 	assert_eq(PlayerAnimation.pick(Vector2(200, 0), true, &""), &"run")
+
+
+func test_spin_pose_wins_in_the_air() -> void:
+	assert_eq(PlayerAnimation.pick(Vector2(0, -300), false, &"spin"), &"spin")
