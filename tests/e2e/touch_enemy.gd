@@ -16,6 +16,8 @@ var _finished := false
 
 
 func _initialize() -> void:
+	# Clearing a level saves progress: keep it out of the player's save file.
+	(root.get_node("Progress") as ProgressStore).use_file("user://e2e_progress.cfg", true)
 	_level = load("res://scenes/main.tscn").instantiate()
 	# The archer keeps its bow put away, so touching it is the only way to lose hearts. Tuning is swapped
 	# before the level enters the tree, because the enemy's brain keeps the tuning it starts with.
