@@ -1,0 +1,117 @@
+# ABOUTME: Integration tests for the dash trail on the real player: dashing smears two pale blur copies right behind
+# ABOUTME: Hopmaru and drops dark shadows of his current frame that stay where they fell and fade away.
+extends GutTest
+
+const PlayerScene := preload("res://scenes/player.tscn")
+const PlatformScene := preload("res://scenes/platform.tscn")
+const STAND_Y := 164.0
+
+var player: Player
+
+
+func before_each() -> void:
+	var platform: Platform = PlatformScene.instantiate()
+	platform.size = Vector2(4000, 40)
+	platform.position = Vector2(0, 200)
+	add_child_autofree(platform)
+	player = PlayerScene.instantiate()
+	player.position = Vector2(0, STAND_Y)
+	add_child_autofree(player)
+	await wait_physics_frames(4)
+
+
+func after_each() -> void:
+	for action in ["move_left", "move_right", "dash"]:
+		Input.action_release(action)
+	for ghost in _shadows():
+		ghost.free()
+
+
+func _shadows() -> Array[Node]:
+	return get_tree().get_nodes_in_group("dash_shadows")
+
+
+func _tap(action: StringName) -> void:
+	for pressed in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await wait_physics_frames(1)
+
+
+func _blurs() -> Array[Node]:
+	return player.get_node("DashTrail").find_children("Blur*", "Sprite2D", false, false)
+
+
+func test_no_trail_while_just_running() -> void:
+	Input.action_press("move_right")
+	await wait_seconds(0.4)
+	assert_eq(_shadows().size(), 0)
+	for blur in _blurs():
+		assert_false(blur.visible)
+
+
+func test_dashing_drops_shadows_behind_him() -> void:
+	await _tap(&"dash")
+	await wait_physics_frames(8)
+	var shadows := _shadows()
+	assert_gt(shadows.size(), 2)
+	for shadow: Node2D in shadows:
+		assert_lt(shadow.global_position.x, player.global_position.x + 0.5, "left behind")
+
+
+func test_shadows_stay_where_they_fell() -> void:
+	await _tap(&"dash")
+	var first: Node2D = _shadows()[0]
+	var x := first.global_position.x
+	await wait_physics_frames(6)
+	assert_eq(first.global_position.x, x)
+
+
+func test_shadows_copy_his_frame_and_facing() -> void:
+	await _tap(&"move_left")
+	await _tap(&"dash")
+	var sprite: AnimatedSprite2D = player.get_node("Sprite")
+	var shadow: Sprite2D = _shadows()[-1]
+	assert_eq(shadow.texture, sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame))
+	assert_true(shadow.flip_h)
+	assert_eq(shadow.scale, sprite.scale)
+
+
+func test_shadows_are_drawn_behind_him() -> void:
+	await _tap(&"dash")
+	for shadow in _shadows():
+		assert_eq(shadow.get_parent(), player.get_parent())
+		assert_lt(shadow.get_index(), player.get_index())
+
+
+func test_shadows_fade_and_disappear() -> void:
+	await _tap(&"dash")
+	var first: Node2D = _shadows()[0]
+	var start_alpha := first.modulate.a
+	await wait_physics_frames(5)
+	assert_lt(first.modulate.a, start_alpha)
+	var trail: DashTrail = player.get_node("DashTrail")
+	await wait_seconds(trail.shadow_life + 0.2)
+	assert_false(is_instance_valid(first))
+	assert_eq(_shadows().size(), 0)
+
+
+func test_blur_copies_trail_right_behind_him_only_while_dashing() -> void:
+	await _tap(&"dash")
+	var blurs := _blurs()
+	assert_eq(blurs.size(), 2)
+	for blur: Sprite2D in blurs:
+		assert_true(blur.visible)
+		assert_lt(blur.position.x, 0.0, "on the side he is dashing away from")
+	await wait_seconds(0.4)
+	for blur: Sprite2D in blurs:
+		assert_false(blur.visible)
+
+
+func test_trail_uses_a_silhouette_shader() -> void:
+	await _tap(&"dash")
+	var shadow: Sprite2D = _shadows()[0]
+	assert_true(shadow.material is ShaderMaterial)
+	assert_eq((shadow.material as ShaderMaterial).shader.resource_path, "res://shaders/dash_ghost.gdshader")

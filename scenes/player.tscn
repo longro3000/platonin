@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://resources/player_tuning.tres" id="2_tuning"]
@@ -8,6 +8,7 @@
 [ext_resource type="Material" path="res://resources/hit_flash_material.tres" id="6_flash"]
 [ext_resource type="Script" path="res://scripts/hurtbox.gd" id="7_hurtbox"]
 [ext_resource type="Texture2D" path="res://assets/sprites/dash_slash.png" id="8_dash_slash"]
+[ext_resource type="Script" path="res://scripts/dash_trail.gd" id="9_dash_trail"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(32, 32)
@@ -197,6 +198,9 @@ combat = ExtResource("4_combat")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_body")
+
+[node name="DashTrail" type="Node2D" parent="."]
+script = ExtResource("9_dash_trail")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="."]
 material = ExtResource("6_flash")
