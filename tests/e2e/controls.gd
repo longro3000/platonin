@@ -1,11 +1,12 @@
-# ABOUTME: End-to-end test for the attack keys: boots the real level and presses the physical X and C keys;
-# ABOUTME: X must throw a shuriken and C must swing the katana. Run headless like the other e2e scripts.
+# ABOUTME: End-to-end test for the attack keys in the real level: X throws a shuriken, C slashes on the ground,
+# ABOUTME: and C in the air (after Space) spins the katana. Run headless like the other e2e scripts.
 extends SceneTree
 
-const MAX_FRAMES := 120
+const MAX_FRAMES := 240
 
 var _level: Level
 var _frame := 0
+var _spins := 0
 var _finished := false
 
 
@@ -18,6 +19,8 @@ func _physics_process(_delta: float) -> bool:
 	if _finished:
 		return true
 	_frame += 1
+	if _frame == 1:
+		_level.player.spin_slashed.connect(func() -> void: _spins += 1)
 	match _frame:
 		20:
 			_press(KEY_X, true)
@@ -35,8 +38,30 @@ func _physics_process(_delta: float) -> bool:
 				_fail("C should swing the katana")
 			elif get_nodes_in_group("shurikens").size() > 1:
 				_fail("C threw a shuriken")
+			elif _spins != 0:
+				_fail("C on the ground spun instead of slashing")
+		80:
+			_press(KEY_SPACE, true)
+		86:
+			_press(KEY_C, true)
+		88:
+			_press(KEY_C, false)
+			if _level.player.is_on_floor():
+				_fail("expected to be mid-jump")
+			elif _spins != 1 or not _level.player.get_node("SpinArc").visible:
+				_fail("C in the air should spin the katana (spins: %d)" % _spins)
+		100:
+			_press(KEY_SPACE, false)
+		170:
+			if not _level.player.is_on_floor():
+				_fail("expected to have landed")
+			_press(KEY_C, true)
+		172:
+			_press(KEY_C, false)
+			if _spins != 1 or not _level.player.get_node("AttackPivot/SlashArc").visible:
+				_fail("after landing, C should slash forward again (spins: %d)" % _spins)
 			else:
-				print("E2E PASS: X threw a shuriken and C swung the katana")
+				print("E2E PASS: X threw a shuriken, C slashed on the ground and spun in the air")
 				_finished = true
 				quit(0)
 	if _frame > MAX_FRAMES and not _finished:
@@ -53,6 +78,8 @@ func _press(key: Key, pressed: bool) -> void:
 
 
 func _fail(reason: String) -> void:
+	if _finished:
+		return
 	printerr("E2E FAIL: " + reason)
 	_finished = true
 	quit(1)
