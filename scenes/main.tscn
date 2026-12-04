@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
@@ -11,12 +11,15 @@
 [ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
 [ext_resource type="PackedScene" path="res://scenes/backdrop.tscn" id="6_backdrop"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Resource" path="res://resources/chapter_1.tres" id="8_chapter"]
 [ext_resource type="PackedScene" path="res://scenes/crate.tscn" id="15_crate"]
 [ext_resource type="PackedScene" path="res://scenes/barrel.tscn" id="16_barrel"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_level")
 kill_y = 900.0
+chapter = ExtResource("8_chapter")
+level_title = "Training Grounds"
 
 [node name="Backdrop" parent="." instance=ExtResource("6_backdrop")]
 
