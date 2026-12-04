@@ -14,6 +14,25 @@ X/K throws a shuriken. Both attack in the direction Hopmaru faces.
 R (or the **Reset (R)** button, top right) restarts the level from scratch: enemies, dummies,
 hearts and the goal all come back.
 
+## Chapter 1: Dusk Over the Village
+
+Five levels played in order. Reaching the torii gate shows "Level complete!", and after a short pause
+(`advance_delay`, 1.5s) the next level loads with full hearts. The last level says "Chapter complete!"
+and stays. The HUD names the level under the hearts (e.g. "1-3  Bamboo Bridges"). R restarts the level
+you are on, and falling or running out of hearts sends you back to its start.
+
+| Level | Scene | Enemies | Moving platforms | What's new |
+|---|---|---|---|---|
+| 1-1 Training Grounds | `scenes/main.tscn` | 2 | moving ledge, lift | dummies, cover, the basics |
+| 1-2 Rooftop Run | `scenes/levels/level_1_2.tscn` | 3 | bridge, lift | two foes on one roof, a crate hiding a samurai |
+| 1-3 Bamboo Bridges | `scenes/levels/level_1_3.tscn` | 4 | two bridges | chained rides over one long pit, a samurai on a narrow island, a jump up to the gate |
+| 1-4 Castle Wall | `scenes/levels/level_1_4.tscn` | 5 | two lifts, bridge | climbing ramparts, fighting on high stone walls |
+| 1-5 Shogun's Gate | `scenes/levels/level_1_5.tscn` | 6 | bridge, lift | an archer behind a crate, two samurai at once, an archer guarding the gate |
+
+The sky darkens from dusk toward night as the chapter goes on (`Backdrop.tint`). The chapter's level
+list lives in `resources/chapter_1.tres`; each level scene sets `chapter` and `level_title` on its root.
+Every level instances the shared `scenes/backdrop.tscn` and `scenes/hud.tscn`.
+
 ## Combat
 
 - **Katana:** short reach in front, 2 damage, hits each target once per swing.
@@ -74,6 +93,9 @@ screen shake, and a fade-out on defeat.
 
 - `tests/unit/` — GUT tests for `PlatformerMotion` (pure movement rules)
 - `tests/integration/` — GUT tests for the player scene and level rules with real physics
+- `tests/e2e/play_chapter.gd` — the bot plays all five chapter 1 levels back to back through the real
+  level-complete pause; each must be cleared without dying and with every enemy defeated, and the last must
+  end the chapter
 - `tests/e2e/play_level.gd` — a headless bot plays the real level with input events and must reach the goal without dying,
   defeating every enemy (each must have walked from its post), riding the moving ledge and the lift, smashing
   the gate crate, never standing inside
@@ -84,8 +106,9 @@ screen shake, and a fade-out on defeat.
   step block (the samurai must keep patrolling), then climbs into view (the samurai must spot him)
 - `tests/e2e/controls.gd` — presses the physical keys: X must throw a shuriken, C must slash on the ground and spin
   after jumping with Space
-- `tests/e2e/route_bot.gd` — the shared bot: jumps pits at fixed x positions, hops barrels, smashes crates in its
-  way, waits for and rides the moving ledge and the lift, and fights enemies it has a clear shot at
+- `tests/e2e/route_bot.gd` — the shared bot: follows each level's route in `tests/e2e/routes.gd` (where to jump,
+  which moving platforms to ride), hops barrels, smashes crates in its way, and fights enemies on its own
+  platform that it has a clear shot at
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
 
 ## Art
@@ -104,7 +127,7 @@ pixel, one block per frame):
 | `icons.pxl` | `assets/ui/*.png` | hearts and the "!" wind-up warning |
 | `props.pxl` | `assets/props/*.png` | crate (intact, cracked) and barrel cover |
 | `tiles.pxl` | `assets/tiles/*.png` | `Platform` styles: GROUND, WOOD, STONE |
-| `mountains.pxl`, `moon.pxl`, `village.pxl` | `assets/background/*.png` | parallax layers in `scenes/main.tscn` |
+| `mountains.pxl`, `moon.pxl`, `village.pxl` | `assets/background/*.png` | parallax layers in `scenes/backdrop.tscn` |
 
 After editing any `.pxl`, rebuild:
 
@@ -118,7 +141,9 @@ Frame order in animated `.pxl` files must stay in sync with the `AtlasTexture` r
 ## Tuning the feel
 
 All movement numbers live in `resources/player_tuning.tres` (open it in the editor inspector).
-The level layout is in `scenes/main.tscn`; platforms resize live in the editor via their `size` property.
+Level layouts are in `scenes/main.tscn` and `scenes/levels/`; platforms resize live in the editor via their
+`size` property. Moving platforms must start at their near end (left, or bottom for lifts), and enemies stand
+at least 100px from the ends of their platform (`tests/integration/test_chapter_levels.gd` checks both).
 
-If you change jump numbers or the level, re-run `./run_tests.sh` — the e2e bot's jump points
-(`JUMP_AT_X` in `tests/e2e/route_bot.gd`) may need adjusting.
+If you change jump numbers or a level, re-run `./run_tests.sh`: the bot's jump points and ride spots for that
+level (in `tests/e2e/routes.gd`) may need adjusting. A new level needs its own route there.
