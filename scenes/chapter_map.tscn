@@ -1,0 +1,120 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/chapter_map.gd" id="1_map"]
+[ext_resource type="Resource" path="res://resources/chapter_1.tres" id="2_chapter"]
+[ext_resource type="PackedScene" path="res://scenes/backdrop.tscn" id="3_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="4_platform"]
+[ext_resource type="Script" path="res://scripts/map_road.gd" id="5_road"]
+[ext_resource type="PackedScene" path="res://scenes/map_stop.tscn" id="6_stop"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hopmaru.png" id="7_hopmaru"]
+[ext_resource type="Texture2D" path="res://assets/sprites/torii.png" id="8_torii"]
+[ext_resource type="PackedScene" path="res://scenes/stone_lantern.tscn" id="9_lantern"]
+
+[sub_resource type="AtlasTexture" id="Atlas_hopmaru_idle"]
+atlas = ExtResource("7_hopmaru")
+region = Rect2(0, 0, 16, 16)
+
+[node name="ChapterMap" type="Node2D"]
+script = ExtResource("1_map")
+chapter = ExtResource("2_chapter")
+
+[node name="Backdrop" parent="." instance=ExtResource("3_backdrop")]
+
+[node name="Ground" parent="." instance=ExtResource("4_platform")]
+position = Vector2(640, 640)
+size = Vector2(1360, 240)
+
+[node name="LanternWest" parent="." instance=ExtResource("9_lantern")]
+position = Vector2(60, 520)
+
+[node name="LanternEast" parent="." instance=ExtResource("9_lantern")]
+position = Vector2(1010, 520)
+
+[node name="Gate" type="Sprite2D" parent="."]
+position = Vector2(1220, 472)
+scale = Vector2(2, 2)
+texture = ExtResource("8_torii")
+
+[node name="Road" type="Node2D" parent="."]
+script = ExtResource("5_road")
+
+[node name="Stops" type="Node2D" parent="."]
+
+[node name="Stop1" parent="Stops" instance=ExtResource("6_stop")]
+position = Vector2(150, 590)
+
+[node name="Stop2" parent="Stops" instance=ExtResource("6_stop")]
+position = Vector2(390, 556)
+
+[node name="Stop3" parent="Stops" instance=ExtResource("6_stop")]
+position = Vector2(630, 600)
+
+[node name="Stop4" parent="Stops" instance=ExtResource("6_stop")]
+position = Vector2(870, 548)
+
+[node name="Stop5" parent="Stops" instance=ExtResource("6_stop")]
+position = Vector2(1110, 584)
+
+[node name="Cursor" type="Sprite2D" parent="."]
+position = Vector2(150, 550)
+scale = Vector2(3, 3)
+texture = SubResource("Atlas_hopmaru_idle")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="TitleLabel" type="Label" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 36.0
+offset_bottom = 86.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 40
+horizontal_alignment = 1
+
+[node name="ProgressLabel" type="Label" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 92.0
+offset_bottom = 120.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 6
+horizontal_alignment = 1
+
+[node name="InfoLabel" type="Label" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 140.0
+offset_bottom = 176.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.804, 0.459, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 182.0
+offset_bottom = 208.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 6
+text = "Left / Right choose a level  -  Space / Enter or click to play"
+horizontal_alignment = 1
+
+[node name="ChapterCompleteLabel" type="Label" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 226.0
+offset_bottom = 270.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.804, 0.459, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 32
+text = "Chapter complete!"
+horizontal_alignment = 1

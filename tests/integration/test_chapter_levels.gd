@@ -65,6 +65,13 @@ func test_shipped_chapter_one_has_five_levels_starting_with_main() -> void:
 		assert_true(ResourceLoader.exists(path), "%s exists" % path)
 
 
+func test_title_of_reads_each_level_title_without_playing_it() -> void:
+	for path in chapter.levels:
+		var level: Level = load(path).instantiate()
+		assert_eq(chapter.title_of(path), level.level_title, path)
+		level.free()
+
+
 func test_every_level_uses_the_shared_backdrop_and_hud() -> void:
 	for path in chapter.levels:
 		var level := _open(path)

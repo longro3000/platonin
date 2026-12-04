@@ -1,0 +1,184 @@
+# ABOUTME: Integration tests for the chapter map: one stop per level along a road, stops locked/open/cleared from saved
+# ABOUTME: progress, a cursor that only visits open stops, starting levels by key or click, and the walk after a clear.
+extends GutTest
+
+const MapScene := preload("res://scenes/chapter_map.tscn")
+const CHAPTER_PATH := "res://resources/chapter_1.tres"
+
+var chapter: Chapter
+var map: ChapterMap
+var started: Level
+
+
+func before_each() -> void:
+	chapter = load(CHAPTER_PATH)
+	started = null
+	Progress.clear()
+
+
+func after_each() -> void:
+	if is_instance_valid(started):
+		started.free()
+	Progress.clear()
+
+
+func _clear_levels(count: int) -> void:
+	for i in count:
+		Progress.mark_cleared(chapter.levels[i])
+
+
+func _open_map(just_cleared: String = "") -> void:
+	map = MapScene.instantiate()
+	map.just_cleared = just_cleared
+	map.reveal_delay = 0.1
+	add_child_autofree(map)
+	map.level_started.connect(func(level: Level) -> void: started = level)
+	await wait_physics_frames(2)
+
+
+func _press(action: StringName) -> void:
+	for pressed in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		Input.parse_input_event(event)
+	await wait_physics_frames(2)
+
+
+## Clicks at a point in game (viewport) coordinates. Mouse events arrive in window coordinates, and the headless
+## window is far smaller than the 1280x720 game, so the point is mapped through the stretch.
+func _click(at: Vector2) -> void:
+	var window_point := get_tree().root.get_final_transform() * at
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = window_point
+		event.global_position = window_point
+		event.pressed = pressed
+		Input.parse_input_event(event)
+	await wait_physics_frames(2)
+
+
+func _states() -> Array:
+	return map.stops().map(func(stop: MapStop) -> MapStop.State: return stop.state)
+
+
+func test_the_game_opens_on_the_chapter_map() -> void:
+	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/chapter_map.tscn")
+
+
+func test_one_stop_per_level_labelled_with_its_code_and_title() -> void:
+	await _open_map()
+	var stops := map.stops()
+	assert_eq(stops.size(), chapter.levels.size())
+	for i in stops.size():
+		var level: Level = load(chapter.levels[i]).instantiate()
+		assert_string_contains(stops[i].label_text(), "1-%d" % (i + 1))
+		assert_string_contains(stops[i].label_text(), level.level_title)
+		level.free()
+
+
+func test_stops_run_left_to_right_along_the_road() -> void:
+	await _open_map()
+	var stops := map.stops()
+	for i in range(1, stops.size()):
+		assert_gt(stops[i].position.x, stops[i - 1].position.x)
+
+
+func test_new_game_opens_only_the_first_level() -> void:
+	await _open_map()
+	assert_eq(_states(), [MapStop.State.OPEN, MapStop.State.LOCKED, MapStop.State.LOCKED, MapStop.State.LOCKED,
+		MapStop.State.LOCKED])
+	assert_eq(map.selected, 0)
+	assert_eq(map.road().lit_segments(), [false, false, false, false])
+
+
+func test_cleared_levels_light_the_road_to_the_next_open_stop() -> void:
+	_clear_levels(2)
+	await _open_map()
+	assert_eq(_states(), [MapStop.State.CLEARED, MapStop.State.CLEARED, MapStop.State.OPEN, MapStop.State.LOCKED,
+		MapStop.State.LOCKED])
+	assert_eq(map.road().lit_segments(), [true, true, false, false])
+	assert_eq(map.selected, 2, "the cursor starts at the next level to play")
+
+
+func test_cursor_never_moves_onto_a_locked_stop() -> void:
+	_clear_levels(1)
+	await _open_map()
+	assert_eq(map.selected, 1)
+	await _press(&"move_right")
+	assert_eq(map.selected, 1)
+	await _press(&"move_left")
+	assert_eq(map.selected, 0)
+	await _press(&"move_left")
+	assert_eq(map.selected, 0, "stops at the first level")
+
+
+func test_cursor_sits_on_the_selected_stop() -> void:
+	_clear_levels(1)
+	await _open_map()
+	await _press(&"move_left")
+	await wait_seconds(map.WALK_TIME + 0.1)
+	var cursor: Node2D = map.get_node("Cursor")
+	assert_almost_eq(cursor.position.x, map.stops()[0].position.x, 1.0)
+
+
+func test_info_shows_the_selected_level_and_progress() -> void:
+	_clear_levels(2)
+	await _open_map()
+	assert_string_contains(map.get_node("UI/ProgressLabel").text, "2 / 5")
+	var info: String = map.get_node("UI/InfoLabel").text
+	assert_string_contains(info, "1-3")
+	await _press(&"move_left")
+	assert_string_contains(map.get_node("UI/InfoLabel").text, "Cleared")
+
+
+func test_accept_starts_the_selected_level_in_place_of_the_map() -> void:
+	_clear_levels(1)
+	await _open_map()
+	await _press(&"ui_accept")
+	assert_not_null(started)
+	assert_eq(started.scene_file_path, chapter.levels[1])
+	assert_eq(started.get_parent(), self)
+	assert_false(is_instance_valid(map) and map.is_inside_tree(), "the map leaves the tree")
+
+
+func test_jump_also_starts_the_selected_level() -> void:
+	await _open_map()
+	await _press(&"jump")
+	assert_not_null(started)
+	assert_eq(started.scene_file_path, chapter.levels[0])
+
+
+func test_clicking_an_open_stop_starts_it() -> void:
+	_clear_levels(2)
+	await _open_map()
+	await _click(map.stops()[1].global_position)
+	assert_not_null(started)
+	assert_eq(started.scene_file_path, chapter.levels[1])
+
+
+func test_clicking_a_locked_stop_does_nothing() -> void:
+	await _open_map()
+	await _click(map.stops()[3].global_position)
+	assert_null(started)
+	assert_eq(map.selected, 0)
+
+
+func test_after_a_clear_the_cursor_walks_on_to_the_next_level() -> void:
+	_clear_levels(1)
+	await _open_map(chapter.levels[0])
+	assert_eq(map.selected, 0, "starts on the level just cleared")
+	await wait_seconds(map.reveal_delay + map.WALK_TIME + 0.2)
+	assert_eq(map.selected, 1)
+	assert_almost_eq(map.get_node("Cursor").position.x, map.stops()[1].position.x, 1.0)
+
+
+func test_chapter_complete_banner_only_once_every_level_is_cleared() -> void:
+	_clear_levels(4)
+	await _open_map()
+	assert_false(map.get_node("UI/ChapterCompleteLabel").visible)
+	map.free()
+	_clear_levels(5)
+	await _open_map()
+	assert_true(map.get_node("UI/ChapterCompleteLabel").visible)
