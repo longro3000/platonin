@@ -5,6 +5,8 @@ extends CharacterBody2D
 
 signal health_changed(hp: int, max_hp: int)
 signal died
+## Emitted each time an air spin slash starts.
+signal spin_slashed
 
 const ShurikenScene := preload("res://scenes/shuriken.tscn")
 ## Where a thrown shuriken appears, relative to the player when facing right.
@@ -19,6 +21,7 @@ var health: Health
 
 var _motion: PlatformerMotion
 var _combat: CombatState
+var _air_slashes: AirSlashes
 var _facing_left: bool = false
 var _hurt_timer: float = 0.0
 ## Seconds left in which a recent hit lets the player walk through enemies.
@@ -33,12 +36,17 @@ var _slash_hits: Array[Area2D] = []
 @onready var _attack_pivot: Node2D = $AttackPivot
 @onready var _katana: Area2D = $AttackPivot/KatanaHitbox
 @onready var _slash_arc: AnimatedSprite2D = $AttackPivot/SlashArc
+@onready var _spin_arc: Node2D = $SpinArc
+@onready var _spin_hitbox: Area2D = $SpinHitbox
 
 
 func _ready() -> void:
 	add_to_group("player")
 	_motion = PlatformerMotion.new(tuning)
 	_combat = CombatState.new(combat)
+	_air_slashes = AirSlashes.new(combat)
+	($SpinHitbox/CollisionShape2D.shape as CircleShape2D).radius = combat.spin_radius
+	_spin_hitbox.area_entered.connect(_on_spin_area_entered)
 	health = Health.new(combat.player_max_hp, combat.invulnerable_time)
 	_katana.area_entered.connect(_on_katana_area_entered)
 	_slash_arc.animation_finished.connect(_slash_arc.hide)
@@ -62,6 +70,7 @@ func _physics_process(delta: float) -> void:
 	)
 	move_and_slide()
 	_remember_floor()
+	_air_slashes.tick(delta, is_on_floor())
 	_facing_left = PlayerAnimation.faces_left(input_dir, _facing_left)
 	_update_combat(delta, stunned)
 	_update_sprite()
@@ -145,12 +154,44 @@ func _remember_floor() -> void:
 func _update_combat(delta: float, stunned: bool) -> void:
 	_combat.tick(delta)
 	_attack_pivot.scale.x = facing()
-	if not stunned and Input.is_action_just_pressed("slash") and _combat.try_slash():
-		_start_slash()
+	if not stunned and Input.is_action_just_pressed("slash"):
+		_slash_or_spin()
 	if not stunned and Input.is_action_just_pressed("throw") and _combat.try_throw():
 		_throw_shuriken()
 	if _katana.monitoring != _combat.is_slashing():
 		_katana.set_deferred("monitoring", _combat.is_slashing())
+	if _spin_hitbox.monitoring != _combat.is_spinning():
+		_spin_hitbox.set_deferred("monitoring", _combat.is_spinning())
+
+
+## On the ground the katana slashes forward; in the air it spins, if an air spin is left (see AirSlashes).
+func _slash_or_spin() -> void:
+	if is_on_floor():
+		if _combat.try_slash():
+			_start_slash()
+	elif _air_slashes.can_use() and _combat.try_spin():
+		_air_slashes.try_use()
+		_start_spin()
+
+
+func _start_spin() -> void:
+	_slash_hits.clear()
+	_slash_arc.hide()
+	_spin_arc.rotation = 0.0
+	_spin_arc.show()
+	for arc: AnimatedSprite2D in _spin_arc.get_children():
+		arc.play(&"swing")
+	var tween := create_tween()
+	tween.tween_property(_spin_arc, "rotation", TAU * facing(), combat.spin_active_time)
+	tween.tween_callback(_spin_arc.hide)
+	spin_slashed.emit()
+
+
+func _on_spin_area_entered(area: Area2D) -> void:
+	if area in _slash_hits or not area.has_method("take_hit"):
+		return
+	_slash_hits.append(area)
+	area.take_hit(combat.spin_damage, Combat.away_from(global_position.x, area.global_position.x, facing()))
 
 
 func _start_slash() -> void:
