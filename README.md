@@ -9,17 +9,35 @@ godot --path .            # run the game
 godot -e --path .         # open in the editor
 ```
 
+The game opens on the **chapter map** (see below). Pick a level there to play it.
+
 Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher). C/J swings the katana,
 X/K throws a shuriken. Both attack in the direction Hopmaru faces.
 R (or the **Reset (R)** button, top right) restarts the level from scratch: enemies, dummies,
-hearts and the goal all come back.
+hearts and the goal all come back. M or Esc (or the **Map (M)** button) leaves for the chapter map without
+clearing the level.
 
 ## Chapter 1: Dusk Over the Village
 
-Five levels played in order. Reaching the torii gate shows "Level complete!", and after a short pause
-(`advance_delay`, 1.5s) the next level loads with full hearts. The last level says "Chapter complete!"
-and stays. The HUD names the level under the hearts (e.g. "1-3  Bamboo Bridges"). R restarts the level
-you are on, and falling or running out of hearts sends you back to its start.
+### The chapter map
+
+`scenes/chapter_map.tscn` (the main scene) shows the chapter as a road through the village with one stop per
+level. Grey stone stops with a keyhole are **locked**, red stops are **open**, and gold stops with a check are
+**cleared**. Only 1-1 is open at first; clearing a level opens the next one, and cleared levels stay open to
+replay. The road is lit gold up to the furthest cleared level and dashed beyond it.
+
+- Left/Right walks Hopmaru between open stops (never onto a locked one); Space/Enter plays the stop he is on,
+  and clicking an open stop plays it.
+- Reaching a level's torii gate shows "Level complete!" (or "Chapter complete!" on 1-5), saves the level as
+  cleared, and after a short pause (`advance_delay`, 1.5s) returns to the map. There the newly opened stretch of
+  road lights up and Hopmaru walks on to the next level.
+- Progress is saved to `user://progress.cfg` the moment a gate is reached (`scripts/progress_store.gd`, the
+  `Progress` autoload). Tests use their own save files, never this one.
+
+### Levels
+
+Each level starts with full hearts. R restarts the level you are on, and falling or running out of hearts
+sends you back to its start.
 
 | Level | Scene | Enemies | Moving platforms | What's new |
 |---|---|---|---|---|
@@ -93,9 +111,9 @@ screen shake, and a fade-out on defeat.
 
 - `tests/unit/` — GUT tests for `PlatformerMotion` (pure movement rules)
 - `tests/integration/` — GUT tests for the player scene and level rules with real physics
-- `tests/e2e/play_chapter.gd` — the bot plays all five chapter 1 levels back to back through the real
-  level-complete pause; each must be cleared without dying and with every enemy defeated, and the last must
-  end the chapter
+- `tests/e2e/play_chapter.gd` — from a fresh save, the bot opens the chapter map, checks that a locked stop
+  can't be picked, then picks each level with real key presses and clears it (without dying, every enemy
+  defeated), coming back to the map each time; all five must end up cleared in the save file
 - `tests/e2e/play_level.gd` — a headless bot plays the real level with input events and must reach the goal without dying,
   defeating every enemy (each must have walked from its post), riding the moving ledge and the lift, smashing
   the gate crate, never standing inside
