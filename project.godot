@@ -40,11 +40,11 @@ jump={
 }
 slash={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":74), Object(InputEventKey,"physical_keycode":88)]
+"events": [Object(InputEventKey,"physical_keycode":74), Object(InputEventKey,"physical_keycode":67)]
 }
 throw={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":75), Object(InputEventKey,"physical_keycode":67)]
+"events": [Object(InputEventKey,"physical_keycode":75), Object(InputEventKey,"physical_keycode":88)]
 }
 reset={
 "deadzone": 0.2,

@@ -211,7 +211,7 @@ offset_left = 16.0
 offset_top = 12.0
 offset_right = 900.0
 offset_bottom = 40.0
-text = "Arrows / A D move  -  Space / W jump  -  J / X katana  -  K / C shuriken  -  R reset"
+text = "Arrows / A D move  -  Space / W jump  -  C / J katana  -  X / K shuriken  -  R reset"
 
 [node name="HealthBar" type="HBoxContainer" parent="HUD"]
 offset_left = 16.0
