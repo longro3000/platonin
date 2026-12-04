@@ -3,8 +3,11 @@
 class_name MovementTuning
 extends Resource
 
-## Top horizontal speed in pixels per second.
+## Top horizontal speed on the ground in pixels per second.
 @export var run_speed: float = 300.0
+## Top horizontal speed in the air after a plain jump or fall. Lower than run_speed, so a plain running jump falls
+## short of wide pits that need a dash jump.
+@export var air_speed: float = 180.0
 ## Horizontal acceleration while on the ground and holding a direction.
 @export var ground_accel: float = 2400.0
 ## Horizontal deceleration while on the ground with no direction held.
@@ -25,3 +28,13 @@ extends Resource
 @export var coyote_time: float = 0.1
 ## Seconds a jump press is remembered before landing.
 @export var jump_buffer_time: float = 0.12
+
+@export_group("Dash")
+## Horizontal speed of a dash, and the top air speed after jumping (or running off a ledge) out of a ground dash.
+@export var dash_speed: float = 420.0
+## Seconds a ground dash lasts.
+@export var dash_time: float = 0.25
+## Seconds an air dash lasts; it flies level, ignoring gravity. One per stay in the air.
+@export var air_dash_time: float = 0.2
+## Seconds after a dash ends before the next can start.
+@export var dash_cooldown: float = 0.15

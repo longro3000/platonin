@@ -1,5 +1,5 @@
 # ABOUTME: Unit tests for PlatformerMotion, the pure movement rules of the player.
-# ABOUTME: Covers run acceleration, gravity, variable jump, coyote time and jump buffering.
+# ABOUTME: Covers running, gravity, variable jump, coyote time, jump buffering, jump reach, dashes and dash jumps.
 extends GutTest
 
 const DT := 1.0 / 60.0
@@ -15,6 +15,26 @@ func before_each() -> void:
 
 func _step(velocity: Vector2, input_dir: float, jump_pressed: bool, jump_held: bool, on_floor: bool) -> Vector2:
 	return motion.step(velocity, input_dir, jump_pressed, jump_held, on_floor, DT)
+
+
+func _dash(velocity: Vector2, input_dir: float, on_floor: bool, facing: float = 1.0) -> Vector2:
+	return motion.step(velocity, input_dir, false, false, on_floor, DT, true, facing)
+
+
+## Horizontal distance covered by a held-right jump from flat ground until it comes back down to the same height.
+## Starts at full run speed; with dash_first, the jump comes out of a ground dash.
+func _jump_reach(dash_first: bool) -> float:
+	var v := Vector2(tuning.run_speed, 0.0)
+	if dash_first:
+		v = _dash(v, 1.0, true)
+	v = motion.step(v, 1.0, true, true, true, DT)
+	var x := v.x * DT
+	var y := v.y * DT
+	while y < 0.0:
+		v = motion.step(v, 1.0, false, true, false, DT)
+		x += v.x * DT
+		y += v.y * DT
+	return x
 
 
 # --- horizontal movement ---
@@ -131,3 +151,176 @@ func test_holding_jump_on_floor_does_not_auto_repeat() -> void:
 		v = _step(v, 0.0, false, true, false)
 	v = _step(Vector2.ZERO, 0.0, false, true, true)
 	assert_gte(v.y, 0.0)
+
+
+# --- jump reach ---
+
+## The chapter's widest pits are 140px wide: a plain running jump must fall short so they need a dash jump.
+func test_running_jump_cannot_clear_a_wide_pit() -> void:
+	assert_lt(_jump_reach(false), 140.0)
+
+
+func test_shipped_running_jump_cannot_clear_a_wide_pit() -> void:
+	tuning = load("res://resources/player_tuning.tres")
+	motion = PlatformerMotion.new(tuning)
+	assert_lt(_jump_reach(false), 140.0)
+
+
+func test_running_jump_still_clears_a_short_gap() -> void:
+	assert_gt(_jump_reach(false), 100.0)
+
+
+func test_dash_jump_clears_a_wide_pit_with_room_to_spare() -> void:
+	assert_gt(_jump_reach(true), 220.0)
+
+
+func test_shipped_dash_jump_clears_a_wide_pit_with_room_to_spare() -> void:
+	tuning = load("res://resources/player_tuning.tres")
+	motion = PlatformerMotion.new(tuning)
+	assert_gt(_jump_reach(true), 220.0)
+
+
+func test_airborne_speed_settles_at_air_speed() -> void:
+	var v := Vector2(tuning.run_speed, 0.0)
+	for i in 60:
+		v = _step(v, 1.0, false, true, false)
+	assert_almost_eq(v.x, tuning.air_speed, 0.001)
+
+
+# --- dash ---
+
+func test_dash_moves_at_dash_speed_the_way_he_faces() -> void:
+	var v := _dash(Vector2.ZERO, 0.0, true, -1.0)
+	assert_eq(v.x, -tuning.dash_speed)
+	assert_true(motion.is_dashing())
+
+
+func test_dash_goes_the_way_he_is_steering() -> void:
+	var v := _dash(Vector2.ZERO, 1.0, true, -1.0)
+	assert_eq(v.x, tuning.dash_speed)
+
+
+func test_ground_dash_lasts_its_dash_time_then_slows_to_running() -> void:
+	var v := _dash(Vector2.ZERO, 1.0, true)
+	var t := DT
+	while motion.is_dashing():
+		v = _step(v, 1.0, false, false, true)
+		t += DT
+	assert_almost_eq(t, tuning.dash_time, DT * 1.5)
+	for i in 30:
+		v = _step(v, 1.0, false, false, true)
+	assert_almost_eq(v.x, tuning.run_speed, 0.001)
+
+
+func test_ground_dash_holds_speed_without_steering() -> void:
+	var v := _dash(Vector2.ZERO, 0.0, true)
+	v = _step(v, 0.0, false, false, true)
+	assert_eq(v.x, tuning.dash_speed)
+
+
+func test_steering_back_cancels_a_dash() -> void:
+	var v := _dash(Vector2.ZERO, 1.0, true)
+	v = _step(v, -1.0, false, false, true)
+	assert_false(motion.is_dashing())
+	assert_lt(v.x, tuning.dash_speed)
+
+
+func test_cannot_restart_a_dash_mid_dash_or_right_after() -> void:
+	_dash(Vector2.ZERO, 1.0, true)
+	_dash(Vector2(tuning.dash_speed, 0.0), 1.0, true)
+	var t := 0.0
+	while motion.is_dashing():
+		_step(Vector2(tuning.dash_speed, 0.0), 1.0, false, false, true)
+		t += DT
+	assert_lt(t, tuning.dash_time, "a second press mid-dash does not extend it")
+	_dash(Vector2(tuning.run_speed, 0.0), 1.0, true)
+	assert_false(motion.is_dashing(), "cooling down")
+	for i in int(tuning.dash_cooldown / DT) + 1:
+		_step(Vector2(tuning.run_speed, 0.0), 1.0, false, false, true)
+	_dash(Vector2(tuning.run_speed, 0.0), 1.0, true)
+	assert_true(motion.is_dashing(), "ready again")
+
+
+# --- air dash ---
+
+func test_air_dash_flies_level() -> void:
+	var v := _dash(Vector2(0.0, 200.0), 1.0, false)
+	assert_true(motion.is_air_dashing())
+	assert_eq(v, Vector2(tuning.dash_speed, 0.0))
+	v = _step(v, 1.0, false, false, false)
+	assert_eq(v.y, 0.0, "no gravity while air dashing")
+
+
+func test_air_dash_lasts_its_air_dash_time_then_falls() -> void:
+	var v := _dash(Vector2.ZERO, 1.0, false)
+	var t := DT
+	while motion.is_dashing():
+		v = _step(v, 1.0, false, false, false)
+		t += DT
+	assert_almost_eq(t, tuning.air_dash_time, DT * 1.5)
+	v = _step(v, 1.0, false, false, false)
+	assert_gt(v.y, 0.0)
+
+
+func test_only_one_air_dash_per_jump() -> void:
+	_dash(Vector2.ZERO, 1.0, false)
+	while motion.is_dashing():
+		_step(Vector2.ZERO, 1.0, false, false, false)
+	for i in 20:
+		_step(Vector2.ZERO, 1.0, false, false, false)
+	_dash(Vector2.ZERO, 1.0, false)
+	assert_false(motion.is_dashing())
+
+
+func test_landing_gives_the_air_dash_back() -> void:
+	_dash(Vector2.ZERO, 1.0, false)
+	while motion.is_dashing():
+		_step(Vector2.ZERO, 1.0, false, false, false)
+	for i in 20:
+		_step(Vector2.ZERO, 1.0, false, false, true)
+	_dash(Vector2.ZERO, 1.0, false)
+	assert_true(motion.is_air_dashing())
+
+
+# --- dash jump ---
+
+func test_jumping_out_of_a_dash_carries_dash_speed_through_the_air() -> void:
+	var v := _dash(Vector2.ZERO, 1.0, true)
+	v = motion.step(v, 1.0, true, true, true, DT)
+	assert_eq(v.y, tuning.jump_velocity)
+	assert_true(motion.carries_dash())
+	for i in 20:
+		v = _step(v, 1.0, false, true, false)
+	assert_almost_eq(v.x, tuning.dash_speed, 0.001)
+
+
+func test_landing_ends_a_dash_jump() -> void:
+	var v := _dash(Vector2.ZERO, 1.0, true)
+	v = motion.step(v, 1.0, true, true, true, DT)
+	v = _step(v, 1.0, false, true, false)
+	v = _step(v, 1.0, false, false, true)
+	assert_false(motion.carries_dash())
+	for i in 30:
+		v = _step(v, 1.0, false, false, true)
+	assert_almost_eq(v.x, tuning.run_speed, 0.001)
+
+
+func test_letting_go_mid_dash_jump_slows_down() -> void:
+	var v := _dash(Vector2.ZERO, 1.0, true)
+	v = motion.step(v, 1.0, true, true, true, DT)
+	v = _step(v, 0.0, false, true, false)
+	assert_lt(v.x, tuning.dash_speed)
+
+
+func test_running_off_a_ledge_mid_dash_carries_dash_speed() -> void:
+	var v := _dash(Vector2.ZERO, 1.0, true)
+	v = _step(v, 1.0, false, false, false)
+	assert_true(motion.carries_dash())
+	for i in 10:
+		v = _step(v, 1.0, false, false, false)
+	assert_almost_eq(v.x, tuning.dash_speed, 0.001)
+
+
+func test_plain_jump_does_not_carry_dash_speed() -> void:
+	motion.step(Vector2(tuning.run_speed, 0.0), 1.0, true, true, true, DT)
+	assert_false(motion.carries_dash())

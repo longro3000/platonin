@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_tuning")
 run_speed = 300.0
+air_speed = 180.0
 ground_accel = 2400.0
 ground_decel = 3000.0
 air_accel = 1600.0
@@ -15,3 +16,7 @@ jump_velocity = -650.0
 max_fall_speed = 900.0
 coyote_time = 0.1
 jump_buffer_time = 0.12
+dash_speed = 420.0
+dash_time = 0.25
+air_dash_time = 0.2
+dash_cooldown = 0.15

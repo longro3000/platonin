@@ -1,4 +1,4 @@
-# ABOUTME: Pure platformer movement rules: run, gravity, variable jump, coyote time, jump buffer.
+# ABOUTME: Pure platformer movement rules: run, gravity, variable jump, coyote time, jump buffer, dash, air dash, dash jump.
 # ABOUTME: Has no scene dependencies so it can be unit tested frame by frame.
 class_name PlatformerMotion
 extends RefCounted
@@ -7,6 +7,14 @@ var tuning: MovementTuning
 
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
+## Seconds left in the current dash (0 = not dashing), its direction, and whether it started in the air.
+var _dash_left: float = 0.0
+var _dash_dir: float = 1.0
+var _dash_in_air: bool = false
+var _dash_cooldown: float = 0.0
+var _air_dash_used: bool = false
+## True from jumping (or running off a ledge) out of a ground dash until landing: the air top speed is dash speed.
+var _carry_dash: bool = false
 
 
 func _init(movement_tuning: MovementTuning) -> void:
@@ -14,21 +22,84 @@ func _init(movement_tuning: MovementTuning) -> void:
 
 
 ## Returns the velocity for the next physics frame.
-## jump_pressed is true only on the frame the button goes down; jump_held while it stays down.
-func step(velocity: Vector2, input_dir: float, jump_pressed: bool, jump_held: bool, on_floor: bool, delta: float) -> Vector2:
+## jump_pressed and dash_pressed are true only on the frame the button goes down; jump_held while it stays down.
+## facing (1 or -1) is the dash direction when no direction is held.
+func step(velocity: Vector2, input_dir: float, jump_pressed: bool, jump_held: bool, on_floor: bool, delta: float,
+		dash_pressed: bool = false, facing: float = 1.0) -> Vector2:
 	_update_timers(jump_pressed, on_floor, delta)
+	if on_floor:
+		_carry_dash = false
+		_air_dash_used = false
+		if _dash_in_air:
+			_end_dash()
+	if dash_pressed:
+		_try_start_dash(input_dir, facing, on_floor)
+	if is_dashing() and input_dir == -_dash_dir:
+		_end_dash()
 
 	var next := velocity
-	next.x = _horizontal(velocity.x, input_dir, on_floor, delta)
+	if is_dashing():
+		next.x = _dash_dir * tuning.dash_speed
+	else:
+		next.x = _horizontal(velocity.x, input_dir, on_floor, delta)
 
 	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
 		next.y = tuning.jump_velocity
 		_jump_buffer_timer = 0.0
 		_coyote_timer = 0.0
+		if is_dashing() and not _dash_in_air:
+			_carry_dash = true
+			_end_dash()
+	elif is_air_dashing():
+		next.y = 0.0
 	else:
 		next.y = _vertical(velocity.y, jump_held, delta)
 
+	_tick_dash(on_floor, delta)
 	return next
+
+
+func is_dashing() -> bool:
+	return _dash_left > 0.0
+
+
+func is_air_dashing() -> bool:
+	return is_dashing() and _dash_in_air
+
+
+## True while a dash jump (or a dash off a ledge) keeps dash speed in the air.
+func carries_dash() -> bool:
+	return _carry_dash
+
+
+func _try_start_dash(input_dir: float, facing: float, on_floor: bool) -> void:
+	if is_dashing() or _dash_cooldown > 0.0 or (not on_floor and _air_dash_used):
+		return
+	_dash_dir = signf(input_dir) if input_dir != 0.0 else facing
+	_dash_in_air = not on_floor
+	_dash_left = tuning.air_dash_time if _dash_in_air else tuning.dash_time
+	if _dash_in_air:
+		_air_dash_used = true
+		_carry_dash = false
+
+
+func _tick_dash(on_floor: bool, delta: float) -> void:
+	_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
+	if not is_dashing():
+		return
+	if not _dash_in_air and not on_floor:
+		_carry_dash = true  # ran off a ledge mid-dash
+		_end_dash()
+		return
+	_dash_left -= delta
+	if _dash_left <= 0.0:
+		_end_dash()
+
+
+func _end_dash() -> void:
+	_dash_cooldown = tuning.dash_cooldown
+	_dash_left = 0.0
+	_dash_in_air = false
 
 
 func _update_timers(jump_pressed: bool, on_floor: bool, delta: float) -> void:
@@ -44,12 +115,17 @@ func _update_timers(jump_pressed: bool, on_floor: bool, delta: float) -> void:
 
 
 func _horizontal(vx: float, input_dir: float, on_floor: bool, delta: float) -> float:
-	var target := input_dir * tuning.run_speed
+	var top := tuning.run_speed
+	if not on_floor:
+		top = tuning.dash_speed if _carry_dash else tuning.air_speed
+	var target := input_dir * top
 	var rate: float
-	if input_dir != 0.0:
-		rate = tuning.ground_accel if on_floor else tuning.air_accel
-	else:
+	if input_dir == 0.0:
 		rate = tuning.ground_decel if on_floor else tuning.air_decel
+	elif not on_floor and absf(vx) > top and signf(vx) == signf(input_dir):
+		rate = tuning.air_decel  # faster than the air allows (e.g. jumping from a run): ease down
+	else:
+		rate = tuning.ground_accel if on_floor else tuning.air_accel
 	return move_toward(vx, target, rate * delta)
 
 
