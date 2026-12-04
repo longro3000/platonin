@@ -1,29 +1,20 @@
-# ABOUTME: Shared e2e driver that plays the main level with real input events: runs right, jumps gaps and obstacles,
-# ABOUTME: rides the moving ledge and the lift, smashes crates in its way, hits the dummies, and fights visible enemies.
+# ABOUTME: Shared e2e driver that plays a level with real input events, following its route in tests/e2e/routes.gd:
+# ABOUTME: runs right, jumps where told, rides moving platforms and lifts, smashes crates, hops obstacles, fights enemies.
 extends RefCounted
 
-## X positions where the bot jumps, in order: first pit, low ledge, step block. The moving high ledge is
-## boarded by timing instead (see _drive_moving_ledge), and crates or barrels are hopped when bumped into.
-const JUMP_AT_X := [640.0, 1260.0, 1900.0]
-## On the low ledge, wait here for the moving ledge.
-const WAIT_FOR_LEDGE_AT_X := 1430.0
-## Jump once the moving ledge's left edge is this close to the low ledge's right edge.
-const BOARD_GAP := 70.0
-## Step off the moving ledge once it is this close to its far end.
-const ALIGHT_MARGIN := 6.0
+const Routes := preload("res://tests/e2e/routes.gd")
 ## Look this far ahead of the player's center for an obstacle to hop.
 const OBSTACLE_PROBE := 24.0
-## Wait this far (player's right edge to lift's left edge) beside the lift for it to come down. Running in, the
-## player slides ~15px after letting go, and must stay clear of the lift's underside or a jump bonks his head.
-const LIFT_WAIT_GAP := 40.0
+## Board a moving platform once it has sat still at its start for this many frames (so the bot jumps during
+## the pause, not as it leaves).
+const BOARD_QUIET_FRAMES := 2
+## While jumping onto a moving platform, stop steering once this close to its middle.
+const STEER_DEADZONE := 8.0
+## How far below an enemy's feet to look for the floor it stands on.
+const FLOOR_PROBE := 24.0
 ## Slash a breakable crate whose center is this close ahead.
 const SMASH_REACH := 50.0
 const JUMP_HOLD_FRAMES := 20
-## Dummy attacks in route order; the bot keeps running while it swings or throws.
-const DUMMY_ATTACKS := [
-	{"x": 200.0, "action": &"throw"},  # shuriken at DummyThrowTarget
-	{"x": 520.0, "action": &"slash"},  # katana at DummySlashTarget
-]
 ## Throw at archers this close; the shuriken flies 256px.
 const THROW_REACH := 220.0
 ## Start closing in on a samurai this close.
@@ -32,8 +23,6 @@ const MELEE_ENGAGE := 110.0
 const SLASH_REACH := 50.0
 ## Closer than this, the katana would swing past the samurai, so back off first.
 const TOO_CLOSE := 16.0
-## Enemies further above or below than this are on another platform and ignored.
-const SAME_LEVEL := 40.0
 ## Frames between attacks; longer than the katana and shuriken cooldowns.
 const ATTACK_GAP_FRAMES := 24
 const TAP_FRAMES := 2
@@ -42,29 +31,42 @@ var level: Level
 ## When false, the bot ignores enemies and just runs the route.
 var fights := true
 
+## This level's route (see routes.gd).
+var _route: Dictionary
 var _next_jump := 0
 var _jump_hold_left := 0
 var _next_dummy := 0
 var _attack_wait := 0
 var _move_dir := 0
-var _boarding_lift := false
-## Consecutive frames the lift has sat at its bottom stop (so the bot boards during the pause, not as it leaves).
-var _lift_quiet_frames := 0
+## Index of the route's ride in progress (or next up).
+var _ride := 0
+## True from the jump onto the ride's platform until landing.
+var _boarding := false
+## Consecutive frames the ride's platform has not moved, and where it was last frame.
+var _quiet_frames := 0
+var _last_platform_pos := Vector2.INF
 ## Action name -> frames until the bot lets go of it.
 var _releases := {}
 
 
 func _init(start_level: Level) -> void:
-	level = start_level
+	restart_on(start_level)
 
 
-## Points the bot at a fresh level after a reset, starting the route over.
+## Points the bot at a fresh level (after a reset, or the chapter's next level) and starts its route over.
 func restart_on(fresh: Level) -> void:
+	if _jump_hold_left > 0:
+		send(&"jump", false)  # let go, or the fresh level's first jump would not count as a new press
 	level = fresh
+	_route = Routes.for_level(fresh.scene_file_path)
 	_next_jump = 0
 	_next_dummy = 0
 	_jump_hold_left = 0
 	_attack_wait = 0
+	_ride = 0
+	_boarding = false
+	_quiet_frames = 0
+	_last_platform_pos = Vector2.INF
 
 
 ## Call once per physics frame.
@@ -76,7 +78,7 @@ func step() -> void:
 	if enemy:
 		_fight(enemy)
 		return
-	if _drive_moving_ledge() or _drive_lift():
+	if _drive_rides():
 		return
 	if _smash_breakable_ahead():
 		return
@@ -84,34 +86,6 @@ func step() -> void:
 	_drive_jump()
 	_hop_obstacle()
 	_drive_dummies()
-
-
-## Handles GroundC -> lift -> GoalPerch. Returns true while it is in charge of movement.
-func _drive_lift() -> bool:
-	var player := level.player
-	var lift: Platform = level.get_node("Lift")
-	var floor := player.standing_on()
-	var lift_left := lift.global_position.x - lift.size.x / 2.0
-	var at_bottom := lift.global_position.y >= lift.route_start().y - 1.0
-	var at_top := lift.global_position.y <= lift.route_start().y + lift.travel.y + 1.0
-	if _boarding_lift and not (floor == lift and player.is_on_floor()):
-		# Jumping up: steer until over the lift's middle, then let air drag stop us.
-		_set_move(1 if player.global_position.x < lift.global_position.x - 8.0 else 0)
-		return true
-	if floor == level.get_node("GroundC") and player.is_on_floor() and player.global_position.x + 16.0 >= lift_left - LIFT_WAIT_GAP:
-		if at_bottom and _lift_quiet_frames >= 2:
-			_boarding_lift = true
-			_set_move(1)
-			_start_jump()
-		else:
-			_set_move(0)
-		_lift_quiet_frames = _lift_quiet_frames + 1 if at_bottom else 0
-		return true
-	if floor == lift and player.is_on_floor():
-		_boarding_lift = false
-		_set_move(1 if at_top else 0)
-		return true
-	return false
 
 
 ## Stops and slashes a breakable crate right in front of the player. Returns true while doing so.
@@ -126,6 +100,9 @@ func _smash_breakable_ahead() -> bool:
 		var dx := crate.global_position.x - player.global_position.x
 		var dy := (crate.global_position.y - 16.0) - player.global_position.y
 		if dx > 0.0 and dx <= SMASH_REACH and absf(dy) < 24.0:
+			if player.facing() < 0.0:
+				_set_move(1)  # turn toward the crate first (steering onto a lift can leave him facing left)
+				return true
 			_set_move(0)
 			if _attack_wait == 0:
 				_tap(&"slash")
@@ -134,31 +111,62 @@ func _smash_breakable_ahead() -> bool:
 	return false
 
 
-## Handles the low ledge -> moving ledge -> GroundC crossing. Returns true while it is in charge of movement.
-func _drive_moving_ledge() -> bool:
+## Rides the route's moving platforms in order: wait on the "from" floor at wait_x until the platform sits still at
+## its start, jump on steering for its middle, ride to the far end, then let the rest of the bot walk off it.
+## Returns true while it is in charge of movement.
+func _drive_rides() -> bool:
+	var rides: Array = _route.get("rides", [])
+	if _ride >= rides.size():
+		return false
+	var ride: Dictionary = rides[_ride]
+	var platform: Platform = level.get_node(ride.platform)
+	_track_quiet(platform)
 	var player := level.player
-	var low: Platform = level.get_node("LedgeLow")
-	var moving: Platform = level.get_node("LedgeHigh")
 	var floor := player.standing_on()
-	if _jump_hold_left > 0:
-		return false  # mid-jump: keep running right; _drive_jump lets go of the button
-	if floor == low and player.is_on_floor() and player.global_position.x >= WAIT_FOR_LEDGE_AT_X:
-		var gap := (moving.global_position.x - moving.size.x / 2.0) - (low.global_position.x + low.size.x / 2.0)
-		if gap <= BOARD_GAP:
-			_set_move(1)
+	var on_floor := player.is_on_floor()
+	if on_floor and floor == platform:
+		_boarding = false
+		if _resting_at(platform, platform.route_start() + platform.travel):
+			_next_ride()
+			return false
+		_set_move(0)
+		return true
+	if _boarding:
+		if on_floor and _jump_hold_left == 0:
+			_boarding = false  # missed: landed back where we started, so wait for the next pass
+		else:
+			_steer_over(platform)
+			return true
+	if on_floor and floor == level.get_node(ride.from) and player.global_position.x >= ride.wait_x:
+		if _jump_hold_left == 0 and _resting_at(platform, platform.route_start()):
+			_boarding = true
 			_start_jump()
+			_steer_over(platform)
 		else:
 			_set_move(0)
-		return true
-	if floor == moving and player.is_on_floor():
-		var at_far_end := moving.position.x >= _moving_far_x(moving) - ALIGHT_MARGIN
-		_set_move(1 if at_far_end else 0)
 		return true
 	return false
 
 
-func _moving_far_x(moving: Platform) -> float:
-	return moving.route_start().x + moving.travel.x
+func _next_ride() -> void:
+	_ride += 1
+	_quiet_frames = 0
+	_last_platform_pos = Vector2.INF
+
+
+## True once the platform has sat still at the given spot for a few frames.
+func _resting_at(platform: Platform, spot: Vector2) -> bool:
+	return platform.position.distance_to(spot) < 1.0 and _quiet_frames >= BOARD_QUIET_FRAMES
+
+
+func _track_quiet(platform: Platform) -> void:
+	_quiet_frames = _quiet_frames + 1 if platform.position == _last_platform_pos else 0
+	_last_platform_pos = platform.position
+
+
+func _steer_over(platform: Platform) -> void:
+	var dx := platform.global_position.x - level.player.global_position.x
+	_set_move(0 if absf(dx) < STEER_DEADZONE else int(signf(dx)))
 
 
 ## Jumps over a crate, barrel or other low obstacle right in front of the player.
@@ -189,14 +197,23 @@ func _nearest_enemy_in_reach() -> Enemy:
 			continue
 		var offset := enemy.global_position - player.global_position
 		var reach := THROW_REACH if enemy.tuning.attack_kind == EnemyTuning.AttackKind.RANGED else MELEE_ENGAGE
-		if absf(offset.y) > SAME_LEVEL or absf(offset.x) > reach:
-			continue
+		if absf(offset.x) > reach or _floor_under(enemy) != player.standing_on():
+			continue  # too far, or on another platform (where it can't see the player either)
 		if _world_hit(player.global_position, enemy.global_position):
 			continue  # behind cover: no clear shot
 		if absf(offset.x) < best_dist:
 			best = enemy
 			best_dist = absf(offset.x)
 	return best
+
+
+## The world-layer body right under a node's feet (or null).
+func _floor_under(node: Node2D) -> Object:
+	var from := node.global_position
+	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0.0, FLOOR_PROBE), Combat.WORLD_LAYER,
+		[level.player.get_rid()])
+	var hit := level.get_world_2d().direct_space_state.intersect_ray(query)
+	return null if hit.is_empty() else hit.collider
 
 
 func _fight(enemy: Enemy) -> void:
@@ -229,10 +246,15 @@ func _tick_jump_hold() -> void:
 
 
 func _drive_jump() -> void:
-	if _jump_hold_left > 0 or _next_jump >= JUMP_AT_X.size():
+	var jumps: Array = _route.get("jumps", [])
+	if _jump_hold_left > 0 or _next_jump >= jumps.size():
 		return
+	var jump = jumps[_next_jump]
+	var at_x: float = jump.x if jump is Dictionary else jump
 	var player := level.player
-	if player.global_position.x >= JUMP_AT_X[_next_jump] and player.is_on_floor():
+	if jump is Dictionary and player.standing_on() != level.get_node(jump.on):
+		return
+	if player.global_position.x >= at_x and player.is_on_floor():
 		_start_jump()
 		_next_jump += 1
 
@@ -242,10 +264,12 @@ func _start_jump() -> void:
 	_jump_hold_left = JUMP_HOLD_FRAMES
 
 
+## Training dummy attacks from the route; the bot keeps running while it swings or throws.
 func _drive_dummies() -> void:
-	if _next_dummy >= DUMMY_ATTACKS.size():
+	var dummies: Array = _route.get("dummies", [])
+	if _next_dummy >= dummies.size():
 		return
-	var attack: Dictionary = DUMMY_ATTACKS[_next_dummy]
+	var attack: Dictionary = dummies[_next_dummy]
 	if level.player.global_position.x >= attack.x:
 		_next_dummy += 1
 		_tap(attack.action)
