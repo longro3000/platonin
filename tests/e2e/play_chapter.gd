@@ -21,6 +21,7 @@ var _cleared: Array[String] = []
 ## The stop the bot expects Hopmaru to walk to before it presses Enter.
 var _expect_stop := 0
 var _checked_lock := false
+var _lock_check_frame := 0
 ## Set once Enter is pressed on the map, until the level starts.
 var _entering := false
 var _finished := false
@@ -55,22 +56,25 @@ func _physics_process(_delta: float) -> bool:
 
 
 func _use_map() -> void:
-	if _entering:
-		return
 	if _frames > MAX_MAP_FRAMES:
-		_fail("Hopmaru never reached stop %d on the map (on %d)" % [_expect_stop + 1, _map.selected])
+		_fail("no level started from stop %d on the map (cursor on %d)" % [_expect_stop + 1, _map.selected + 1])
 		return
-	if _frames == 2 and not _checked_lock:
+	if _entering or not _map.is_listening():
+		return
+	if not _checked_lock:
 		_checked_lock = true
+		_lock_check_frame = _frames
 		_tap(KEY_RIGHT)  # 1-2 is still locked: the cursor must stay put
 		return
-	if _frames == 6 and _expect_stop == 0 and _map.selected != 0:
+	if _frames < _lock_check_frame + 4:
+		return
+	if _expect_stop == 0 and _map.selected != 0:
 		_fail("the cursor moved onto locked level 1-2")
 		return
 	if _cleared.size() == _chapter.levels.size():
 		_finish_on_map()
 		return
-	if _frames > 8 and _map.selected == _expect_stop:
+	if _map.selected == _expect_stop:
 		_tap(KEY_ENTER)
 		_entering = true
 

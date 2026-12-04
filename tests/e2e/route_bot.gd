@@ -1,5 +1,5 @@
 # ABOUTME: Shared e2e driver that plays a level with real input events, following its route in tests/e2e/routes.gd:
-# ABOUTME: runs right, jumps where told, rides moving platforms and lifts, smashes crates, hops obstacles, fights enemies.
+# ABOUTME: runs right, jumps (or dash jumps) where told, rides platforms and lifts, smashes crates, hops obstacles, fights.
 extends RefCounted
 
 const Routes := preload("res://tests/e2e/routes.gd")
@@ -35,6 +35,8 @@ var fights := true
 var _route: Dictionary
 var _next_jump := 0
 var _jump_hold_left := 0
+## Set on the frame the bot taps dash for a dash jump; it jumps on the next frame, mid-dash.
+var _dash_jump_pending := false
 var _next_dummy := 0
 var _attack_wait := 0
 var _move_dir := 0
@@ -60,6 +62,7 @@ func restart_on(fresh: Level) -> void:
 	level = fresh
 	_route = Routes.for_level(fresh.scene_file_path)
 	_next_jump = 0
+	_dash_jump_pending = false
 	_next_dummy = 0
 	_jump_hold_left = 0
 	_attack_wait = 0
@@ -252,9 +255,18 @@ func _drive_jump() -> void:
 	var jump = jumps[_next_jump]
 	var at_x: float = jump.x if jump is Dictionary else jump
 	var player := level.player
-	if jump is Dictionary and player.standing_on() != level.get_node(jump.on):
+	if _dash_jump_pending:
+		_dash_jump_pending = false
+		_start_jump()
+		_next_jump += 1
+		return
+	if jump is Dictionary and jump.has("on") and player.standing_on() != level.get_node(jump.on):
 		return
 	if player.global_position.x >= at_x and player.is_on_floor():
+		if jump is Dictionary and jump.get("dash", false):
+			_tap(&"dash")
+			_dash_jump_pending = true
+			return
 		_start_jump()
 		_next_jump += 1
 

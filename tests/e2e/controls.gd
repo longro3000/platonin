@@ -1,12 +1,15 @@
-# ABOUTME: End-to-end test for the attack keys in the real level: X throws a shuriken, C slashes on the ground,
-# ABOUTME: and C in the air (after Space) spins the katana. Run headless like the other e2e scripts.
+# ABOUTME: End-to-end test for the action keys in the real level: X throws, C slashes on the ground and spins in the air
+# ABOUTME: (after Space), Z dashes, and Z then C dash slashes. Run headless like the other e2e scripts.
 extends SceneTree
 
-const MAX_FRAMES := 240
+const MAX_FRAMES := 320
 
 var _level: Level
 var _frame := 0
 var _spins := 0
+var _dashes := 0
+var _dash_slashes := 0
+var _dash_from_x := 0.0
 var _finished := false
 
 
@@ -23,6 +26,8 @@ func _physics_process(_delta: float) -> bool:
 	_frame += 1
 	if _frame == 1:
 		_level.player.spin_slashed.connect(func() -> void: _spins += 1)
+		_level.player.dashed.connect(func() -> void: _dashes += 1)
+		_level.player.dash_slashed.connect(func() -> void: _dash_slashes += 1)
 	match _frame:
 		20:
 			_press(KEY_X, true)
@@ -62,8 +67,27 @@ func _physics_process(_delta: float) -> bool:
 			_press(KEY_C, false)
 			if _spins != 1 or not _level.player.get_node("AttackPivot/SlashArc").visible:
 				_fail("after landing, C should slash forward again (spins: %d)" % _spins)
+		200:
+			_dash_from_x = _level.player.global_position.x
+			_press(KEY_Z, true)
+		202:
+			_press(KEY_Z, false)
+			if _dashes != 1 or not _level.player.is_dashing():
+				_fail("Z should dash (dashes: %d)" % _dashes)
+		216:
+			if _level.player.global_position.x - _dash_from_x < 60.0:
+				_fail("the dash only moved %.0fpx" % (_level.player.global_position.x - _dash_from_x))
+		250:
+			_press(KEY_Z, true)
+		252:
+			_press(KEY_Z, false)
+			_press(KEY_C, true)
+		254:
+			_press(KEY_C, false)
+			if _dash_slashes != 1 or not _level.player.get_node("AttackPivot/DashSlashArc").visible:
+				_fail("Z then C should dash slash (dash slashes: %d)" % _dash_slashes)
 			else:
-				print("E2E PASS: X threw a shuriken, C slashed on the ground and spun in the air")
+				print("E2E PASS: X threw, C slashed on the ground and spun in the air, Z dashed, Z then C dash slashed")
 				_finished = true
 				quit(0)
 	if _frame > MAX_FRAMES and not _finished:
