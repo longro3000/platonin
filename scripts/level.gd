@@ -1,5 +1,5 @@
 # ABOUTME: Level rules: places the player at the spawn point, respawns them after falling or dying, and finishes on the goal.
-# ABOUTME: Keeps the HUD in sync, resets on R or the HUD button, and moves on to the chapter's next level after the goal.
+# ABOUTME: Keeps the HUD in sync, resets on R, saves the level as cleared at the goal, then returns to the chapter map.
 class_name Level
 extends Node2D
 
@@ -7,17 +7,18 @@ signal respawned
 signal completed
 ## Emitted with the fresh level that replaces this one after a reset.
 signal restarted(fresh: Level)
-## Emitted with the chapter's next level once it replaces this one after the goal.
-signal advanced(next: Level)
+## Emitted with the chapter map once it replaces this level (after the goal, or on the Map key or button).
+signal left_for_map(map: ChapterMap)
 
 ## Any player position below this y counts as falling into a pit.
 @export var kill_y: float = 900.0
-## The chapter this level belongs to; after the goal, its next level is loaded.
+## The chapter this level belongs to; reaching the goal saves the level as cleared in it.
 @export var chapter: Chapter
 ## Name shown in the HUD next to the level code, e.g. "1-2  Rooftop Run".
 @export var level_title: String = ""
-## Seconds the completion message stays up before the next level loads.
+## Seconds the completion message stays up before the chapter map comes back.
 @export var advance_delay: float = 1.5
+@export_file("*.tscn") var map_scene: String = "res://scenes/chapter_map.tscn"
 
 @onready var player: Player = $Player
 @onready var spawn_point: Marker2D = $SpawnPoint
@@ -26,12 +27,13 @@ signal advanced(next: Level)
 @onready var health_bar: HealthBar = $HUD/HealthBar
 @onready var reset_button: Button = $HUD/ResetButton
 @onready var level_label: Label = $HUD/LevelLabel
+@onready var map_button: Button = $HUD/MapButton
 
 var is_complete: bool = false
 
-## Set once this level is being replaced (reset or next level), so it is only swapped out once.
+## Set once this level is being replaced (reset or map), so it is only swapped out once.
 var _leaving: bool = false
-## Seconds left before the next level loads; counts only after the goal when there is a next level.
+## Seconds left before the chapter map comes back; counts only after the goal.
 var _advance_left: float = -1.0
 
 
@@ -43,12 +45,15 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	health_bar.show_health(player.health.hp, player.health.max_hp)
 	reset_button.pressed.connect(restart)
+	map_button.pressed.connect(back_to_map)
 	level_label.text = _level_name()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"reset"):
 		restart()
+	elif event.is_action_pressed(&"map"):
+		back_to_map()
 
 
 ## Throws this level away and puts a fresh copy of the same scene in its place, at the end of the frame.
@@ -57,24 +62,28 @@ func restart() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	_swap_in.call_deferred(scene_file_path, restarted)
+	_swap_in_fresh_copy.call_deferred()
 
 
-## Replaces this level with a fresh instance of scene_path, then emits done with it.
-func _swap_in(scene_path: String, done: Signal) -> void:
-	var fresh: Level = load(scene_path).instantiate()
-	var tree := get_tree()
-	var parent := get_parent()
-	var index := get_index()
-	var was_current := tree.current_scene == self
-	# Leave the tree first so the old camera and HUD never overlap the fresh ones.
-	parent.remove_child(self)
-	parent.add_child(fresh)
-	parent.move_child(fresh, index)
-	if was_current:
-		tree.current_scene = fresh
-	done.emit(fresh)
-	queue_free()
+## Leaves for the chapter map at the end of the frame. Only a level reached through its goal counts as cleared.
+func back_to_map() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	_swap_in_map.call_deferred(scene_file_path if is_complete else "")
+
+
+func _swap_in_fresh_copy() -> void:
+	var fresh: Level = load(scene_file_path).instantiate()
+	SceneSwap.replace(self, fresh)
+	restarted.emit(fresh)
+
+
+func _swap_in_map(just_cleared: String) -> void:
+	var map: ChapterMap = load(map_scene).instantiate()
+	map.just_cleared = just_cleared
+	SceneSwap.replace(self, map)
+	left_for_map.emit(map)
 
 
 func _physics_process(delta: float) -> void:
@@ -94,10 +103,11 @@ func _on_goal_reached() -> void:
 	if is_complete:
 		return
 	is_complete = true
-	var next := _next_level()
-	complete_label.text = "Level complete!" if next != "" or chapter == null else "Chapter complete!"
+	var last := chapter != null and chapter.is_last(scene_file_path)
+	complete_label.text = "Chapter complete!" if last else "Level complete!"
 	complete_label.visible = true
-	if next != "":
+	if chapter:
+		ProgressStore.of(self).mark_cleared(scene_file_path)
 		_advance_left = advance_delay
 	completed.emit()
 
@@ -107,13 +117,7 @@ func _tick_advance(delta: float) -> void:
 		return
 	_advance_left -= delta
 	if _advance_left <= 0.0:
-		_leaving = true
-		_swap_in.call_deferred(_next_level(), advanced)
-
-
-## The chapter's level after this one, or "" when this is the last (or there is no chapter).
-func _next_level() -> String:
-	return chapter.next_after(scene_file_path) if chapter else ""
+		back_to_map()
 
 
 ## "1-2  Rooftop Run": the level code from the chapter, then the title.

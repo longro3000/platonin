@@ -9,7 +9,7 @@ offset_left = 16.0
 offset_top = 12.0
 offset_right = 900.0
 offset_bottom = 40.0
-text = "Arrows / A D move  -  Space / W jump  -  C / J katana  -  X / K shuriken  -  R reset"
+text = "Arrows / A D move  -  Space / W jump  -  C / J katana  -  X / K shuriken  -  R reset  -  M map"
 
 [node name="HealthBar" type="HBoxContainer" parent="."]
 offset_left = 16.0
@@ -36,6 +36,18 @@ offset_bottom = 44.0
 grow_horizontal = 0
 focus_mode = 0
 text = "Reset (R)"
+
+[node name="MapButton" type="Button" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -264.0
+offset_top = 12.0
+offset_right = -144.0
+offset_bottom = 44.0
+grow_horizontal = 0
+focus_mode = 0
+text = "Map (M)"
 
 [node name="CompleteLabel" type="Label" parent="."]
 anchors_preset = 8

@@ -11,8 +11,12 @@ config_version=5
 [application]
 
 config/name="Cube Hopper"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/chapter_map.tscn"
 config/features=PackedStringArray("4.7")
+
+[autoload]
+
+Progress="*res://scripts/progress_store.gd"
 
 [display]
 
@@ -49,6 +53,10 @@ throw={
 reset={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":82)]
+}
+map={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":77), Object(InputEventKey,"physical_keycode":4194305)]
 }
 
 [rendering]
