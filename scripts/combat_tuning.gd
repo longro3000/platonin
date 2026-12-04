@@ -12,6 +12,19 @@ extends Resource
 ## Seconds the slash pose is shown on Hopmaru.
 @export var slash_pose_time: float = 0.2
 
+## Air spin slash: the katana sweeps a full circle around Hopmaru, hitting both sides.
+@export var spin_damage: int = 2
+## Seconds the spin hitbox stays live.
+@export var spin_active_time: float = 0.2
+## Seconds the spin pose is shown.
+@export var spin_pose_time: float = 0.25
+## Radius of the spin hitbox around Hopmaru's center.
+@export var spin_radius: float = 44.0
+## Every jump or fall allows one air spin; this many seconds airborne unlocks the next.
+@export var air_slash_unlock_time: float = 0.4
+## Most air spins in one stay in the air.
+@export var max_air_slashes: int = 2
+
 ## Shuriken damage per hit.
 @export var shuriken_damage: int = 1
 ## Shuriken flight speed in pixels per second.

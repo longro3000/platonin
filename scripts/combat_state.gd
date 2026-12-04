@@ -1,4 +1,4 @@
-# ABOUTME: Pure timing rules for player attacks: cooldowns, the katana hit window, and which attack pose to show.
+# ABOUTME: Pure timing rules for player attacks: cooldowns, the katana (slash or air spin) hit window, and attack poses.
 # ABOUTME: Has no scene dependencies so it can be unit tested frame by frame.
 class_name CombatState
 extends RefCounted
@@ -7,6 +7,8 @@ var tuning: CombatTuning
 
 var _slash_cooldown: float = 0.0
 var _slash_active: float = 0.0
+## Which katana move the live hit window belongs to: &"slash" or &"spin".
+var _katana_move: StringName = &""
 var _throw_cooldown: float = 0.0
 var _pose: StringName = &""
 var _pose_timer: float = 0.0
@@ -29,7 +31,19 @@ func try_slash() -> bool:
 		return false
 	_slash_cooldown = tuning.slash_cooldown
 	_slash_active = tuning.slash_active_time
+	_katana_move = &"slash"
 	_show_pose(&"slash", tuning.slash_pose_time)
+	return true
+
+
+## Starts an air spin if the katana is ready (it shares the slash cooldown). Returns whether it started.
+func try_spin() -> bool:
+	if _slash_cooldown > 0.0:
+		return false
+	_slash_cooldown = tuning.slash_cooldown
+	_slash_active = tuning.spin_active_time
+	_katana_move = &"spin"
+	_show_pose(&"spin", tuning.spin_pose_time)
 	return true
 
 
@@ -42,8 +56,14 @@ func try_throw() -> bool:
 	return true
 
 
+## True while a forward slash can hit.
 func is_slashing() -> bool:
-	return _slash_active > 0.0
+	return _slash_active > 0.0 and _katana_move == &"slash"
+
+
+## True while an air spin can hit.
+func is_spinning() -> bool:
+	return _slash_active > 0.0 and _katana_move == &"spin"
 
 
 ## The attack animation to show, or an empty name when no attack pose is active.

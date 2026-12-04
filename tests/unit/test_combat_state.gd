@@ -87,3 +87,29 @@ func test_blocked_attack_does_not_restart_pose() -> void:
 	_tick_for(tuning.throw_pose_time + DT)
 	combat.try_throw()
 	assert_eq(combat.attack_pose(), &"", "throw is still cooling down, so no new pose")
+
+
+func test_spin_starts_a_spin_window_and_pose() -> void:
+	assert_true(combat.try_spin())
+	assert_true(combat.is_spinning())
+	assert_false(combat.is_slashing(), "a spin is not a forward slash")
+	assert_eq(combat.attack_pose(), &"spin")
+
+
+func test_spin_window_lasts_its_active_time() -> void:
+	combat.try_spin()
+	_tick_for(tuning.spin_active_time + 0.02)
+	assert_false(combat.is_spinning())
+
+
+func test_spin_shares_the_katana_cooldown() -> void:
+	assert_true(combat.try_spin())
+	assert_false(combat.try_slash())
+	assert_false(combat.try_spin())
+	_tick_for(tuning.slash_cooldown + 0.02)
+	assert_true(combat.try_spin())
+
+
+func test_slash_is_not_a_spin() -> void:
+	combat.try_slash()
+	assert_false(combat.is_spinning())
