@@ -1,0 +1,120 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/rope_ninja.gd" id="1_ninja"]
+[ext_resource type="Resource" path="res://resources/rope_ninja_tuning.tres" id="2_tuning"]
+[ext_resource type="Texture2D" path="res://assets/sprites/rope_ninja.png" id="3_sheet"]
+[ext_resource type="Material" path="res://resources/hit_flash_material.tres" id="4_flash"]
+[ext_resource type="Texture2D" path="res://assets/ui/alert.png" id="5_alert"]
+[ext_resource type="Script" path="res://scripts/hazard.gd" id="6_hazard"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(24, 30)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_contact"]
+size = Vector2(24, 30)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_blade"]
+size = Vector2(44, 34)
+
+[sub_resource type="AtlasTexture" id="Atlas_perch"]
+atlas = ExtResource("3_sheet")
+region = Rect2(0, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_windup"]
+atlas = ExtResource("3_sheet")
+region = Rect2(16, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_swing"]
+atlas = ExtResource("3_sheet")
+region = Rect2(32, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_hang"]
+atlas = ExtResource("3_sheet")
+region = Rect2(48, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_climb_0"]
+atlas = ExtResource("3_sheet")
+region = Rect2(64, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_climb_1"]
+atlas = ExtResource("3_sheet")
+region = Rect2(80, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_hurt"]
+atlas = ExtResource("3_sheet")
+region = Rect2(96, 0, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_body"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_perch")}],
+"loop": true,
+"name": &"perch",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_windup")}],
+"loop": false,
+"name": &"windup",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_swing")}],
+"loop": false,
+"name": &"swing",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_hang")}],
+"loop": true,
+"name": &"hang",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_climb_0")}, {"duration": 1.0, "texture": SubResource("Atlas_climb_1")}],
+"loop": true,
+"name": &"climb",
+"speed": 8.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_hurt")}],
+"loop": false,
+"name": &"hurt",
+"speed": 5.0
+}]
+
+[node name="RopeNinja" type="Area2D"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_ninja")
+tuning = ExtResource("2_tuning")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")
+
+[node name="ContactHitbox" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 8
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactHitbox"]
+shape = SubResource("RectangleShape2D_contact")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+material = ExtResource("4_flash")
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_body")
+animation = &"perch"
+autoplay = "perch"
+
+[node name="Alert" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(-22, -24)
+scale = Vector2(2, 2)
+texture = ExtResource("5_alert")
+
+[node name="AttackPivot" type="Node2D" parent="."]
+
+[node name="Blade" type="Area2D" parent="."]
+monitoring = false
+script = ExtResource("6_hazard")
+dash_dodges = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Blade"]
+shape = SubResource("RectangleShape2D_blade")

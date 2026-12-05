@@ -122,7 +122,9 @@ func _on_hitbox_area_entered(area: Area2D) -> void:
 
 func _defeat(from_direction: float) -> void:
 	set_deferred("monitorable", false)
-	$Body/CollisionShape2D.set_deferred("disabled", true)
+	var body_shape := get_node_or_null("Body/CollisionShape2D")
+	if body_shape:
+		body_shape.set_deferred("disabled", true)
 	_contact.set_deferred("monitoring", false)
 	if _hitbox:
 		_hitbox.set_deferred("monitoring", false)

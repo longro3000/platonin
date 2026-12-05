@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RopeNinjaTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rope_ninja_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+max_hp = 4
+damage = 1
+contact_damage = 0
+windup_time = 0.5
+rope_length = 170.0
+swing_degrees = 65.0
+perch_side = 1.0
+trigger_range = 220.0
+trigger_depth = 60.0
+swing_time = 0.8
+hang_time = 1.2
+climb_time = 0.7
+rest_time = 1.0
