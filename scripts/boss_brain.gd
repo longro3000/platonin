@@ -73,6 +73,7 @@ func tick(delta: float, x: float, player_x: float, hit_wall: bool) -> Array[Stri
 				if _bounces_left > 0:
 					_bounces_left -= 1
 					facing = -facing
+					_timer = tuning.max_charge_time
 					events.append(&"bounce")
 				else:
 					_enter(State.STUNNED, tuning.stun_time)

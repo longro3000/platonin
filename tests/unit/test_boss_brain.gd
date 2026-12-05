@@ -202,6 +202,19 @@ func test_phase_two_charges_bounce_off_the_first_wall() -> void:
 	assert_eq(brain.state, BossBrain.State.STUNNED)
 
 
+func test_after_a_bounce_the_charge_back_gets_its_full_time() -> void:
+	brain.start()
+	brain.on_hp_changed(brain.max_hp() / 2, brain.max_hp())
+	_run_until(BossBrain.State.CHARGE, 800, 300)
+	var t := 0.0
+	while t < tuning.max_charge_time * 0.75:
+		brain.tick(DT, 800, 300, false)
+		t += DT
+	brain.tick(DT, 800, 300, true)
+	assert_almost_eq(_time_in_state(800, 300), tuning.max_charge_time, DT * 1.5,
+		"crossing the arena back has as long as the first run")
+
+
 func test_phase_two_slams_send_a_second_wave() -> void:
 	brain.start()
 	brain.on_hp_changed(brain.max_hp() / 2, brain.max_hp())
