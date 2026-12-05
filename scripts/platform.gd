@@ -47,6 +47,8 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
+	# Move before everything else each physics frame, so riders that follow it (enemies) see this frame's target.
+	process_physics_priority = -1
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_apply_size()
 	_start = position
@@ -63,6 +65,16 @@ func _physics_process(delta: float) -> void:
 ## The platform's rectangle in world space.
 func world_rect() -> Rect2:
 	return Rect2(global_position - size / 2.0, size)
+
+
+## Where the platform is headed this physics frame, in world space. With sync_to_physics on, global_position only
+## catches up after the physics step, so riders that follow it by hand (enemies) read this instead.
+func target_position() -> Vector2:
+	if _path == null or not _path.moves():
+		return global_position
+	var parent := get_parent() as Node2D
+	var local := _start + _path.offset_at(_time)
+	return parent.to_global(local) if parent else local
 
 
 ## True for a platform that never moves.

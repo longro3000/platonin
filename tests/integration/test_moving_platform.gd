@@ -75,3 +75,17 @@ func test_player_rides_a_lift_up() -> void:
 	await wait_seconds(1.6)
 	assert_lt(lift.position.y, 120.0, "lift went up")
 	assert_almost_eq(player.position.y, lift.position.y - 32.0, 3.0, "player stands on top of it")
+
+
+func test_a_moving_platform_settles_on_its_target_position_each_frame() -> void:
+	var platform := _platform(Vector2(0, 200), Vector2(300, 0), 120.0, 0.0)
+	for i in 10:
+		await wait_physics_frames(1)
+		assert_almost_eq(platform.global_position, platform.target_position(), Vector2(0.01, 0.01))
+	assert_gt(platform.global_position.x, 0.0, "it is moving")
+
+
+func test_target_position_of_a_still_platform_is_where_it_stands() -> void:
+	var platform := _platform(Vector2(40, 200))
+	await wait_physics_frames(2)
+	assert_eq(platform.target_position(), platform.global_position)

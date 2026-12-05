@@ -1,5 +1,5 @@
 # ABOUTME: An enemy (samurai or archer) that patrols, spots the player on its platform, closes in, then slashes or shoots.
-# ABOUTME: Its solid Body blocks the player and touching it hurts; it never walks off ledges; fades out when defeated.
+# ABOUTME: Its solid Body blocks the player and touching it hurts; it never walks off ledges, rides moving platforms.
 class_name Enemy
 extends Area2D
 
@@ -28,6 +28,8 @@ var _hurt_timer: float = 0.0
 var _move_x: float = 0.0
 ## The platform this enemy walks on, found by looking straight down on its first frame.
 var _platform: Node = null
+## Where that platform was last frame, so a moving one carries the enemy (and its patrol home) along.
+var _platform_was: Vector2
 ## Targets already struck by the current melee swing.
 var _swing_hits: Array[Area2D] = []
 ## Pixels of shove left to slide, and which way.
@@ -57,6 +59,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_ride_platform()
 	if health.is_dead():
 		return
 	var to_player := _vector_to_player()
@@ -130,6 +133,26 @@ func _defeat(from_direction: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, DEFEAT_FADE_TIME)
 	tween.tween_callback(queue_free)
+
+
+## Moves the enemy by however far its platform moved since last frame (nothing, for still ground).
+func _ride_platform() -> void:
+	if _platform == null:
+		_platform = _ray_collider(global_position, global_position + Vector2(0.0, _half_size.y + LEDGE_PROBE_DEPTH), false)
+		if _platform:
+			_platform_was = _platform_spot()
+		return
+	if not is_instance_valid(_platform):
+		return
+	var spot := _platform_spot()
+	var moved := spot - _platform_was
+	_platform_was = spot
+	global_position += moved
+	brain.home_x += moved.x
+
+
+func _platform_spot() -> Vector2:
+	return _platform.target_position() if _platform is Platform else (_platform as Node2D).global_position
 
 
 ## Slides it distance pixels the way direction points, stopping at a ledge or wall like its own walking does.
@@ -209,8 +232,6 @@ func _vector_to_player() -> Vector2:
 ## Enemies spot the player only on their own platform, with no solid object (wall, block) in between.
 ## Other enemies never block the view: their bodies are not on the world layer.
 func _can_see(player: Player) -> bool:
-	if _platform == null:
-		_platform = _ray_collider(global_position, global_position + Vector2(0.0, _half_size.y + LEDGE_PROBE_DEPTH), false)
 	if _platform == null or player.standing_on() != _platform:
 		return false
 	return not _ray_hits(global_position, player.global_position, false)
