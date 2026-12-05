@@ -14,6 +14,8 @@ const DEFEAT_FADE_TIME := 0.6
 const LEDGE_PROBE_DEPTH := 6.0
 ## How far beyond its front edge an enemy looks for a wall.
 const WALL_PROBE_REACH := 2.0
+## Pixels per second an enemy slides when shoved (by a spear charge).
+const SHOVE_SPEED := 400.0
 
 @export var tuning: EnemyTuning
 
@@ -28,6 +30,9 @@ var _move_x: float = 0.0
 var _platform: Node = null
 ## Targets already struck by the current melee swing.
 var _swing_hits: Array[Area2D] = []
+## Pixels of shove left to slide, and which way.
+var _shove_left: float = 0.0
+var _shove_dir: float = 0.0
 
 @onready var _sprite: AnimatedSprite2D = $Sprite
 @onready var _alert: Sprite2D = $Alert
@@ -60,7 +65,7 @@ func _physics_process(delta: float) -> void:
 	_attack_pivot.scale.x = _facing
 	if brain.tick(delta, to_player) == &"strike":
 		_strike()
-	_move_x = _walk(delta, to_player)
+	_move_x = _slide(delta) if _shove_left > 0.0 else _walk(delta, to_player)
 	if _hitbox and _hitbox.monitoring != brain.is_attacking():
 		_hitbox.set_deferred("monitoring", brain.is_attacking())
 	_alert.visible = brain.state == EnemyBrain.State.WINDUP
@@ -125,6 +130,24 @@ func _defeat(from_direction: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, DEFEAT_FADE_TIME)
 	tween.tween_callback(queue_free)
+
+
+## Slides it distance pixels the way direction points, stopping at a ledge or wall like its own walking does.
+func shove(direction: float, distance: float) -> void:
+	if health.is_dead():
+		return
+	_shove_dir = signf(direction)
+	_shove_left = distance
+
+
+func _slide(delta: float) -> float:
+	if _path_blocked(_shove_dir):
+		_shove_left = 0.0
+		return 0.0
+	var step := minf(_shove_left, SHOVE_SPEED * delta)
+	global_position.x += _shove_dir * step
+	_shove_left -= step
+	return 0.0
 
 
 ## Moves as the brain asks unless a ledge or wall is in the way. Returns the speed actually used.

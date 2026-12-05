@@ -87,6 +87,14 @@ func is_wall_sliding() -> bool:
 	return _wall_sliding
 
 
+## Starts a ground dash over with its whole dash time (the spear charge). Returns false when not ground dashing.
+func restart_dash() -> bool:
+	if not is_dashing() or _dash_in_air:
+		return false
+	_dash_left = tuning.dash_time
+	return true
+
+
 ## True while a dash jump (or a dash off a ledge) keeps dash speed in the air.
 func carries_dash() -> bool:
 	return _carry_dash

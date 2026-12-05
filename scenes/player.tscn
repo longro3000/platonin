@@ -1,4 +1,4 @@
-[gd_scene load_steps=44 format=3]
+[gd_scene load_steps=51 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://resources/player_tuning.tres" id="2_tuning"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/hurtbox.gd" id="7_hurtbox"]
 [ext_resource type="Texture2D" path="res://assets/sprites/dash_slash.png" id="8_dash_slash"]
 [ext_resource type="Script" path="res://scripts/dash_trail.gd" id="9_dash_trail"]
+[ext_resource type="Texture2D" path="res://assets/sprites/spear_thrust.png" id="10_spear"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(32, 32)
@@ -92,6 +93,14 @@ region = Rect2(256, 0, 16, 16)
 atlas = ExtResource("3_sheet")
 region = Rect2(272, 0, 16, 16)
 
+[sub_resource type="AtlasTexture" id="Atlas_spear_charge_0"]
+atlas = ExtResource("3_sheet")
+region = Rect2(304, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_spear_charge_1"]
+atlas = ExtResource("3_sheet")
+region = Rect2(320, 0, 16, 16)
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_hopmaru"]
 animations = [{
 "frames": [{"duration": 1.0, "texture": SubResource("Atlas_idle_0")}, {"duration": 1.0, "texture": SubResource("Atlas_idle_1")}],
@@ -148,6 +157,11 @@ animations = [{
 "loop": false,
 "name": &"dash_slash",
 "speed": 7.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_spear_charge_0")}, {"duration": 1.0, "texture": SubResource("Atlas_spear_charge_1")}],
+"loop": true,
+"name": &"spear_charge",
+"speed": 16.0
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_katana"]
@@ -192,6 +206,25 @@ animations = [{
 "name": &"double",
 "speed": 10.0
 }]
+
+[sub_resource type="AtlasTexture" id="Atlas_thrust_0"]
+atlas = ExtResource("10_spear")
+region = Rect2(0, 0, 40, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_thrust_1"]
+atlas = ExtResource("10_spear")
+region = Rect2(40, 0, 40, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_spear"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_thrust_0")}, {"duration": 1.0, "texture": SubResource("Atlas_thrust_1")}],
+"loop": true,
+"name": &"thrust",
+"speed": 16.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_spear"]
+size = Vector2(64, 28)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_dash_slash"]
 size = Vector2(68, 40)
@@ -253,6 +286,23 @@ monitorable = false
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AttackPivot/DashSlashHitbox"]
 position = Vector2(42, 0)
 shape = SubResource("RectangleShape2D_dash_slash")
+
+[node name="SpearThrust" type="AnimatedSprite2D" parent="AttackPivot"]
+visible = false
+position = Vector2(40, 2)
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_spear")
+animation = &"thrust"
+
+[node name="SpearHitbox" type="Area2D" parent="AttackPivot"]
+collision_layer = 0
+collision_mask = 4
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackPivot/SpearHitbox"]
+position = Vector2(40, 0)
+shape = SubResource("RectangleShape2D_spear")
 
 [node name="SpinArc" type="Node2D" parent="."]
 visible = false

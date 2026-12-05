@@ -158,3 +158,30 @@ func test_no_dash_slash_strike_when_idle_or_after_a_plain_slash() -> void:
 	combat.try_slash()
 	assert_eq(combat.dash_slash_strike(), -1)
 	assert_false(combat.is_dash_slashing())
+
+
+# --- spear charge ---
+
+func test_a_spear_charge_lasts_as_long_as_it_is_told_with_its_own_pose() -> void:
+	assert_true(combat.try_spear_charge(0.25))
+	assert_true(combat.is_spear_charging())
+	assert_eq(combat.attack_pose(), &"spear_charge")
+	assert_false(combat.is_dash_slashing())
+	assert_eq(combat.dash_slash_strike(), -1)
+	_tick_for(0.25 - DT * 2.0)
+	assert_true(combat.is_spear_charging(), "still running")
+	_tick_for(DT * 3.0)
+	assert_false(combat.is_spear_charging())
+
+
+func test_a_spear_charge_shares_the_katana_cooldown() -> void:
+	assert_true(combat.try_spear_charge(0.25))
+	assert_false(combat.try_slash())
+	assert_false(combat.try_spear_charge(0.25))
+	_tick_for(tuning.spear_charge_cooldown + 0.02)
+	assert_true(combat.try_slash())
+
+
+func test_a_plain_slash_is_not_a_spear_charge() -> void:
+	combat.try_slash()
+	assert_false(combat.is_spear_charging())

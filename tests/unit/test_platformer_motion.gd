@@ -463,3 +463,24 @@ func test_each_wall_jump_adds_height() -> void:
 	motion = PlatformerMotion.new(tuning)
 	var four := _climb_shaft(112.0, 4)
 	assert_gt(four, two + 100.0)
+
+
+# --- spear charge (a ground dash started over) ---
+
+func test_restarting_a_ground_dash_gives_it_its_whole_time_again() -> void:
+	var v := _dash(Vector2.ZERO, 1.0, true)
+	for i in 6:
+		v = _step(v, 1.0, false, false, true)
+	assert_true(motion.restart_dash())
+	var t := 0.0
+	while motion.is_dashing():
+		v = _step(v, 1.0, false, false, true)
+		t += DT
+	assert_almost_eq(t, tuning.dash_time, DT * 1.5, "a full dash from the restart")
+
+
+func test_only_a_ground_dash_can_be_restarted() -> void:
+	assert_false(motion.restart_dash(), "not dashing")
+	_dash(Vector2.ZERO, 1.0, false)
+	assert_true(motion.is_air_dashing())
+	assert_false(motion.restart_dash(), "an air dash")

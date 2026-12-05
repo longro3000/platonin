@@ -38,6 +38,16 @@ extends Resource
 ## How far ahead of Hopmaru's center the dash slash reaches.
 @export var dash_slash_reach: float = 76.0
 
+## Spear charge (learned from the Gate Warden): on the ground, slashing mid-dash starts the dash over and runs the
+## Warden's spear through every target in the way, each struck once.
+@export var spear_charge_damage: int = 3
+## Seconds before the katana is ready again after a spear charge.
+@export var spear_charge_cooldown: float = 0.6
+## How far ahead of Hopmaru's center the spear reaches.
+@export var spear_charge_reach: float = 72.0
+## How far a struck foe is tossed back behind him, the way he came (it never leaves its floor).
+@export var spear_charge_shove: float = 48.0
+
 ## Shuriken damage per hit.
 @export var shuriken_damage: int = 1
 ## Shuriken flight speed in pixels per second.

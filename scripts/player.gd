@@ -11,6 +11,8 @@ signal spin_slashed
 signal dashed
 ## Emitted each time a dash slash starts.
 signal dash_slashed
+## Emitted each time a spear charge starts.
+signal spear_charged
 
 const ShurikenScene := preload("res://scenes/shuriken.tscn")
 ## Where a thrown shuriken appears, relative to the player when facing right.
@@ -39,6 +41,10 @@ var _slash_hits: Array[Area2D] = []
 ## Targets already struck by the current dash slash strike, and which strike that is (-1 = none).
 var _dash_slash_hits: Array[Area2D] = []
 var _dash_slash_strike: int = -1
+## Targets the current spear charge already ran through.
+var _spear_hits: Array[Area2D] = []
+## Skills learned from bosses (&"spear_charge"), name -> true.
+var _skills: Dictionary = {}
 
 @onready var _sprite: AnimatedSprite2D = $Sprite
 @onready var _body_shape: CollisionShape2D = $CollisionShape2D
@@ -49,6 +55,8 @@ var _dash_slash_strike: int = -1
 @onready var _spin_hitbox: Area2D = $SpinHitbox
 @onready var _dash_slash_arc: AnimatedSprite2D = $AttackPivot/DashSlashArc
 @onready var _dash_slash_hitbox: Area2D = $AttackPivot/DashSlashHitbox
+@onready var _spear_thrust: AnimatedSprite2D = $AttackPivot/SpearThrust
+@onready var _spear_hitbox: Area2D = $AttackPivot/SpearHitbox
 
 
 func _ready() -> void:
@@ -63,6 +71,7 @@ func _ready() -> void:
 	_slash_arc.animation_finished.connect(_slash_arc.hide)
 	_dash_slash_arc.animation_finished.connect(_dash_slash_arc.hide)
 	_fit_dash_slash_hitbox()
+	_fit_spear_hitbox()
 
 
 func _physics_process(delta: float) -> void:
@@ -131,6 +140,15 @@ func knock_back(direction: float) -> void:
 	_hurt_timer = combat.hurt_stun_time
 
 
+## Teaches him a skill learned from a boss, such as &"spear_charge".
+func learn_skill(skill: StringName) -> void:
+	_skills[skill] = true
+
+
+func knows_skill(skill: StringName) -> bool:
+	return _skills.has(skill)
+
+
 ## Raises max hearts (secret hearts); the added hearts come full.
 func raise_max_hearts(count: int) -> void:
 	health.raise_max(count)
@@ -168,6 +186,8 @@ func facing() -> float:
 
 ## Called by the Hurtbox when an enemy attack lands. from_direction is the way the hit travels.
 func take_hit(damage: int, from_direction: float = 0.0) -> void:
+	if _combat.is_spear_charging():
+		return  # nothing lands during a spear charge: he runs straight through
 	if not health.apply_damage(damage):
 		return
 	var push := from_direction if from_direction != 0.0 else -facing()
@@ -192,7 +212,8 @@ func passes_through_enemies() -> bool:
 ## Enemies block the player except during the pass-through window after a hit. When the window ends while the
 ## player overlaps an enemy, they stay passable until clear, so the physics never shoves them out of the enemy.
 func _update_enemy_collision() -> void:
-	var passing := _pass_through_timer > 0.0 or (passes_through_enemies() and _overlaps_enemy_body())
+	var passing := _pass_through_timer > 0.0 or _combat.is_spear_charging() \
+		or (passes_through_enemies() and _overlaps_enemy_body())
 	if passing:
 		collision_mask &= ~Combat.ENEMY_BODY_LAYER
 	else:
@@ -237,12 +258,17 @@ func _update_combat(delta: float, stunned: bool) -> void:
 	if _spin_hitbox.monitoring != _combat.is_spinning():
 		_spin_hitbox.set_deferred("monitoring", _combat.is_spinning())
 	_update_dash_slash()
+	_update_spear_charge()
 
 
-## Mid-dash the katana dash slashes; otherwise on the ground it slashes forward and in the air it spins, if an air
-## spin is left (see AirSlashes).
+## Mid-dash on the ground it is a spear charge once learned, else a dash slash; otherwise on the ground it slashes
+## forward and in the air it spins, if an air spin is left (see AirSlashes).
 func _slash_or_spin() -> void:
-	if is_dashing():
+	if is_dashing() and knows_skill(&"spear_charge") and not _motion.is_air_dashing():
+		if _combat.try_spear_charge(tuning.dash_time):
+			_motion.restart_dash()
+			_start_spear_charge()
+	elif is_dashing():
 		if _combat.try_dash_slash():
 			_start_dash_slash()
 	elif is_on_floor():
@@ -278,6 +304,48 @@ func _start_dash_slash() -> void:
 	_dash_slash_arc.show()
 	_dash_slash_arc.play(&"double")
 	dash_slashed.emit()
+
+
+func _start_spear_charge() -> void:
+	_spear_hits.clear()
+	_slash_arc.hide()
+	_dash_slash_arc.hide()
+	_spear_thrust.show()
+	_spear_thrust.play(&"thrust")
+	spear_charged.emit()
+
+
+## For the whole spear charge, runs the spear through everything in reach: each target is struck once and tossed
+## back behind him (the way he came), and anything only a dash can break is smashed.
+func _update_spear_charge() -> void:
+	var charging := _combat.is_spear_charging()
+	if _spear_hitbox.monitoring != charging:
+		_spear_hitbox.set_deferred("monitoring", charging)
+	if not charging:
+		_spear_thrust.hide()
+		return
+	if not _spear_hitbox.monitoring:
+		return
+	for area in _spear_hitbox.get_overlapping_areas():
+		if area.has_method("smash_by_dash"):
+			area.smash_by_dash(facing())
+			continue
+		if area in _spear_hits or not area.has_method("take_hit"):
+			continue
+		_spear_hits.append(area)
+		area.take_hit(combat.spear_charge_damage, facing())
+		if area.has_method("shove"):
+			area.shove(-facing(), combat.spear_charge_shove)
+
+
+## Sizes the spear hitbox to reach spear_charge_reach ahead of Hopmaru's center.
+func _fit_spear_hitbox() -> void:
+	var shape_node: CollisionShape2D = $AttackPivot/SpearHitbox/CollisionShape2D
+	var shape := (shape_node.shape as RectangleShape2D).duplicate() as RectangleShape2D
+	var near := 8.0
+	shape.size.x = combat.spear_charge_reach - near
+	shape_node.shape = shape
+	shape_node.position.x = near + shape.size.x / 2.0
 
 
 ## Keeps the dash slash hitbox watching for the whole move, and strikes whatever is inside it once per strike.

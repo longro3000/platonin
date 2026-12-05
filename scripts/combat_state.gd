@@ -1,4 +1,4 @@
-# ABOUTME: Pure timing rules for player attacks: cooldowns, katana hit windows (slash, air spin, two-strike dash slash), poses.
+# ABOUTME: Pure timing rules for player attacks: cooldowns, hit windows (slash, air spin, dash slash, spear charge), poses.
 # ABOUTME: Has no scene dependencies so it can be unit tested frame by frame.
 class_name CombatState
 extends RefCounted
@@ -7,7 +7,7 @@ var tuning: CombatTuning
 
 var _slash_cooldown: float = 0.0
 var _slash_active: float = 0.0
-## Which katana move the live hit window belongs to: &"slash", &"spin" or &"dash_slash".
+## Which move the live hit window belongs to: &"slash", &"spin", &"dash_slash" or &"spear_charge".
 var _katana_move: StringName = &""
 var _throw_cooldown: float = 0.0
 var _pose: StringName = &""
@@ -58,6 +58,17 @@ func try_dash_slash() -> bool:
 	return true
 
 
+## Starts a spear charge lasting seconds (the dash it rides on) if the katana is ready. Returns whether it started.
+func try_spear_charge(seconds: float) -> bool:
+	if _slash_cooldown > 0.0:
+		return false
+	_slash_cooldown = tuning.spear_charge_cooldown
+	_slash_active = seconds
+	_katana_move = &"spear_charge"
+	_show_pose(&"spear_charge", seconds)
+	return true
+
+
 ## Starts a throw if a shuriken is ready. Returns whether it started.
 func try_throw() -> bool:
 	if _throw_cooldown > 0.0:
@@ -80,6 +91,11 @@ func is_spinning() -> bool:
 ## True for the whole dash slash, strikes and the gap between them.
 func is_dash_slashing() -> bool:
 	return _slash_active > 0.0 and _katana_move == &"dash_slash"
+
+
+## True for the whole spear charge.
+func is_spear_charging() -> bool:
+	return _slash_active > 0.0 and _katana_move == &"spear_charge"
 
 
 ## Index of the dash slash strike that can hit right now (0 or 1), or -1 between strikes or with no dash slash.
