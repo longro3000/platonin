@@ -212,3 +212,30 @@ func test_dash_slash_tears_shoji() -> void:
 	await _tap(&"slash")
 	await wait_seconds(0.4)
 	assert_true(not is_instance_valid(wall) or wall.is_broken())
+
+
+# --- danger zones (where a fall never brings Hopmaru back) ---
+
+func test_spikes_danger_zone_covers_their_hitbox() -> void:
+	var spikes := _spikes(100.0, 96.0)
+	var zone: Rect2 = spikes.danger_zone()
+	assert_true(spikes.is_in_group(Hazard.DANGER_ZONES))
+	assert_almost_eq(zone.position.x, 52.0, 0.01)
+	assert_almost_eq(zone.end.x, 148.0, 0.01)
+	assert_almost_eq(zone.end.y, 180.0, 0.01, "down to the floor")
+	assert_lt(zone.position.y, 180.0)
+
+
+func test_a_log_s_danger_zone_covers_it_all_through_its_swing() -> void:
+	var swing: SwingingLog = LogScene.instantiate()
+	swing.position = Vector2(300, 0)
+	add_child_autofree(swing)
+	assert_true(swing.is_in_group(Hazard.DANGER_ZONES))
+	var zone: Rect2 = swing.danger_zone()
+	var shape: CollisionShape2D = swing.log_node().get_node("CollisionShape2D")
+	for frame in 150:
+		await wait_physics_frames(1)
+		var box := Rect2(shape.global_position - shape.shape.size / 2.0, shape.shape.size)
+		assert_true(zone.grow(0.5).encloses(box), "log inside its zone on frame %d" % frame)
+		if not zone.grow(0.5).encloses(box):
+			return

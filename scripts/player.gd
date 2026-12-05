@@ -102,6 +102,27 @@ func respawn_at(spawn_position: Vector2) -> void:
 	_standing_on = null
 
 
+## A fall into a pit: costs a heart even while invulnerable. With hearts left he comes back at back_at; on the last
+## heart he dies where he fell.
+func fall_into_pit(back_at: Vector2) -> void:
+	health.lose(1)
+	_hurt_timer = 0.0
+	health_changed.emit(health.hp, health.max_hp)
+	if health.is_dead():
+		died.emit()
+		return
+	respawn_at(back_at)
+
+
+## The world rect of the still ground he stands on right now, or an empty rect when airborne or on ground that moves
+## or crumbles.
+func still_ground() -> Rect2:
+	var ground := _standing_on as Platform
+	if not is_on_floor() or ground == null or not ground.is_still():
+		return Rect2()
+	return ground.world_rect()
+
+
 ## Restores full health after a death.
 func revive() -> void:
 	health.reset()

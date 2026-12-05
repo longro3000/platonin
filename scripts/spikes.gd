@@ -20,6 +20,13 @@ func _ready() -> void:
 	super()
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_apply_size()
+	if not Engine.is_editor_hint():
+		add_to_group(Hazard.DANGER_ZONES)
+
+
+## The strip the spikes cover, in world space; Hopmaru is never brought back after a fall near it.
+func danger_zone() -> Rect2:
+	return Rect2(global_position + Vector2(-width / 2.0, -HIT_HEIGHT), Vector2(width, HIT_HEIGHT))
 
 
 func _apply_size() -> void:

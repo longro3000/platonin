@@ -7,6 +7,9 @@ extends Area2D
 ## When set, a dashing player passes through unharmed.
 @export var dash_dodges: bool = false
 
+## Group of nodes with a danger_zone() -> Rect2: places Hopmaru is never brought back to after a fall.
+const DANGER_ZONES := &"danger_zones"
+
 ## Way a hit knocks the player (1 right, -1 left). 0 knocks them back the way they came.
 var knock_direction: float = 0.0
 

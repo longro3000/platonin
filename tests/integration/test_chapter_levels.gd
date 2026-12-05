@@ -309,3 +309,40 @@ func test_crumbling_floors_bridge_a_gap_between_floors_at_their_height() -> void
 					return other != plank and absf(other.position.y - plank.position.y) < 0.5 \
 						and absf(absf(other.position.x - plank.position.x) - (other.width + plank.width) / 2.0) < 0.5)
 				assert_true(touches_floor or touches_plank, "%s: %s meets a floor or plank at x=%s" % [path, plank.name, x])
+
+
+func test_extra_foes_fit_beside_their_originals_in_every_level() -> void:
+	for path in _all_levels():
+		Progress.clear()
+		for i in 20:
+			Progress.add_extra_foe(path, 20)
+		# One level at a time: levels share the world, so another level's walls would show up in the overlap check.
+		var level: Level = load(path).instantiate()
+		add_child(level)
+		await wait_physics_frames(2)
+		var extras := _enemies(level).filter(func(e: Enemy) -> bool: return String(e.name).ends_with("Extra"))
+		var originals := _enemies(level).size() - extras.size()
+		assert_eq(extras.size(), originals, "%s doubles its foes" % path)
+		for extra: Enemy in extras:
+			var original: Enemy = level.get_node(String(extra.name).trim_suffix("Extra"))
+			var floor := _floor_of(level, extra)
+			assert_not_null(floor, "%s %s stands on still ground" % [path, extra.name])
+			assert_eq(floor, _floor_of(level, original), "%s %s shares its original's floor" % [path, extra.name])
+			if floor:
+				assert_gt(extra.position.x - 16.0, _left(floor), "%s %s on the floor" % [path, extra.name])
+				assert_lt(extra.position.x + 16.0, _right(floor), "%s %s on the floor" % [path, extra.name])
+			assert_false(_inside_world(extra), "%s %s is not inside a wall" % [path, extra.name])
+		level.free()
+	Progress.clear()
+
+
+## True when the enemy's body overlaps level geometry other than the floor under its feet.
+func _inside_world(enemy: Enemy) -> bool:
+	var body: CollisionShape2D = enemy.get_node("CollisionShape2D")
+	var query := PhysicsShapeQueryParameters2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = (body.shape as RectangleShape2D).size - Vector2(2, 2)
+	query.shape = shape
+	query.transform = body.global_transform
+	query.collision_mask = Combat.WORLD_LAYER
+	return not enemy.get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()

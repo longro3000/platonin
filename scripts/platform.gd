@@ -54,6 +54,16 @@ func _physics_process(delta: float) -> void:
 	position = _start + _path.offset_at(_time)
 
 
+## The platform's rectangle in world space.
+func world_rect() -> Rect2:
+	return Rect2(global_position - size / 2.0, size)
+
+
+## True for a platform that never moves.
+func is_still() -> bool:
+	return travel == Vector2.ZERO
+
+
 ## Where the platform was placed: one end of its route (the other is route_start() + travel).
 func route_start() -> Vector2:
 	return _start

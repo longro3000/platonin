@@ -54,3 +54,9 @@ func test_pulls_a_spot_at_the_edge_back_onto_the_floor() -> void:
 func test_a_floor_narrower_than_the_insets_keeps_its_middle() -> void:
 	safe.observe(Vector2(10, 560), Rect2(0, 576, 30, 40), [], false)
 	assert_eq(safe.position(), Vector2(15, 560))
+
+
+func test_ignores_a_spot_that_is_not_on_top_of_the_floor() -> void:
+	safe.observe(Vector2(200, 560), FLOOR, [], false)
+	safe.observe(Vector2(200, FLOOR.end.y + 300), FLOOR, [], false)
+	assert_eq(safe.position(), Vector2(200, 560), "a stale floor from before a fall must not count")

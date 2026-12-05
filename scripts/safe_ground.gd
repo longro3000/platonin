@@ -22,7 +22,7 @@ func position() -> Vector2:
 ## floor is the world rect of the still ground he stands on, or an empty rect when airborne or on ground that moves
 ## or crumbles. danger_zones are world rects of hazards.
 func observe(at: Vector2, floor: Rect2, danger_zones: Array, invulnerable: bool) -> void:
-	if floor.size == Vector2.ZERO or invulnerable:
+	if floor.size == Vector2.ZERO or invulnerable or at.y > floor.position.y:
 		return
 	for zone: Rect2 in danger_zones:
 		if zone.grow(HAZARD_MARGIN).has_point(at):

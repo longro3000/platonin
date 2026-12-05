@@ -1,5 +1,5 @@
-# ABOUTME: Level rules: places the player at the spawn point, respawns them after falling or dying, and finishes on the goal.
-# ABOUTME: Keeps the HUD in sync, resets on R, saves the level as cleared at the goal, then returns to the chapter map.
+# ABOUTME: Level rules: spawning, pits (a heart, then back on safe ground), lost runs (a fresh level with one more foe,
+# ABOUTME: saved), the goal, R to reset and the way back to the chapter map. Keeps the HUD in sync.
 class_name Level
 extends Node2D
 
@@ -19,6 +19,11 @@ signal left_for_map(map: ChapterMap)
 ## Seconds the completion message stays up before the chapter map comes back.
 @export var advance_delay: float = 1.5
 @export_file("*.tscn") var map_scene: String = "res://scenes/chapter_map.tscn"
+## Seconds a HUD notice (a lost run, a secret heart) stays up.
+@export var notice_time: float = 2.5
+
+## How far to the right of its original an extra foe stands. Enemies stand at least 100px from their floor's ends.
+const EXTRA_FOE_OFFSET := 56.0
 
 @onready var player: Player = $Player
 @onready var spawn_point: Marker2D = $SpawnPoint
@@ -28,17 +33,30 @@ signal left_for_map(map: ChapterMap)
 @onready var reset_button: Button = $HUD/ResetButton
 @onready var level_label: Label = $HUD/LevelLabel
 @onready var map_button: Button = $HUD/MapButton
+@onready var foes_label: Label = $HUD/FoesLabel
+@onready var notice_label: Label = $HUD/NoticeLabel
 
 var is_complete: bool = false
+## Set on the fresh level that replaces one whose run was just lost, so it can say so.
+var after_lost_run: bool = false
 
 ## Set once this level is being replaced (reset or map), so it is only swapped out once.
 var _leaving: bool = false
 ## Seconds left before the chapter map comes back; counts only after the goal.
 var _advance_left: float = -1.0
+## How many foes the level was built with, before any extra ones; extra foes can at most double it.
+var _original_foes: int = 0
+var _safe_ground: SafeGround
+var _notice_left: float = 0.0
 
 
 func _ready() -> void:
 	player.respawn_at(spawn_point.global_position)
+	_safe_ground = SafeGround.new(spawn_point.global_position)
+	_bring_extra_foes()
+	notice_label.visible = false
+	if after_lost_run:
+		_notice("Run lost - an extra foe joins this level")
 	goal.reached.connect(_on_goal_reached)
 	complete_label.visible = false
 	player.health_changed.connect(health_bar.show_health)
@@ -73,8 +91,9 @@ func back_to_map() -> void:
 	_swap_in_map.call_deferred(scene_file_path if is_complete else "")
 
 
-func _swap_in_fresh_copy() -> void:
+func _swap_in_fresh_copy(lost_run: bool = false) -> void:
 	var fresh: Level = load(scene_file_path).instantiate()
+	fresh.after_lost_run = lost_run
 	SceneSwap.replace(self, fresh)
 	restarted.emit(fresh)
 
@@ -89,15 +108,69 @@ func _swap_in_map(just_cleared: String) -> void:
 
 func _physics_process(delta: float) -> void:
 	_tick_advance(delta)
+	_tick_notice(delta)
+	if _leaving:
+		return
 	if player.global_position.y > kill_y:
-		player.respawn_at(spawn_point.global_position)
-		respawned.emit()
+		player.fall_into_pit(_safe_ground.position())
+		if not player.health.is_dead():
+			respawned.emit()
+		return
+	_safe_ground.observe(player.global_position, player.still_ground(), _danger_zones(), player.health.is_invulnerable())
 
 
+## Losing every heart loses the run: the level gains a foe (saved, up to double its own) and starts over fresh.
 func _on_player_died() -> void:
-	player.revive()
-	player.respawn_at(spawn_point.global_position)
-	respawned.emit()
+	if _leaving or is_complete:
+		return
+	ProgressStore.of(self).add_extra_foe(scene_file_path, _original_foes)
+	_leaving = true
+	_swap_in_fresh_copy.call_deferred(true)
+
+
+func _enemies() -> Array[Enemy]:
+	var found: Array[Enemy] = []
+	for child in get_children():
+		if child is Enemy:
+			found.append(child)
+	return found
+
+
+## Adds one copy beside each of the first N foes, for the N extra foes this level has gained from lost runs.
+func _bring_extra_foes() -> void:
+	var originals := _enemies()
+	_original_foes = originals.size()
+	var extra := mini(ProgressStore.of(self).progress.extra_foes(scene_file_path), _original_foes)
+	for i in extra:
+		var copy: Enemy = originals[i].duplicate()
+		copy.name = "%sExtra" % originals[i].name
+		copy.position = originals[i].position + Vector2(EXTRA_FOE_OFFSET, 0)
+		originals[i].add_sibling(copy)
+	foes_label.visible = extra > 0
+	foes_label.text = "Extra foes: %d / %d" % [extra, _original_foes]
+
+
+func _danger_zones() -> Array:
+	var zones := []
+	for node in get_tree().get_nodes_in_group(Hazard.DANGER_ZONES):
+		if is_ancestor_of(node):
+			zones.append(node.danger_zone())
+	return zones
+
+
+## Shows a short message in the middle of the HUD for notice_time seconds.
+func _notice(text: String) -> void:
+	notice_label.text = text
+	notice_label.visible = true
+	_notice_left = notice_time
+
+
+func _tick_notice(delta: float) -> void:
+	if _notice_left <= 0.0:
+		return
+	_notice_left -= delta
+	if _notice_left <= 0.0:
+		notice_label.visible = false
 
 
 func _on_goal_reached() -> void:

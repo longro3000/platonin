@@ -31,6 +31,19 @@ var _swing: Pendulum
 
 func _ready() -> void:
 	_place_log()
+	if not Engine.is_editor_hint():
+		add_to_group(Hazard.DANGER_ZONES)
+
+
+## Everywhere the log's hitbox reaches over a whole swing, in world space.
+func danger_zone() -> Rect2:
+	var shape := _log.get_node("CollisionShape2D") as CollisionShape2D
+	var half := (shape.shape as RectangleShape2D).size / 2.0
+	var amplitude := deg_to_rad(swing_degrees)
+	var reach := rope_length * sin(amplitude)
+	var highest := rope_length * cos(amplitude)
+	var top_left := global_position + Vector2(-reach, highest) + shape.position - half
+	return Rect2(top_left, Vector2(reach * 2.0, rope_length - highest) + half * 2.0)
 
 
 ## Seconds the log has been swinging; tests and the e2e bot read the swing from it.
