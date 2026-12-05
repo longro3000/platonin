@@ -18,6 +18,7 @@ const SHEETS := {
 	"res://art/spear_thrust.pxl": "res://assets/sprites/spear_thrust.png",
 	"res://art/tsukikage.pxl": "res://assets/sprites/tsukikage.png",
 	"res://art/stalker_fx.pxl": "res://assets/sprites/stalker_fx.png",
+	"res://art/rope_ninja.pxl": "res://assets/sprites/rope_ninja.png",
 }
 
 ## Tile and prop sources: each frame becomes its own PNG named after the frame, in the given folder.
@@ -34,6 +35,10 @@ const SPLITS := {
 	"res://art/hazards.pxl": "res://assets/hazards",
 	"res://art/log.pxl": "res://assets/hazards",
 	"res://art/pickups.pxl": "res://assets/pickups",
+	"res://art/bamboo.pxl": "res://assets/bamboo",
+	"res://art/forest_tiles.pxl": "res://assets/tiles",
+	"res://art/grove.pxl": "res://assets/background",
+	"res://art/sun.pxl": "res://assets/background",
 }
 
 

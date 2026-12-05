@@ -44,6 +44,18 @@ func test_stone_style_uses_brick_tile_throughout() -> void:
 	assert_eq(tiles[1].resource_path, "res://assets/tiles/stone.png")
 
 
+func test_moss_style_uses_the_forest_floor_tiles() -> void:
+	var tiles := _make(Platform.Style.MOSS, Vector2(64, 64)).tile_textures()
+	assert_eq(tiles[0].resource_path, "res://assets/tiles/moss_top.png")
+	assert_eq(tiles[1].resource_path, "res://assets/tiles/moss_fill.png")
+
+
+func test_bamboo_style_uses_lashed_pole_tiles() -> void:
+	var tiles := _make(Platform.Style.BAMBOO, Vector2(64, 32)).tile_textures()
+	assert_eq(tiles[0].resource_path, "res://assets/tiles/bamboo_top.png")
+	assert_eq(tiles[1].resource_path, "res://assets/tiles/bamboo_fill.png")
+
+
 func test_tiles_repeat_across_platform() -> void:
 	var platform := _make(Platform.Style.WOOD, Vector2(140, 32))
 	assert_eq(platform.texture_repeat, CanvasItem.TEXTURE_REPEAT_ENABLED)

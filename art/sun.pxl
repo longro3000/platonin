@@ -1,0 +1,27 @@
+# Pale dawn sun, 16x16, drawn at 4x behind the bamboo grove.
+
+size 16 16
+
+color . transparent
+# sun
+color s fff4c8
+# sun rim
+color S ffe08a
+
+frame sun
+.......SS.......
+....SSSSSSSS....
+...SSssssssSS...
+..SSssssssssSS..
+.SSssssssssssSS.
+.SssssssssssssS.
+.SssssssssssssS.
+SSssssssssssssSS
+SSssssssssssssSS
+.SssssssssssssS.
+.SssssssssssssS.
+.SSssssssssssSS.
+..SSssssssssSS..
+...SSssssssSS...
+....SSSSSSSS....
+.......SS.......
