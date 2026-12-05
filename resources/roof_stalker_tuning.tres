@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1_tuning")
 display_name = "Tsukikage"
-epithet = "Roof Stalker of the Moonlit Town"
+called = "Tsukikage"
+epithet = "Shadow of the Moonlit Roofs"
 max_hp = 20
 skill = &"dive_strike"
 skill_name = "Dive Strike"

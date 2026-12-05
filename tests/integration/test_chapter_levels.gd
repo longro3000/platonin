@@ -231,17 +231,18 @@ func _tallest_shaft(level: Level) -> float:
 	return best
 
 
-func test_shipped_chapter_two_has_four_levels() -> void:
+func test_shipped_chapter_two_has_five_levels_ending_with_its_boss() -> void:
 	var two := _chapter_two()
 	assert_eq(two.number, 2)
-	assert_eq(two.levels.size(), 4)
+	assert_eq(two.levels.size(), 5)
+	assert_true(two.is_boss(two.levels[-1]), "the last level is the boss level")
 	for path in two.levels:
 		assert_true(ResourceLoader.exists(path), "%s exists" % path)
 		assert_eq(_open(path).chapter, two, "%s belongs to chapter 2" % path)
 
 
 func test_every_chapter_two_level_stacks_roofs_street_and_cellar() -> void:
-	for path in _chapter_two().levels:
+	for path in _without_boss(_chapter_two()):
 		var level := _open(path)
 		var tops := _still_platforms(level).map(func(p: Platform) -> float: return _top(p))
 		assert_true(tops.any(func(y: float) -> bool: return y < ROOF_BELOW), "%s has roofs" % path)
@@ -250,7 +251,7 @@ func test_every_chapter_two_level_stacks_roofs_street_and_cellar() -> void:
 
 
 func test_every_chapter_two_level_has_a_wall_jump_shaft() -> void:
-	for path in _chapter_two().levels:
+	for path in _without_boss(_chapter_two()):
 		assert_gte(_tallest_shaft(_open(path)), SHAFT_MIN_HEIGHT, path)
 
 
@@ -258,7 +259,7 @@ func test_chapter_two_uses_every_hazard_and_mixes_them() -> void:
 	var kinds := [Spikes, CrumblingFloor, SwingingLog, ShojiWall]
 	var seen := {}
 	var counts: Array[int] = []
-	for path in _chapter_two().levels:
+	for path in _without_boss(_chapter_two()):
 		var level := _open(path)
 		var here := 0
 		var total := 0
@@ -277,14 +278,14 @@ func test_chapter_two_uses_every_hazard_and_mixes_them() -> void:
 
 func test_chapter_two_never_has_fewer_enemies_level_after_level() -> void:
 	var counts: Array[int] = []
-	for path in _chapter_two().levels:
+	for path in _without_boss(_chapter_two()):
 		counts.append(_enemies(_open(path)).size())
 	for i in range(1, counts.size()):
 		assert_gte(counts[i], counts[i - 1], "%s" % [counts])
 
 
 func test_spikes_and_shoji_stand_on_a_floor() -> void:
-	for path in _chapter_two().levels:
+	for path in _without_boss(_chapter_two()):
 		var level := _open(path)
 		for spikes: Spikes in _children_of_type(level, Spikes):
 			assert_not_null(_floor_at(level, spikes.position.x - spikes.width / 2.0 + 1.0, spikes.position.y), "%s: %s" % [path, spikes.name])
@@ -294,7 +295,7 @@ func test_spikes_and_shoji_stand_on_a_floor() -> void:
 
 
 func test_logs_hang_from_a_ceiling_to_a_standing_ninja_s_height() -> void:
-	for path in _chapter_two().levels:
+	for path in _without_boss(_chapter_two()):
 		var level := _open(path)
 		for swing: SwingingLog in _children_of_type(level, SwingingLog):
 			var label := "%s: %s" % [path, swing.name]

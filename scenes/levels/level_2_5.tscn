@@ -1,0 +1,124 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/stone_lantern.tscn" id="5_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/backdrop.tscn" id="6_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Resource" path="res://resources/chapter_2.tres" id="8_chapter"]
+[ext_resource type="Script" path="res://scripts/boss_arena.gd" id="9_arena"]
+[ext_resource type="PackedScene" path="res://scenes/roof_stalker.tscn" id="10_stalker"]
+[ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
+
+[node name="MoonOverTheRoofs" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 1300.0
+chapter = ExtResource("8_chapter")
+level_title = "Moon Over the Roofs"
+
+[node name="Backdrop" parent="." instance=ExtResource("6_backdrop")]
+position = Vector2(0, 260)
+tint = Color(0.36, 0.37, 0.68, 1)
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(100, 720)
+
+[node name="WallLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(-20, 570)
+size = Vector2(40, 1340)
+style = 2
+
+[node name="WallRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2420, 570)
+size = Vector2(40, 1340)
+style = 2
+
+[node name="Street" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1200, 1000)
+size = Vector2(2400, 480)
+
+[node name="LanternStart" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(220, 760)
+
+[node name="LanternGate" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(560, 760)
+
+[node name="LanternArenaLeft" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(900, 760)
+
+[node name="LanternArenaRight" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(1640, 760)
+
+[node name="LanternShrine" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(2080, 760)
+
+[node name="EaveLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(760, 686)
+size = Vector2(160, 32)
+style = 1
+
+[node name="EaveRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1760, 686)
+size = Vector2(160, 32)
+style = 1
+
+[node name="RoofLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(960, 596)
+size = Vector2(200, 32)
+style = 1
+travel = Vector2(180, 0)
+end_pause = 0.6
+
+[node name="RoofMiddle" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1160, 516)
+size = Vector2(200, 32)
+style = 1
+travel = Vector2(180, 0)
+travel_speed = 70.0
+end_pause = 0.6
+
+[node name="RoofRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1400, 596)
+size = Vector2(200, 32)
+style = 1
+travel = Vector2(160, 0)
+end_pause = 0.6
+
+[node name="BossArena" type="Node2D" parent="."]
+script = ExtResource("9_arena")
+trigger_x = 760.0
+
+[node name="EntryGate" parent="BossArena" instance=ExtResource("3_platform")]
+position = Vector2(640, 460)
+size = Vector2(40, 600)
+style = 1
+
+[node name="ExitGate" parent="BossArena" instance=ExtResource("3_platform")]
+position = Vector2(1880, 460)
+size = Vector2(40, 600)
+style = 1
+
+[node name="RoofStalker" parent="BossArena" instance=ExtResource("10_stalker")]
+position = Vector2(1160, 476)
+roof_paths = Array[NodePath]([NodePath("../../RoofLeft"), NodePath("../../RoofMiddle"), NodePath("../../RoofRight")])
+street_y = 760.0
+
+[node name="IntroCamera" type="Camera2D" parent="BossArena"]
+enabled = false
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(2200, 724)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+limit_left = -40
+limit_top = 120
+limit_right = 2440
+limit_bottom = 840
+position_smoothing_enabled = true
+script = ExtResource("13_camera")
+
+[node name="HUD" parent="." instance=ExtResource("7_hud")]
