@@ -84,8 +84,8 @@ through his body and his charge. He walks at Hopmaru for about a second, then te
 He picks the charge and the slam in turn when Hopmaru is far, and the sweep when he is close. At half health he
 roars (invulnerable for 1s, shoving Hopmaru away) into **phase two**. In phase two his wind-ups are 30% shorter,
 his charge bounces off the first wall and only the second crash stuns him, and each slam sends a second wave.
-Tuning is in `resources/gate_warden_tuning.tres`. The rules are in `scripts/boss_brain.gd` (pure, unit tested),
-and the scene is `scenes/gate_warden.tscn` (`scripts/boss.gd`).
+Tuning is in `resources/gate_warden_tuning.tres`. The rules are in `scripts/warden_brain.gd` (pure, unit tested),
+and the scene is `scenes/gate_warden.tscn` (`scripts/gate_warden.gd`).
 
 **Reward: the Spear Charge.** Beating him teaches Hopmaru his spear charge (see Combat). It is saved the moment he
 falls, so leaving before the goal keeps it, and Reset chapter doesn't take it away. The first time, after the slow

@@ -12,7 +12,7 @@ const RIGHT := 1100.0
 ## Height of Hopmaru's jump above the floor, from the movement tuning (a held jump peaks around 105px).
 const JUMP_CLEARANCE := 100.0
 
-var boss: Boss
+var boss: GateWarden
 var player: Player
 var nodes: Array[Node] = []
 
@@ -26,7 +26,7 @@ func before_each() -> void:
 	player.position = Vector2(200, FLOOR_Y - 16)
 	_add(player)
 	boss = WardenScene.instantiate()
-	boss.position = Vector2(800, FLOOR_Y - Boss.HALF_HEIGHT)
+	boss.position = Vector2(800, FLOOR_Y - GateWarden.HALF_HEIGHT)
 	_add(boss)
 	boss.prepare(0, LEFT, RIGHT)
 	watch_signals(boss)
@@ -56,7 +56,7 @@ func _add(node: Node) -> void:
 	nodes.append(node)
 
 
-func _wait_for(state: BossBrain.State, seconds: float = 6.0) -> bool:
+func _wait_for(state: WardenBrain.State, seconds: float = 6.0) -> bool:
 	var t := 0.0
 	while boss.brain.state != state and t < seconds:
 		await wait_physics_frames(1)
@@ -99,7 +99,7 @@ func test_starting_the_fight_sets_him_walking_toward_hopmaru() -> void:
 
 func test_he_stands_on_the_floor_and_is_three_times_hopmaru() -> void:
 	await wait_physics_frames(10)
-	assert_almost_eq(boss.global_position.y + Boss.HALF_HEIGHT, FLOOR_Y, 1.0)
+	assert_almost_eq(boss.global_position.y + GateWarden.HALF_HEIGHT, FLOOR_Y, 1.0)
 	var sprite: AnimatedSprite2D = boss.get_node("Visual/Sprite")
 	var frame := sprite.sprite_frames.get_frame_texture(&"idle", 0)
 	assert_eq(frame.get_height() * sprite.scale.y, 96.0)
@@ -109,16 +109,16 @@ func test_he_stands_on_the_floor_and_is_three_times_hopmaru() -> void:
 
 func test_a_charge_runs_into_the_wall_and_stuns_him() -> void:
 	boss.start_fight()
-	assert_true(await _wait_for(BossBrain.State.CHARGE))
+	assert_true(await _wait_for(WardenBrain.State.CHARGE))
 	player.respawn_at(Vector2(1000, FLOOR_Y - 16))
-	assert_true(await _wait_for(BossBrain.State.STUNNED, 4.0), "stunned at the wall")
+	assert_true(await _wait_for(WardenBrain.State.STUNNED, 4.0), "stunned at the wall")
 	assert_lt(boss.global_position.x, LEFT + 60.0, "he ran all the way to the left wall")
 
 
 func test_a_charge_costs_hopmaru_a_heart() -> void:
 	boss.start_fight()
-	assert_true(await _wait_for(BossBrain.State.CHARGE))
-	await _wait_for(BossBrain.State.STUNNED, 4.0)
+	assert_true(await _wait_for(WardenBrain.State.CHARGE))
+	await _wait_for(WardenBrain.State.STUNNED, 4.0)
 	assert_eq(player.health.hp, player.health.max_hp - 1)
 
 
@@ -131,7 +131,7 @@ func test_a_charge_is_low_enough_to_jump_over_and_dashes_pass_through_it() -> vo
 
 func test_dashing_through_his_charge_is_safe() -> void:
 	boss.start_fight()
-	assert_true(await _wait_for(BossBrain.State.CHARGE))
+	assert_true(await _wait_for(WardenBrain.State.CHARGE))
 	while boss.global_position.x - player.global_position.x > 110.0:
 		await wait_physics_frames(1)
 	Input.action_press("move_right")
@@ -166,7 +166,7 @@ func test_he_shrugs_off_hits_before_the_fight() -> void:
 
 func test_stunned_he_takes_full_damage_from_the_front() -> void:
 	boss.start_fight()
-	await _wait_for(BossBrain.State.STUNNED, 6.0)
+	await _wait_for(WardenBrain.State.STUNNED, 6.0)
 	var hp := boss.health.hp
 	boss.take_hit(2, boss.facing() * -1.0)
 	assert_eq(boss.health.hp, hp - 2)
@@ -174,12 +174,12 @@ func test_stunned_he_takes_full_damage_from_the_front() -> void:
 
 func test_touching_him_costs_a_heart_but_not_while_he_is_stunned() -> void:
 	boss.start_fight()
-	await _wait_for(BossBrain.State.STUNNED, 6.0)
-	player.respawn_at(boss.global_position + Vector2(0, Boss.HALF_HEIGHT - 16))
+	await _wait_for(WardenBrain.State.STUNNED, 6.0)
+	player.respawn_at(boss.global_position + Vector2(0, GateWarden.HALF_HEIGHT - 16))
 	await wait_physics_frames(10)
 	assert_eq(player.health.hp, player.health.max_hp - 1, "only the charge's heart")
-	await _wait_for(BossBrain.State.APPROACH, 3.0)
-	player.respawn_at(boss.global_position + Vector2(0, Boss.HALF_HEIGHT - 16))
+	await _wait_for(WardenBrain.State.APPROACH, 3.0)
+	player.respawn_at(boss.global_position + Vector2(0, GateWarden.HALF_HEIGHT - 16))
 	await wait_physics_frames(3)
 	assert_lt(player.health.hp, player.health.max_hp - 1)
 
@@ -187,10 +187,10 @@ func test_touching_him_costs_a_heart_but_not_while_he_is_stunned() -> void:
 func test_half_health_makes_him_roar_into_phase_two() -> void:
 	boss.start_fight()
 	await wait_physics_frames(2)
-	player.respawn_at(boss.global_position + Vector2(-150, Boss.HALF_HEIGHT - 16))
+	player.respawn_at(boss.global_position + Vector2(-150, GateWarden.HALF_HEIGHT - 16))
 	boss.take_hit(boss.health.max_hp / 2, boss.facing())
 	assert_signal_emitted_with_parameters(boss, "phase_changed", [2])
-	assert_eq(boss.brain.state, BossBrain.State.ROAR)
+	assert_eq(boss.brain.state, WardenBrain.State.ROAR)
 	var hp := boss.health.hp
 	boss.take_hit(2, boss.facing())
 	assert_eq(boss.health.hp, hp, "no damage while roaring")
@@ -210,15 +210,15 @@ func test_lost_runs_make_him_tougher() -> void:
 ## Charges into the left wall, then (with Hopmaru moved far off to land_x, so he slams rather than sweeps) leaps.
 func _slam(land_x: float = 700.0) -> void:
 	boss.start_fight()
-	await _wait_for(BossBrain.State.STUNNED, 6.0)
+	await _wait_for(WardenBrain.State.STUNNED, 6.0)
 	player.respawn_at(Vector2(land_x, FLOOR_Y - 16))
-	assert_true(await _wait_for(BossBrain.State.LEAP, 6.0), "he leaps")
+	assert_true(await _wait_for(WardenBrain.State.LEAP, 6.0), "he leaps")
 
 
 func test_a_slam_lands_and_rolls_a_shockwave_each_way_along_the_floor() -> void:
 	await _slam()
 	player.respawn_at(Vector2(LEFT + 60, FLOOR_Y - 16))
-	assert_true(await _wait_for(BossBrain.State.SLAM_RECOVER, 2.0))
+	assert_true(await _wait_for(WardenBrain.State.SLAM_RECOVER, 2.0))
 	await wait_physics_frames(2)
 	var waves := _shockwaves()
 	assert_eq(waves.size(), 2)
@@ -232,8 +232,8 @@ func test_a_slam_lands_and_rolls_a_shockwave_each_way_along_the_floor() -> void:
 
 func test_shockwaves_are_gone_once_they_reach_the_walls() -> void:
 	await _slam()
-	await _wait_for(BossBrain.State.SLAM_RECOVER, 2.0)
-	await wait_seconds((RIGHT - LEFT) / boss.tuning.wave_speed + 0.3)
+	await _wait_for(WardenBrain.State.SLAM_RECOVER, 2.0)
+	await wait_seconds((RIGHT - LEFT) / boss.warden_tuning.wave_speed + 0.3)
 	assert_eq(_shockwaves().size(), 0)
 
 
@@ -241,7 +241,7 @@ func test_a_shockwave_costs_hopmaru_a_heart() -> void:
 	await _slam()
 	var hp := player.health.hp
 	player.respawn_at(Vector2(boss.leap_target_x() - 300.0, FLOOR_Y - 16))
-	await _wait_for(BossBrain.State.SLAM_RECOVER, 2.0)
+	await _wait_for(WardenBrain.State.SLAM_RECOVER, 2.0)
 	await wait_seconds(1.5)
 	assert_eq(player.health.hp, hp - 1)
 
@@ -251,7 +251,7 @@ func test_a_shockwave_costs_hopmaru_a_heart() -> void:
 func test_close_up_his_sweep_reaches_hopmaru() -> void:
 	player.respawn_at(Vector2(boss.global_position.x - 110, FLOOR_Y - 16))
 	boss.start_fight()
-	assert_true(await _wait_for(BossBrain.State.SWEEP, 3.0))
+	assert_true(await _wait_for(WardenBrain.State.SWEEP, 3.0))
 	await wait_physics_frames(4)
 	assert_eq(player.health.hp, player.health.max_hp - 1)
 
@@ -260,7 +260,7 @@ func test_the_sweep_reaches_as_far_as_tuned() -> void:
 	var sweep := _hitbox("SweepHitbox")
 	var shape: CollisionShape2D = sweep.get_node("CollisionShape2D")
 	var far_edge := shape.position.x + (shape.shape as RectangleShape2D).size.x / 2.0
-	assert_almost_eq(far_edge, boss.tuning.sweep_reach, 1.0)
+	assert_almost_eq(far_edge, boss.warden_tuning.sweep_reach, 1.0)
 
 
 # --- defeat ---
@@ -272,8 +272,8 @@ func test_at_zero_health_he_is_defeated_and_harmless() -> void:
 	await wait_physics_frames(2)
 	boss.take_hit(999, boss.facing())
 	assert_signal_emit_count(boss, "defeated", 1)
-	assert_eq(boss.brain.state, BossBrain.State.DEFEATED)
+	assert_eq(boss.brain.state, WardenBrain.State.DEFEATED)
 	assert_eq(boss.get_node("Visual/Sprite").animation, &"defeated")
-	player.respawn_at(boss.global_position + Vector2(0, Boss.HALF_HEIGHT - 16))
+	player.respawn_at(boss.global_position + Vector2(0, GateWarden.HALF_HEIGHT - 16))
 	await wait_physics_frames(10)
 	assert_eq(player.health.hp, player.health.max_hp)

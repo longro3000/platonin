@@ -17,13 +17,13 @@ defeat, a sixth chapter 1 level) before the build.
 
 ## Decision
 
-- **Pure rules in `BossBrain`** (RefCounted, unit tested frame by frame):
+- **Pure rules in `WardenBrain`** (RefCounted, unit tested frame by frame):
   - approach, then a telegraphed charge, slam or sweep;
   - a stun after a wall crash, front armor, the half-health roar into phase two, defeat, and rage from lost runs.
   - Far moves alternate charge then slam; the sweep is only used when Hopmaru is close.
   - He keeps facing Hopmaru through a wind-up, so the answer to a move is its shape (jump the low charge, sweep and
     waves; run from a slam), not getting behind him.
-- **`Boss` node** (`scripts/boss.gd`, `scenes/gate_warden.tscn`):
+- **`GateWarden` node** (a `Boss`; `scripts/gate_warden.gd`, `scenes/gate_warden.tscn`):
   - real physics, and hitboxes switched on per move: contact, charge, sweep and landing;
   - the shockwave is its own `Hazard` scene;
   - he ignores collision with Hopmaru (they share the world layer), so touching him only hurts;
@@ -77,12 +77,12 @@ defeat, a sixth chapter 1 level) before the build.
 
 ## Related Code
 
-- `scripts/boss_brain.gd`, `scripts/boss_tuning.gd`, `resources/gate_warden_tuning.tres`, `scripts/boss.gd`,
+- `scripts/warden_brain.gd`, `scripts/boss_tuning.gd`, `resources/gate_warden_tuning.tres`, `scripts/gate_warden.gd`,
   `scenes/gate_warden.tscn`, `scripts/shockwave.gd`, `scenes/shockwave.tscn`, `art/gate_warden.pxl`,
   `art/shockwave.pxl`
 - `scripts/boss_arena.gd`, `scripts/boss_bar.gd`, `scenes/hud.tscn`, `scripts/level.gd`, `scripts/player.gd`,
   `scenes/levels/level_1_6.tscn`, `scripts/chapter.gd`, `resources/chapter_1.tres`, `scripts/map_stop.gd`,
   `scripts/chapter_map.gd`
-- `tests/unit/test_boss_brain.gd`, `tests/unit/test_boss_tuning.gd`, `tests/integration/test_boss.gd`,
+- `tests/unit/test_warden_brain.gd`, `tests/unit/test_boss_tuning.gd`, `tests/integration/test_gate_warden.gd`,
   `tests/integration/test_boss_level.gd`, `tests/integration/test_chapter_map.gd`,
   `tests/integration/test_chapter_levels.gd`, `tests/e2e/boss_bot.gd`, `tests/e2e/beat_boss.gd`

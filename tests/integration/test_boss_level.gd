@@ -40,8 +40,8 @@ func _arena(of: Level = level) -> BossArena:
 	return of.get_node("BossArena")
 
 
-func _boss(of: Level = level) -> Boss:
-	return _arena(of).boss()
+func _boss(of: Level = level) -> GateWarden:
+	return _arena(of).boss() as GateWarden
 
 
 ## Puts Hopmaru just inside the arena, past the point that starts the fight.
@@ -111,7 +111,7 @@ func test_the_intro_shows_the_boss_and_holds_hopmaru_still() -> void:
 	assert_true(_hud("BossCard").visible)
 	assert_string_contains(_hud("BossCard/Name").text, "Gate Warden")
 	assert_string_contains(_hud("BossCard/Epithet").text, "Keeper of the Dusk Gate")
-	assert_eq(_boss().brain.state, BossBrain.State.WAITING, "he waits for the intro")
+	assert_eq(_boss().brain.state, WardenBrain.State.WAITING, "he waits for the intro")
 	Input.action_release("move_right")
 
 
@@ -120,7 +120,7 @@ func test_after_the_intro_the_fight_begins() -> void:
 	await _skip_intro()
 	assert_false(_hud("BossCard").visible)
 	assert_true(level.player.get_node("Camera2D").is_current())
-	assert_ne(_boss().brain.state, BossBrain.State.WAITING)
+	assert_ne(_boss().brain.state, WardenBrain.State.WAITING)
 	var x := level.player.global_position.x
 	Input.action_press("move_right")
 	await wait_seconds(0.3)
@@ -134,7 +134,7 @@ func test_a_replay_skips_the_intro() -> void:
 	assert_not_null(fresh)
 	await _enter_arena(fresh)
 	assert_false(_hud("BossCard", fresh).visible)
-	assert_ne(_boss(fresh).brain.state, BossBrain.State.WAITING)
+	assert_ne(_boss(fresh).brain.state, WardenBrain.State.WAITING)
 
 
 func _camera(of: Level = level) -> Camera2D:

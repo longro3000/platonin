@@ -1,6 +1,6 @@
-# ABOUTME: Pure boss fight logic: approach, a telegraphed charge / slam / sweep, the stun after a wall crash, front armor,
+# ABOUTME: Pure Gate Warden fight logic: approach, a telegraphed charge / slam / sweep, the stun after a wall crash, front armor,
 # ABOUTME: the half-health roar into phase two, defeat, and rage from lost runs. Unit tested frame by frame.
-class_name BossBrain
+class_name WardenBrain
 extends RefCounted
 
 enum State { WAITING, APPROACH, WINDUP, CHARGE, STUNNED, LEAP, SLAM_RECOVER, SWEEP, RECOVER, ROAR, DEFEATED }
@@ -9,9 +9,9 @@ enum Move { CHARGE, SLAM, SWEEP }
 ## Seconds of rest after a sweep or a charge that met no wall.
 const RECOVER_TIME := 0.5
 ## Phase two starts once his health falls to this fraction of its maximum.
-const PHASE_TWO_AT := 0.5
+const PHASE_TWO_AT := Boss.PHASE_TWO_AT
 
-var tuning: BossTuning
+var tuning: WardenTuning
 ## Lost runs against this boss, capped at tuning.max_rage.
 var rage: int
 var state: State = State.WAITING
@@ -34,7 +34,7 @@ var _leap_to: float = 0.0
 var _close: bool = false
 
 
-func _init(boss_tuning: BossTuning, lost_runs: int = 0) -> void:
+func _init(boss_tuning: WardenTuning, lost_runs: int = 0) -> void:
 	tuning = boss_tuning
 	rage = clampi(lost_runs, 0, tuning.max_rage)
 

@@ -43,7 +43,7 @@ func fill() -> float:
 
 ## Where along the bar (0..1) the phase two mark sits.
 func phase_mark_fraction() -> float:
-	return BossBrain.PHASE_TWO_AT
+	return Boss.PHASE_TWO_AT
 
 
 func fill_color() -> Color:

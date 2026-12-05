@@ -48,7 +48,7 @@ func fighting() -> bool:
 
 ## What to press this frame: {"move": -1/0/1, "jump": bool, "slash": bool}. Call once per physics frame.
 func decide() -> Dictionary:
-	var boss := level.boss_arena.boss()
+	var boss := level.boss_arena.boss() as GateWarden
 	var player := level.player
 	_count_state(boss.brain.state)
 	if not player.controls_enabled:
@@ -64,11 +64,11 @@ func decide() -> Dictionary:
 			return _press(0, gap < WAVE_JUMP_GAP)
 		return _press(-int(wave.direction))
 	match boss.brain.state:
-		BossBrain.State.STUNNED:
-			if _seconds_in_state() > boss.tuning.stun_time - STUN_LEAVE_EARLY:
+		WardenBrain.State.STUNNED:
+			if _seconds_in_state() > boss.warden_tuning.stun_time - STUN_LEAVE_EARLY:
 				return _press(_away(toward))
 			return _punish(dist, toward, player)
-		BossBrain.State.CHARGE:
+		WardenBrain.State.CHARGE:
 			var heading := signf(boss.brain.speed_x())
 			if _state_frames == 1:
 				_charge_dir = heading
@@ -81,19 +81,19 @@ func decide() -> Dictionary:
 			# follow him to the wall he crashes into.
 			var bounce_due := boss.brain.phase == 2 and heading == _charge_dir
 			return _press(_away(toward) if bounce_due else toward)
-		BossBrain.State.LEAP:
+		WardenBrain.State.LEAP:
 			return _flee_from(boss.leap_target_x())
-		BossBrain.State.WINDUP:
-			if boss.brain.move == BossBrain.Move.SWEEP:
-				var left := boss.brain.windup_time(BossBrain.Move.SWEEP) - _seconds_in_state()
+		WardenBrain.State.WINDUP:
+			if boss.brain.move == WardenBrain.Move.SWEEP:
+				var left := boss.brain.windup_time(WardenBrain.Move.SWEEP) - _seconds_in_state()
 				return _press(0, left <= SWEEP_JUMP_LEAD and player.is_on_floor())
-			if boss.brain.move == BossBrain.Move.SLAM:
+			if boss.brain.move == WardenBrain.Move.SLAM:
 				return _press(0)
-			if boss.brain.move == BossBrain.Move.CHARGE and _room_on(-toward) < CHARGE_ROOM and dist > CHARGE_MIN_DIST:
+			if boss.brain.move == WardenBrain.Move.CHARGE and _room_on(-toward) < CHARGE_ROOM and dist > CHARGE_MIN_DIST:
 				return _press(toward)
 			return _press(0)
-		BossBrain.State.SWEEP:
-			return _press(0, player.is_on_floor() and dist < boss.tuning.sweep_reach + 20.0)
+		WardenBrain.State.SWEEP:
+			return _press(0, player.is_on_floor() and dist < boss.warden_tuning.sweep_reach + 20.0)
 	if dist < KEEP_AWAY:
 		return _press(_away(toward))
 	return _press(0)

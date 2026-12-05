@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="BossTuning" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WardenTuning" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/boss_tuning.gd" id="1_tuning"]
+[ext_resource type="Script" path="res://scripts/warden_tuning.gd" id="1_tuning"]
 
 [resource]
 script = ExtResource("1_tuning")
