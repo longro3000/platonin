@@ -1,4 +1,4 @@
-# ABOUTME: Hopmaru the player: moves (and dashes) via PlatformerMotion, fights via CombatState, takes hits, is blocked by enemies.
+# ABOUTME: Hopmaru the player: moves, dashes and wall jumps via PlatformerMotion, fights via CombatState, takes hits.
 # ABOUTME: Movement and combat feel come from the MovementTuning and CombatTuning resources assigned in the scene.
 class_name Player
 extends CharacterBody2D
@@ -72,6 +72,7 @@ func _physics_process(delta: float) -> void:
 
 	var input_dir := 0.0 if stunned else Input.get_axis("move_left", "move_right")
 	var was_dashing := _motion.is_dashing()
+	var wall := wall_side()
 	velocity = _motion.step(
 		velocity,
 		input_dir,
@@ -80,7 +81,8 @@ func _physics_process(delta: float) -> void:
 		is_on_floor(),
 		delta,
 		not stunned and Input.is_action_just_pressed("dash"),
-		facing()
+		facing(),
+		wall
 	)
 	if _motion.is_dashing() and not was_dashing:
 		dashed.emit()
@@ -114,6 +116,20 @@ func standing_on() -> Node:
 ## True during a ground or air dash.
 func is_dashing() -> bool:
 	return _motion.is_dashing()
+
+
+## The side of a level wall Hopmaru touched in his last move while airborne: 1.0 right, -1.0 left, 0.0 none.
+## Only level geometry counts, not enemies.
+func wall_side() -> float:
+	if is_on_floor():
+		return 0.0
+	for i in get_slide_collision_count():
+		var collision := get_slide_collision(i)
+		var normal := collision.get_normal()
+		var body := collision.get_collider() as CollisionObject2D
+		if absf(normal.x) > 0.7 and body and body.collision_layer & Combat.WORLD_LAYER:
+			return -signf(normal.x)
+	return 0.0
 
 
 ## 1.0 when facing right, -1.0 when facing left.
@@ -277,6 +293,6 @@ func _on_katana_area_entered(area: Area2D) -> void:
 func _update_sprite() -> void:
 	_sprite.flip_h = _facing_left
 	var pose := &"hurt" if _hurt_timer > 0.0 else _combat.attack_pose()
-	_sprite.play(PlayerAnimation.pick(velocity, is_on_floor(), pose, is_dashing()))
+	_sprite.play(PlayerAnimation.pick(velocity, is_on_floor(), pose, is_dashing(), _motion.is_wall_sliding()))
 	var blink_off := health.is_invulnerable() and int(Time.get_ticks_msec() / (BLINK_STEP * 1000.0)) % 2 == 0
 	_sprite.modulate.a = 0.35 if blink_off else 1.0

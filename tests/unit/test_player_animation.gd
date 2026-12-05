@@ -57,3 +57,12 @@ func test_dashing_shows_the_dash_pose_on_the_ground_and_in_the_air() -> void:
 
 func test_an_attack_pose_beats_the_dash_pose() -> void:
 	assert_eq(PlayerAnimation.pick(Vector2(420, 0), true, &"dash_slash", true), &"dash_slash")
+
+
+func test_wall_slide_while_sliding_down_a_wall() -> void:
+	assert_eq(PlayerAnimation.pick(Vector2(0, 140), false, &"", false, true), &"wall_slide")
+
+
+func test_attacks_and_dashes_win_over_a_wall_slide() -> void:
+	assert_eq(PlayerAnimation.pick(Vector2(0, 140), false, &"spin", false, true), &"spin")
+	assert_eq(PlayerAnimation.pick(Vector2(0, 140), false, &"", true, true), &"dash")

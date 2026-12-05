@@ -7,12 +7,15 @@ extends RefCounted
 const RUN_THRESHOLD := 10.0
 
 
-## attack_pose (e.g. &"slash" or &"throw") wins over movement when it is not empty; then a dash wins over the rest.
-static func pick(velocity: Vector2, on_floor: bool, attack_pose: StringName = &"", dashing: bool = false) -> StringName:
+## attack_pose (e.g. &"slash" or &"throw") wins over movement when it is not empty; then a dash, then a wall slide.
+static func pick(velocity: Vector2, on_floor: bool, attack_pose: StringName = &"", dashing: bool = false,
+		wall_sliding: bool = false) -> StringName:
 	if attack_pose != &"":
 		return attack_pose
 	if dashing:
 		return &"dash"
+	if wall_sliding:
+		return &"wall_slide"
 	if not on_floor:
 		return &"jump" if velocity.y < 0.0 else &"fall"
 	if absf(velocity.x) > RUN_THRESHOLD:

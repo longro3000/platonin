@@ -351,3 +351,22 @@ nn.KNNNKNNNK....
 ...KNNNKNNNK....
 ...KNNK.KNNK....
 ..KKKK...KKKK...
+
+# Pressed against a wall on his right (flipped for a wall on the left), sliding down: headband tails stream upward.
+frame wall_slide
+................
+.......KKKKKKK..
+......KNNNNNNnK.
+....r.KNNNNNNNK.
+.....RKRRRRRRRK.
+......KNNNNNNNK.
+......KNSSWSSWK.
+......KNNNNNNNKS
+......KNNNNNNNK.
+.....KNnNNNNNNNK
+.....KSNbbYbbNSK
+......KNNNNNNNK.
+......KNNNNNNNK.
+......KNNK..KNNK
+......KKK...KKKK
+................
