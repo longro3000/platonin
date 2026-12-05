@@ -37,7 +37,8 @@ func _initialize() -> void:
 	(root.get_node("Progress") as ProgressStore).use_file("user://e2e_progress.cfg", true)
 	_level = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_level)
-	_level.respawned.connect(func() -> void: _fail("player died or fell at frame %d" % _frame))
+	_level.respawned.connect(func() -> void: _fail("player fell at frame %d" % _frame))
+	_level.restarted.connect(func(_fresh: Level) -> void: _fail("lost the run at frame %d" % _frame))
 	_bot = RouteBot.new(_level)
 
 

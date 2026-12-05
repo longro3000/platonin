@@ -135,7 +135,8 @@ func _on_level_started(level: Level) -> void:
 	else:
 		_bot.restart_on(level)
 	level.completed.connect(_on_completed)
-	level.respawned.connect(func() -> void: _fail("player died or fell at x=%.0f" % level.player.global_position.x))
+	level.respawned.connect(func() -> void: _fail("player fell at x=%.0f" % level.player.global_position.x))
+	level.restarted.connect(func(_fresh: Level) -> void: _fail("lost the run at x=%.0f" % level.player.global_position.x))
 	level.left_for_map.connect(_on_back_on_map)
 
 

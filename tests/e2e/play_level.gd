@@ -46,6 +46,7 @@ func _initialize() -> void:
 	root.add_child(_level)
 	_level.completed.connect(_on_completed)
 	_level.respawned.connect(_on_respawned)
+	_level.restarted.connect(func(_fresh: Level) -> void: _fail("lost the run at frame %d" % _frame))
 	_bot = RouteBot.new(_level)
 
 

@@ -25,7 +25,8 @@ func _initialize() -> void:
 	archer.tuning = archer.tuning.duplicate()
 	archer.tuning.attack_range = -1.0
 	root.add_child(_level)
-	_level.respawned.connect(func() -> void: _fail("player died or fell at frame %d" % _frame))
+	_level.respawned.connect(func() -> void: _fail("player fell at frame %d" % _frame))
+	_level.restarted.connect(func(_fresh: Level) -> void: _fail("lost the run at frame %d" % _frame))
 	_bot = RouteBot.new(_level)
 	_bot.fights = false
 
