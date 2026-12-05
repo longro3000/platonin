@@ -1,5 +1,5 @@
 # ABOUTME: End-to-end boss fight on 1-6 with real key presses, at rage 3 from three earlier lost runs: the gate shuts, the
-# ABOUTME: intro holds Hopmaru, the bot beats the Gate Warden through both phases, and the opened gate leads to the goal.
+# ABOUTME: intro holds Hopmaru, the bot beats the Gate Warden in both phases, his skill card shows, the goal is reached.
 extends SceneTree
 
 const RouteBot := preload("res://tests/e2e/route_bot.gd")
@@ -18,6 +18,7 @@ var _saw_gate_shut := false
 var _saw_bar := false
 var _saw_phase_two := false
 var _saw_slow_motion := false
+var _saw_skill_card := false
 var _defeated_at := -1
 var _max_hp := 0
 
@@ -66,6 +67,8 @@ func _watch() -> void:
 		_saw_bar = true
 	if Engine.time_scale < 1.0:
 		_saw_slow_motion = true
+	if hud.get_node("SkillCard").visible and not _level.player.controls_enabled:
+		_saw_skill_card = true
 
 
 func _on_completed() -> void:
@@ -77,6 +80,9 @@ func _on_completed() -> void:
 		"the final blow played in slow motion": _saw_slow_motion,
 		"the Warden was beaten before the goal": _defeated_at > 0,
 		"time runs normally again": Engine.time_scale == 1.0,
+		"the skill card held Hopmaru while it showed": _saw_skill_card,
+		"the spear charge is learned and saved": _level.player.knows_skill(&"spear_charge") \
+			and _progress.progress.knows_skill(&"spear_charge"),
 		"the level is saved as cleared": _progress.progress.is_cleared(BOSS_PATH),
 		"the HUD says chapter complete": _level.complete_label.text == "Chapter complete!",
 	}
