@@ -41,6 +41,9 @@ const TILES := {
 ## Seconds the platform waits at each end.
 @export var end_pause: float = 0.5
 
+## Runs its route this many times faster (a boss's phase two speeds up his roofs).
+var speed_scale: float = 1.0
+
 var _start: Vector2
 var _path: PlatformPath
 var _time: float = 0.0
@@ -58,7 +61,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or not _path.moves():
 		return
-	_time += delta
+	_time += delta * speed_scale
 	position = _start + _path.offset_at(_time)
 
 

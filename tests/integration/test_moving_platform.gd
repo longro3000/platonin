@@ -89,3 +89,11 @@ func test_target_position_of_a_still_platform_is_where_it_stands() -> void:
 	var platform := _platform(Vector2(40, 200))
 	await wait_physics_frames(2)
 	assert_eq(platform.target_position(), platform.global_position)
+
+
+func test_a_speed_scale_runs_the_route_that_many_times_faster() -> void:
+	var calm := _platform(Vector2(0, 200), Vector2(400, 0), 100.0, 0.0)
+	var quick := _platform(Vector2(0, 400), Vector2(400, 0), 100.0, 0.0)
+	quick.speed_scale = 1.5
+	await wait_seconds(1.0)
+	assert_almost_eq(quick.global_position.x, calm.global_position.x * 1.5, 4.0)
