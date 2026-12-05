@@ -1,5 +1,5 @@
-# ABOUTME: Which levels the player has cleared, and the unlock rule built on it: a chapter's first level is always
-# ABOUTME: open, and each later one opens once the level before it is cleared. Saves into a ConfigFile section.
+# ABOUTME: Which levels the player has cleared, and the unlock rules built on it: a chapter opens once the one before is
+# ABOUTME: cleared, and in it each level once the level before it is cleared. Saves into a ConfigFile section.
 class_name ChapterProgress
 extends RefCounted
 
@@ -23,6 +23,31 @@ func is_unlocked(chapter: Chapter, scene_path: String) -> bool:
 	if index < 0:
 		return false
 	return index == 0 or is_cleared(chapter.levels[index - 1])
+
+
+## The first chapter is always open; each later one opens once every level of the chapter before it is cleared.
+func is_chapter_unlocked(campaign: Campaign, chapter: Chapter) -> bool:
+	var earlier := campaign.before(chapter)
+	if earlier == null:
+		return campaign.chapters.has(chapter)
+	return is_chapter_cleared(earlier)
+
+
+## A level can be played when its chapter is open and the level is unlocked within it.
+func is_open(campaign: Campaign, chapter: Chapter, scene_path: String) -> bool:
+	return is_chapter_unlocked(campaign, chapter) and is_unlocked(chapter, scene_path)
+
+
+## The chapter to show first: the earliest open chapter not yet cleared, or the last open one once all are cleared.
+func current_chapter(campaign: Campaign) -> Chapter:
+	var latest: Chapter = null
+	for chapter in campaign.chapters:
+		if not is_chapter_unlocked(campaign, chapter):
+			break
+		latest = chapter
+		if not is_chapter_cleared(chapter):
+			return chapter
+	return latest
 
 
 func cleared_count(chapter: Chapter) -> int:
