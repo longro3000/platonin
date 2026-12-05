@@ -12,6 +12,9 @@ For the first boss, his spear charge replaces the dash slash (Z then C) once he 
 - **ground only** (in the air Z then C stays the dash slash);
 - a **skill card** after the defeat, with a short animation showing how the skill is used.
 
+After playing it, Nguyen Bui asked that the dash slash not be available before the boss either: the Z then C combo
+as a whole is the Warden's reward.
+
 ## Decision
 
 - **Rules:**
@@ -19,7 +22,8 @@ For the first boss, his spear charge replaces the dash slash (Z then C) once he 
   - `PlatformerMotion.restart_dash` gives a ground dash its full time again, so the charge runs a whole dash from
     the press.
 - **Player:**
-  - `learn_skill` / `knows_skill`; Z then C on the ground uses the spear charge once it is known.
+  - `learn_skill` / `knows_skill`. Once the spear charge is known, Z then C is the spear charge on the ground and
+    the dash slash in the air. Before that there is no dash combo: C mid-dash is the plain slash or air spin.
   - The `SpearHitbox` strikes each target once and smashes anything with `smash_by_dash`.
   - Struck foes are tossed back behind him through `Enemy.shove`, which stops at ledges and walls like walking.
   - During the run he passes through enemy bodies and `take_hit` does nothing.
@@ -56,8 +60,8 @@ For the first boss, his spear charge replaces the dash slash (Z then C) once he 
 
 - Every later boss can teach a skill by setting its `BossTuning`. The Player needs that skill's code, and the
   card needs a demo for it (`SkillDemo` only shows the spear charge today).
-- Before the Warden is beaten, Z then C behaves as before. `tests/e2e/controls.gd` covers that, and
-  `tests/e2e/spear_charge.gd` covers the learned skill.
+- Before the Warden is beaten, Z then C is a plain slash on the ground and a spin in the air.
+  `tests/e2e/controls.gd` covers that, and `tests/e2e/spear_charge.gd` covers the learned skill.
 - The chapter 1 e2e run learns the skill at 1-6, so chapter 2's route runs with it known.
 
 ## Related Code

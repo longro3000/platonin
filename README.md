@@ -164,10 +164,13 @@ hanging over) a floor, crumbling planks bridging floors at their height.
 ## Combat
 
 - **Katana:** short reach in front, 2 damage, hits each target once per swing.
-- **Dash slash:** pressing the katana key mid-dash (ground or air) strikes twice straight ahead, 2 damage per
+- **Dash slash** (learned with the spear charge): pressing the katana key mid **air** dash strikes twice straight
+  ahead, 2 damage per
   strike, reaching 76px in front (`dash_slash_*` in `resources/combat_tuning.tres`). A target still in front for
   the second strike is hit again, so it deals up to 4: enough to fell a samurai in one pass. Its own pose and an
   X-shaped double streak. 0.5s before the katana is ready again.
+- Before the Gate Warden is beaten there is no dash combo: the katana key mid-dash slashes forward on the ground and
+  spins in the air, as it does without a dash.
 - **Spear charge** (learned by beating the Gate Warden): once learned, the katana key mid-dash **on the ground**
   starts a fresh dash-length run (105px) with the Warden's spear out. Everything within 72px in front is struck
   once for 3 damage and tossed 48px back behind Hopmaru (never off its floor), crates and shoji are smashed, and
@@ -243,7 +246,7 @@ screen shake, and a fade-out on defeat.
 - `tests/e2e/hide_behind_cover.gd` — hides behind the crate (the archer must not draw), then left of the
   step block (the samurai must keep patrolling), then climbs into view (the samurai must spot him)
 - `tests/e2e/controls.gd` — presses the physical keys: X must throw a shuriken, C must slash on the ground and spin
-  after jumping with Space, Z must dash, and Z then C must dash slash
+  after jumping with Space, Z must dash, and Z then C must be a plain slash (no dash combo before the Gate Warden)
 - `tests/e2e/spear_charge.gd` — with the spear charge saved, Z then C on the ground must spear charge through both
   training dummies in 1-1, and Z then C in the air must still dash slash
 - `tests/e2e/lose_a_run.gd` — holds Right into 1-1's first pit: each fall must cost a heart and bring Hopmaru back
