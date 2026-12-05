@@ -61,3 +61,7 @@ func test_level_code_is_chapter_number_dash_position() -> void:
 func test_level_code_of_unknown_level_is_empty() -> void:
 	assert_eq(chapter.level_code("res://x.tscn"), "")
 
+
+func test_a_chapter_shows_the_village_backdrop_unless_it_names_its_own() -> void:
+	assert_eq(chapter.backdrop, "res://scenes/backdrop.tscn")
+	assert_eq((load("res://resources/chapter_3.tres") as Chapter).backdrop, "res://scenes/bamboo_backdrop.tscn")

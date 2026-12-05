@@ -98,6 +98,7 @@ func _show(shown: Chapter) -> void:
 			lit.append(progress.is_cleared(path))
 	assert(chapter.map_stops.size() == chapter.levels.size(), "one map stop per chapter level")
 	_road.set_road(chapter.map_stops, lit)
+	_show_backdrop(chapter.backdrop)
 	_backdrop.set_tint(chapter.map_tint)
 	_title.text = "Chapter %d  -  %s" % [chapter.number, chapter.title]
 	var secret := "found" if progress.chapter_secret_found(chapter) else "hidden"
@@ -111,6 +112,19 @@ func _show(shown: Chapter) -> void:
 	_prev_chapter.text = "<  Chapter %d" % earlier.number if earlier else ""
 	_next_chapter.visible = later != null and progress.is_chapter_unlocked(campaign, later)
 	_next_chapter.text = "Chapter %d  >" % later.number if later else ""
+
+
+## Puts the chapter's scenery behind the map, replacing the one on show when it is a different scene.
+func _show_backdrop(scene_path: String) -> void:
+	if _backdrop.scene_file_path == scene_path:
+		return
+	var shown: Backdrop = load(scene_path).instantiate()
+	_backdrop.add_sibling(shown)
+	_backdrop.get_parent().move_child(shown, _backdrop.get_index())
+	_backdrop.name = "OldBackdrop"
+	_backdrop.queue_free()
+	shown.name = "Backdrop"
+	_backdrop = shown
 
 
 func _progress() -> ChapterProgress:

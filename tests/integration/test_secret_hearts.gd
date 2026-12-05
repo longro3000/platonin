@@ -5,7 +5,8 @@ extends GutTest
 const PlayerScene := preload("res://scenes/player.tscn")
 const PlatformScene := preload("res://scenes/platform.tscn")
 const FalseWallScene := preload("res://scenes/false_wall.tscn")
-const ALL_CHAPTERS := ["res://resources/chapter_1.tres", "res://resources/chapter_2.tres"]
+const ALL_CHAPTERS := ["res://resources/chapter_1.tres", "res://resources/chapter_2.tres",
+	"res://resources/chapter_3.tres"]
 const MAIN_PATH := "res://scenes/main.tscn"
 ## The level holding chapter 1's secret heart.
 const SECRET_LEVEL := "res://scenes/levels/level_1_4.tscn"

@@ -1,11 +1,14 @@
-# ABOUTME: Integration tests for the layout rules every level follows (shared backdrop and HUD, goal right of the spawn,
-# ABOUTME: fair enemy posts, near-end movers, darkening sky), chapter 1's rising difficulty and chapter 2's tiers and hazards.
+# ABOUTME: Integration tests for the layout rules every level follows (its chapter's backdrop, the HUD, goal right of the
+# ABOUTME: spawn, fair enemy posts, near-end movers, the sky), chapter 1's difficulty, chapter 2's tiers, chapter 3's forest.
 extends GutTest
 
 const CHAPTER_PATH := "res://resources/chapter_1.tres"
 const CHAPTER_TWO_PATH := "res://resources/chapter_2.tres"
+const CHAPTER_THREE_PATH := "res://resources/chapter_3.tres"
 ## Every chapter, in play order.
-const ALL_CHAPTERS := [CHAPTER_PATH, CHAPTER_TWO_PATH]
+const ALL_CHAPTERS := [CHAPTER_PATH, CHAPTER_TWO_PATH, CHAPTER_THREE_PATH]
+## The chapters whose sky darkens from dusk into night; chapter 3's brightens from dawn into morning.
+const NIGHT_CHAPTERS := [CHAPTER_PATH, CHAPTER_TWO_PATH]
 ## Chapter 2's tiers, by the y of a floor's top: roofs up high, the street, and cellars below it.
 const ROOF_BELOW := 560.0
 const STREET_FROM := 740.0
@@ -27,8 +30,12 @@ func before_each() -> void:
 
 ## Every level of every chapter, in play order.
 func _all_levels() -> PackedStringArray:
+	return _levels_of(ALL_CHAPTERS)
+
+
+func _levels_of(chapter_paths: Array) -> PackedStringArray:
 	var paths := PackedStringArray()
-	for chapter_path in ALL_CHAPTERS:
+	for chapter_path in chapter_paths:
 		paths.append_array((load(chapter_path) as Chapter).levels)
 	return paths
 
@@ -67,11 +74,19 @@ func _right(platform: Platform) -> float:
 	return platform.position.x + platform.size.x / 2.0
 
 
-## The platform an enemy stands on (a still one, or a moving one it rides), or null.
+## Where an enemy fights from: where it stands, or for a rope ninja the bottom of his swing (a standing ninja's spot).
+func _post_of(enemy: Enemy) -> Vector2:
+	if enemy is RopeNinja:
+		return (enemy as RopeNinja).anchor() + Vector2(0.0, (enemy.tuning as RopeNinjaTuning).rope_length)
+	return enemy.position
+
+
+## The platform an enemy stands on (a still one, or a moving one it rides), or under a rope ninja's swing; or null.
 func _floor_of(level: Level, enemy: Enemy) -> Platform:
+	var post := _post_of(enemy)
 	for platform in _platforms(level):
-		if is_equal_approx(enemy.position.y + 16.0, _top(platform)) \
-				and enemy.position.x > _left(platform) and enemy.position.x < _right(platform):
+		if is_equal_approx(post.y + 16.0, _top(platform)) \
+				and post.x > _left(platform) and post.x < _right(platform):
 			return platform
 	return null
 
@@ -93,10 +108,10 @@ func test_title_of_reads_each_level_title_without_playing_it() -> void:
 		level.free()
 
 
-func test_every_level_uses_the_shared_backdrop_and_hud() -> void:
+func test_every_level_uses_its_chapter_s_backdrop_and_the_shared_hud() -> void:
 	for path in _all_levels():
 		var level := _open(path)
-		assert_eq(level.get_node("Backdrop").scene_file_path, "res://scenes/backdrop.tscn", path)
+		assert_eq(level.get_node("Backdrop").scene_file_path, level.chapter.backdrop, path)
 		assert_eq(level.get_node("HUD").scene_file_path, "res://scenes/hud.tscn", path)
 
 
@@ -125,7 +140,7 @@ func test_enemies_stand_on_ground_away_from_its_edges() -> void:
 			assert_not_null(floor, "%s: %s stands on a platform" % [path, enemy.name])
 			if floor == null:
 				continue
-			var room := minf(enemy.position.x - _left(floor), _right(floor) - enemy.position.x)
+			var room := minf(_post_of(enemy).x - _left(floor), _right(floor) - _post_of(enemy).x)
 			assert_gte(room, MIN_EDGE_ROOM, "%s: %s has room either side" % [path, enemy.name])
 
 
@@ -169,7 +184,7 @@ func test_no_later_level_has_fewer_moving_platforms_than_the_first() -> void:
 
 func test_the_sky_darkens_toward_night_level_after_level() -> void:
 	var brightness: Array[float] = []
-	for path in _all_levels():
+	for path in _levels_of(NIGHT_CHAPTERS):
 		var tint: Color = _open(path).get_node("Backdrop").tint
 		brightness.append(tint.get_luminance())
 	for i in range(1, brightness.size()):
@@ -341,8 +356,8 @@ func test_extra_foes_fit_beside_their_originals_in_every_level() -> void:
 			assert_not_null(floor, "%s %s stands on still ground" % [path, extra.name])
 			assert_eq(floor, _floor_of(level, original), "%s %s shares its original's floor" % [path, extra.name])
 			if floor:
-				assert_gt(extra.position.x - 16.0, _left(floor), "%s %s on the floor" % [path, extra.name])
-				assert_lt(extra.position.x + 16.0, _right(floor), "%s %s on the floor" % [path, extra.name])
+				assert_gt(_post_of(extra).x - 16.0, _left(floor), "%s %s on the floor" % [path, extra.name])
+				assert_lt(_post_of(extra).x + 16.0, _right(floor), "%s %s on the floor" % [path, extra.name])
 			assert_false(_inside_world(extra), "%s %s is not inside a wall" % [path, extra.name])
 		level.free()
 	Progress.clear()
@@ -358,3 +373,91 @@ func _inside_world(enemy: Enemy) -> bool:
 	query.transform = body.global_transform
 	query.collision_mask = Combat.WORLD_LAYER
 	return not enemy.get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+# --- chapter 3 ---
+
+## A bamboo walkway is reachable from a bending bamboo when it lies under the top of the fling, high enough that a
+## jump from the floor can't reach it, and starts close enough beside the stalk to steer onto while falling.
+const FLING_STEER_REACH := 120.0
+const PLAIN_JUMP_HEIGHT := 105.0
+## Room a rope ninja's floor leaves on the near (left) side of his anchor: Hopmaru waits out the swing there.
+const NINJA_WAIT_ROOM := 200.0
+
+
+func _chapter_three() -> Chapter:
+	return load(CHAPTER_THREE_PATH)
+
+
+func test_shipped_chapter_three_is_the_bamboo_forest_with_four_levels_before_its_boss_is_made() -> void:
+	var three := _chapter_three()
+	assert_eq(three.number, 3)
+	assert_eq(three.levels.size(), 4)
+	assert_eq(three.backdrop, "res://scenes/bamboo_backdrop.tscn")
+	assert_eq(three.map_stops.size(), three.levels.size())
+	for path in three.levels:
+		assert_true(ResourceLoader.exists(path), "%s exists" % path)
+		assert_eq(_open(path).chapter, three, "%s belongs to chapter 3" % path)
+	var campaign: Campaign = load("res://resources/campaign.tres")
+	assert_eq(campaign.chapters[-1], three, "the campaign goes on into the forest")
+
+
+func test_the_forest_sky_brightens_toward_morning_level_after_level() -> void:
+	var brightness: Array[float] = []
+	for path in _chapter_three().levels:
+		brightness.append((_open(path).get_node("Backdrop").tint as Color).get_luminance())
+	for i in range(1, brightness.size()):
+		assert_gt(brightness[i], brightness[i - 1], "level %d is brighter than level %d" % [i + 1, i])
+
+
+func test_chapter_three_floors_are_moss_and_its_walkways_bamboo() -> void:
+	for path in _chapter_three().levels:
+		var level := _open(path)
+		var styles := _still_platforms(level).map(func(p: Platform) -> Platform.Style: return p.style)
+		assert_has(styles, Platform.Style.MOSS, path)
+		assert_has(styles, Platform.Style.BAMBOO, path)
+
+
+func test_every_bending_bamboo_stands_on_a_floor_and_flings_up_to_a_walkway() -> void:
+	for path in _chapter_three().levels:
+		var level := _open(path)
+		var bamboos := _children_of_type(level, BendingBamboo)
+		assert_gt(bamboos.size(), 0, "%s has a bending bamboo" % path)
+		for bamboo: BendingBamboo in bamboos:
+			var label := "%s: %s" % [path, bamboo.name]
+			var floor := _floor_at(level, bamboo.position.x, bamboo.position.y)
+			assert_not_null(floor, label + " stands on a floor")
+			var top := bamboo.position.y - bamboo.height
+			assert_lte(bamboo.height, PLAIN_JUMP_HEIGHT - 20.0, label + " is a jump up onto")
+			var landings := _still_platforms(level).filter(func(p: Platform) -> bool:
+				return _top(p) > top - bamboo.fling_height + 20.0 and _top(p) < bamboo.position.y - PLAIN_JUMP_HEIGHT \
+					and _left(p) > bamboo.position.x and _left(p) - bamboo.position.x <= FLING_STEER_REACH)
+			assert_eq(landings.size(), 1, label + " flings up beside a walkway out of a jump's reach")
+			for landing: Platform in landings:
+				assert_gt(_left(landing) - bamboo.position.x, 26.0 + 12.0, label + " rises clear of the walkway's edge")
+
+
+func test_rope_ninjas_swing_down_to_a_standing_ninja_s_height_with_room_to_wait() -> void:
+	for path in _chapter_three().levels:
+		var level := _open(path)
+		var ninjas := _children_of_type(level, RopeNinja)
+		assert_gt(ninjas.size(), 0, "%s has rope ninjas" % path)
+		for ninja: RopeNinja in ninjas:
+			var label := "%s: %s" % [path, ninja.name]
+			var floor := _floor_of(level, ninja)
+			assert_not_null(floor, label + " swings down over a floor")
+			if floor:
+				assert_gte(ninja.anchor().x - _left(floor), NINJA_WAIT_ROOM, label + " leaves room to wait out the swing")
+
+
+func test_chapter_three_brings_more_rope_ninjas_and_never_fewer_enemies() -> void:
+	var counts: Array[int] = []
+	var ninjas: Array[int] = []
+	for path in _chapter_three().levels:
+		var level := _open(path)
+		counts.append(_enemies(level).size())
+		ninjas.append(_children_of_type(level, RopeNinja).size())
+	for i in range(1, counts.size()):
+		assert_gte(counts[i], counts[i - 1], "enemies %s" % [counts])
+		assert_gte(ninjas[i], ninjas[i - 1], "rope ninjas %s" % [ninjas])
+	assert_gt(ninjas[-1], ninjas[0], "the last level has more rope ninjas than the first: %s" % [ninjas])

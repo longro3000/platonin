@@ -13,8 +13,10 @@ extends Resource
 @export_file("*.tscn") var boss_level: String = ""
 ## The boss of boss_level, so the chapter map can say how much tougher lost runs have made him.
 @export var boss: BossTuning
-## Multiplied into the chapter map's sky and village, so each chapter's map has its own time of night.
+## Multiplied into the chapter map's sky and scenery, so each chapter's map has its own time of day.
 @export var map_tint: Color = Color.WHITE
+## The scenery behind the chapter's levels and its chapter map.
+@export_file("*.tscn") var backdrop: String = "res://scenes/backdrop.tscn"
 
 
 ## Position of the level in the chapter (0-based), or -1 when it is not part of it.

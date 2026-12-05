@@ -252,6 +252,23 @@ func test_stops_are_laid_out_from_the_chapter() -> void:
 		assert_eq(map.stops()[i].position, chapter.map_stops[i])
 
 
+func test_each_chapter_shows_its_own_backdrop() -> void:
+	_clear_chapter_one()
+	var two: Chapter = load(CHAPTER_TWO_PATH)
+	for path in two.levels:
+		Progress.mark_cleared(path)
+	await _open_map(two.levels[-1])
+	assert_eq(map.get_node("Backdrop").scene_file_path, "res://scenes/backdrop.tscn", "the village for chapter 2")
+	await _press(&"move_right")
+	assert_eq(map.chapter.number, 3)
+	await wait_physics_frames(1)
+	assert_eq(map.get_node("Backdrop").scene_file_path, "res://scenes/bamboo_backdrop.tscn", "the bamboo grove")
+	assert_eq(map.get_children().filter(func(child: Node) -> bool: return child is Backdrop).size(), 1, "only one")
+	await _press(&"move_left")
+	await wait_physics_frames(1)
+	assert_eq(map.get_node("Backdrop").scene_file_path, "res://scenes/backdrop.tscn", "back to the village")
+
+
 func test_a_fresh_game_opens_on_chapter_one() -> void:
 	await _open_map()
 	assert_eq(map.chapter, chapter)
