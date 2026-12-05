@@ -35,10 +35,30 @@ R (or the **Reset (R)** button, top right) restarts the level from scratch: enem
 hearts and the goal all come back. M or Esc (or the **Map (M)** button) leaves for the chapter map without
 clearing the level.
 
+## Hearts, pits and lost runs
+
+- **Pits cost a heart.** Falling below a level's `kill_y` costs one heart, even while invulnerable, and brings
+  Hopmaru back on the last safe ground he stood on (`scripts/safe_ground.gd`). That is still ground only, so not
+  a moving platform or crumbling plank. It is pulled 20px in from the floor's edges, and it is never within 24px
+  of spikes or a log's swing (their `danger_zone()`) or a spot where he had just been hit.
+- **Losing a run.** Running out of hearts, from blows or a fall, restarts the level fresh with full hearts and
+  **one extra foe**. Extra foes are copies of the level's own foes standing 56px to the right of their
+  originals, in order, up to double the level's foes. They are saved, so they stay through R, leaving for the
+  map and clearing the level. The HUD shows "Extra foes: N / M", and the fresh level says the run was lost.
+- **Reset chapter.** On the chapter map, R (or the **Reset chapter (R)** button, shown while the chapter has extra
+  foes) sends away every extra foe in that chapter. Cleared levels and secret hearts stay.
+- **Secret hearts.** Each chapter hides one secret heart in a chamber behind a **false wall** that looks like the
+  wall around it (`scenes/false_wall.tscn`). The wall isn't solid and fades while Hopmaru is inside. Taking the
+  heart raises his max hearts by one for good, in every level, and the chapter map says whether the chapter's
+  heart is found. Chapter 1's is in 1-4: walk right into the rampart's face from the street. Chapter 2's is in
+  2-1: walk back left from the street into the house you dropped from.
+
 ## The chapter map
 
 `scenes/chapter_map.tscn` (the main scene) shows one chapter at a time as a road through the village with one
-stop per level, laid out from the chapter's `map_stops` and tinted with its `map_tint`. Grey stone stops with a keyhole are **locked**, red stops are **open**, and gold stops with a check are
+stop per level, laid out from the chapter's `map_stops` and tinted with its `map_tint`. Under the title it shows
+how many levels are cleared and whether the chapter's secret heart is found; the selected level shows its extra
+foes. Grey stone stops with a keyhole are **locked**, red stops are **open**, and gold stops with a check are
 **cleared**. Only 1-1 is open at first; clearing a level opens the next one, and cleared levels stay open to
 replay. The road is lit gold up to the furthest cleared level and dashed beyond it.
 
@@ -51,13 +71,13 @@ replay. The road is lit gold up to the furthest cleared level and dashed beyond 
 - Reaching a level's torii gate shows "Level complete!" (or "Chapter complete!" on 1-5), saves the level as
   cleared, and after a short pause (`advance_delay`, 1.5s) returns to the map. There the newly opened stretch of
   road lights up and Hopmaru walks on to the next level.
-- Progress is saved to `user://progress.cfg` the moment a gate is reached (`scripts/progress_store.gd`, the
+- Progress (cleared levels, found secret hearts and extra foes) is saved to `user://progress.cfg` the moment it
+  changes (`scripts/progress_store.gd`, the
   `Progress` autoload). Tests use their own save files, never this one.
 
 ## Chapter 1: Dusk Over the Village
 
-Each level starts with full hearts. R restarts the level you are on, and falling or running out of hearts
-sends you back to its start.
+Each level starts with full hearts. R restarts the level you are on (see Hearts, pits and lost runs).
 
 | Level | Scene | Enemies | Moving platforms | What's new |
 |---|---|---|---|---|
@@ -114,7 +134,7 @@ hanging over) a floor, crumbling planks bridging floors at their height.
 - **Shuriken:** flies in a straight line for 256px (8 character lengths), 1 damage, stopped by walls.
 - **Training dummies:** 3 HP, walk-through targets placed on the route.
 - **Hopmaru's health:** 5 hearts (HUD, top left). A hit knocks him back, stuns him briefly, then
-  gives ~1s of blinking invulnerability. At 0 hearts he respawns at the start with full health.
+  gives ~1s of blinking invulnerability. At 0 hearts the run is lost (see Hearts, pits and lost runs).
 - **Solid enemies:** living enemies block Hopmaru's path, and **touching one costs a heart**
   (`contact_damage`) and knocks him away from it, landing on an enemy's head included. After any hit he
   can walk through enemies for 0.5s (`pass_through_time`) and stays passable while still inside one, so
@@ -178,6 +198,10 @@ screen shake, and a fade-out on defeat.
   step block (the samurai must keep patrolling), then climbs into view (the samurai must spot him)
 - `tests/e2e/controls.gd` — presses the physical keys: X must throw a shuriken, C must slash on the ground and spin
   after jumping with Space, Z must dash, and Z then C must dash slash
+- `tests/e2e/lose_a_run.gd` — holds Right into 1-1's first pit: each fall must cost a heart and bring Hopmaru back
+  by the pit's edge; the last must restart the level with an extra foe, and R on the map must send it away
+- `tests/e2e/find_secret.gd` — in 1-4, fights past the samurai with Right and C, walks into the rampart's false wall
+  and takes the heart; the map must say it is found and 1-1 must then start with 6 hearts
 - `tests/e2e/route_bot.gd` — the shared bot: follows each level's route in `tests/e2e/routes.gd` (where to jump or
   dash jump, which moving platforms to ride, which shafts to wall-jump up, where to dash through shoji screens,
   and when in a log's swing it is safe to dash past it), hops barrels, smashes crates in its way, and fights enemies on its own
@@ -201,6 +225,7 @@ pixel, one block per frame):
 | `props.pxl` | `assets/props/*.png` | crate (intact, cracked) and barrel cover |
 | `hazards.pxl`, `log.pxl` | `assets/hazards/*.png` | spikes, plank (intact, cracked), shoji panel, swinging log |
 | `tiles.pxl` | `assets/tiles/*.png` | `Platform` styles: GROUND, WOOD, STONE |
+| `pickups.pxl` | `assets/pickups/*.png` | secret heart |
 | `mountains.pxl`, `moon.pxl`, `village.pxl` | `assets/background/*.png` | parallax layers in `scenes/backdrop.tscn` |
 
 After editing any `.pxl`, rebuild:
