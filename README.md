@@ -52,13 +52,47 @@ clearing the level.
   heart raises his max hearts by one for good, in every level, and the chapter map says whether the chapter's
   heart is found. Chapter 1's is in 1-4: walk right into the rampart's face from the street. Chapter 2's is in
   2-1: walk back left from the street into the house you dropped from.
+- **On a boss level** a lost run makes the boss tougher instead of adding a foe: +10% health and 3% shorter
+  wind-ups per lost run, up to 10 runs. The HUD and the map show it as "Gate Warden +30%", and Reset chapter
+  calms him down again.
+
+## Boss fights
+
+The last level of a chapter is its boss level (`Chapter.boss_level`). A `BossArena` (`scripts/boss_arena.gd`) holds
+the boss, an entry gate, an exit gate and an intro camera:
+
+- Walking past the arena's `trigger_x` shuts the entry gate behind Hopmaru. The camera then holds the whole arena,
+  which is one screen wide, so every wind-up can be seen.
+- **Intro:** the first time, the camera pans to the boss under his name card (about 2s, no control). R and lost runs
+  skip it.
+- **Boss bar** along the bottom of the HUD, with a mark at half health; it turns red in phase two.
+- **Defeat:** slow motion and a white flash, he kneels and fades, and the exit gate sinks to open the way to the
+  torii. M still leaves for the map mid-fight.
+
+### The Gate Warden (1-6 Dusk Gate)
+
+An armored gatekeeper three times Hopmaru's height with 24 HP. Hits on his front do half damage (rounded up), and
+hits on his back or while he is stunned do full damage. Every attack, and touching him, costs one heart. A dash passes
+through his body and his charge. He walks at Hopmaru for about a second, then telegraphs one of:
+
+| Move | Wind-up | What it does | Answer |
+|---|---|---|---|
+| Charge | 0.9s | runs low at 400px/s until he hits a wall, then is stunned for 1.6s | jump or dash through it, then hit his back |
+| Slam | 0.8s | leaps onto Hopmaru's spot; the landing rolls a low shockwave each way at 300px/s | run from the landing, jump the wave |
+| Sweep | 0.7s | only when Hopmaru is close: a low spear sweep 160px in front | back off or jump it |
+
+He picks the charge and the slam in turn when Hopmaru is far, and the sweep when he is close. At half health he
+roars (invulnerable for 1s, shoving Hopmaru away) into **phase two**. In phase two his wind-ups are 30% shorter,
+his charge bounces off the first wall and only the second crash stuns him, and each slam sends a second wave.
+Tuning is in `resources/gate_warden_tuning.tres`. The rules are in `scripts/boss_brain.gd` (pure, unit tested),
+and the scene is `scenes/gate_warden.tscn` (`scripts/boss.gd`).
 
 ## The chapter map
 
 `scenes/chapter_map.tscn` (the main scene) shows one chapter at a time as a road through the village with one
 stop per level, laid out from the chapter's `map_stops` and tinted with its `map_tint`. Under the title it shows
 how many levels are cleared and whether the chapter's secret heart is found; the selected level shows its extra
-foes. Grey stone stops with a keyhole are **locked**, red stops are **open**, and gold stops with a check are
+foes (or, for the boss level, how much tougher the boss is). The boss level's stop is bigger and red. Grey stone stops with a keyhole are **locked**, red stops are **open**, and gold stops with a check are
 **cleared**. Only 1-1 is open at first; clearing a level opens the next one, and cleared levels stay open to
 replay. The road is lit gold up to the furthest cleared level and dashed beyond it.
 
@@ -68,7 +102,7 @@ replay. The road is lit gold up to the furthest cleared level and dashed beyond 
   before it is cleared. Right from a chapter's last stop walks on into the next chapter (shown as
   "Chapter 2 >" once it is open), and Left from its first stop walks back. The map opens on the chapter of the
   level just cleared or left, or else on the earliest chapter not yet cleared.
-- Reaching a level's torii gate shows "Level complete!" (or "Chapter complete!" on 1-5), saves the level as
+- Reaching a level's torii gate shows "Level complete!" (or "Chapter complete!" on 1-6), saves the level as
   cleared, and after a short pause (`advance_delay`, 1.5s) returns to the map. There the newly opened stretch of
   road lights up and Hopmaru walks on to the next level.
 - Progress (cleared levels, found secret hearts and extra foes) is saved to `user://progress.cfg` the moment it
@@ -86,6 +120,7 @@ Each level starts with full hearts. R restarts the level you are on (see Hearts,
 | 1-3 Bamboo Bridges | `scenes/levels/level_1_3.tscn` | 4 | two bridges | chained rides over one long pit, a samurai on a narrow island, a jump up to the gate |
 | 1-4 Castle Wall | `scenes/levels/level_1_4.tscn` | 5 | two lifts, bridge | climbing ramparts, fighting on high stone walls |
 | 1-5 Shogun's Gate | `scenes/levels/level_1_5.tscn` | 6 | bridge, lift | an archer behind a crate, two samurai at once, an archer guarding the gate |
+| 1-6 Dusk Gate | `scenes/levels/level_1_6.tscn` | boss | - | the Gate Warden in a walled courtyard (see Boss fights) |
 
 The sky darkens from dusk toward night as the chapter goes on (`Backdrop.tint`). The chapter's level
 list lives in `resources/chapter_1.tres`; each level scene sets `chapter` and `level_title` on its root.
@@ -187,7 +222,7 @@ screen shake, and a fade-out on defeat.
 - `tests/e2e/play_chapter.gd -- <n>` — the bot opens the chapter map, checks that a locked stop can't be picked,
   then picks each level of chapter n with real key presses and clears it (without dying, every enemy on its
   route defeated), coming back to the map each time; every level must end up cleared in the save file. For
-  chapter 2 it starts with chapter 1 cleared, returns from 1-5 and must walk on into chapter 2 with Right
+  chapter 2 it starts with chapter 1 cleared, returns from 1-6 and must walk on into chapter 2 with Right
 - `tests/e2e/play_level.gd` — a headless bot plays the real level with input events and must reach the goal without dying,
   defeating every enemy (each must have walked from its post), riding the moving ledge and the lift, smashing
   the gate crate, never standing inside
@@ -206,6 +241,11 @@ screen shake, and a fade-out on defeat.
   dash jump, which moving platforms to ride, which shafts to wall-jump up, where to dash through shoji screens,
   and when in a log's swing it is safe to dash past it), hops barrels, smashes crates in its way, and fights enemies on its own
   platform that it has a clear shot at
+- `tests/e2e/beat_boss.gd` — fights the Gate Warden in 1-6 at rage 3 (three earlier lost runs) with real key
+  presses and must win without losing the run: the gate must shut, the intro must hold Hopmaru, he must roar into
+  phase two, the final blow must play in slow motion, and the goal must then clear the chapter
+- `tests/e2e/boss_bot.gd` — the bot's boss brain: jumps the charge (stepping out from the wall first, for phase
+  two's bounce) and the sweep, punishes the stun from close up, runs from a slam's landing and jumps its waves
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
 
 ## Art
@@ -226,6 +266,7 @@ pixel, one block per frame):
 | `hazards.pxl`, `log.pxl` | `assets/hazards/*.png` | spikes, plank (intact, cracked), shoji panel, swinging log |
 | `tiles.pxl` | `assets/tiles/*.png` | `Platform` styles: GROUND, WOOD, STONE |
 | `pickups.pxl` | `assets/pickups/*.png` | secret heart |
+| `gate_warden.pxl`, `shockwave.pxl` | `assets/sprites/*.png` (sheets) | the Gate Warden (112x48 frames, drawn at 2x) and his slam's wave |
 | `mountains.pxl`, `moon.pxl`, `village.pxl` | `assets/background/*.png` | parallax layers in `scenes/backdrop.tscn` |
 
 After editing any `.pxl`, rebuild:
