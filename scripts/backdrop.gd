@@ -1,9 +1,9 @@
-# ABOUTME: The shared ninja village backdrop behind every level: gradient sky, moon, and parallax mountains and houses.
-# ABOUTME: A level sets tint to darken or recolor the sky and parallax layers (the moon keeps its glow).
+# ABOUTME: The scenery behind every level: a gradient sky on its own canvas layer and parallax layers (village or bamboo
+# ABOUTME: grove). A level sets tint to darken or recolor the sky and every parallax layer (a moon or sun keeps its glow).
 class_name Backdrop
 extends Node2D
 
-## Multiplied into the sky and both parallax layers; white leaves the dusk colors as drawn.
+## Multiplied into the sky and every parallax layer; white leaves the colors as drawn.
 @export var tint: Color = Color.WHITE
 
 
@@ -11,8 +11,10 @@ func _ready() -> void:
 	set_tint(tint)
 
 
-## Recolors the sky and both parallax layers.
+## Recolors the sky and every parallax layer.
 func set_tint(value: Color) -> void:
 	tint = value
-	for path in ["SkyLayer/Sky", "Mountains", "Village"]:
-		(get_node(path) as CanvasItem).modulate = tint
+	($SkyLayer/Sky as CanvasItem).modulate = tint
+	for child in get_children():
+		if child is Parallax2D:
+			child.modulate = tint

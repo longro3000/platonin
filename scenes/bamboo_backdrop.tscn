@@ -1,0 +1,112 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/backdrop.gd" id="1_backdrop"]
+[ext_resource type="Texture2D" path="res://assets/background/sun.png" id="2_sun"]
+[ext_resource type="Texture2D" path="res://assets/background/mountains.png" id="3_hills"]
+[ext_resource type="Texture2D" path="res://assets/background/grove_far.png" id="4_far"]
+[ext_resource type="Texture2D" path="res://assets/background/grove_near.png" id="5_near"]
+
+[sub_resource type="Gradient" id="Gradient_sky"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.25, 0.45, 0.62, 0.76, 0.88)
+colors = PackedColorArray(0.48, 0.66, 0.72, 1, 0.58, 0.75, 0.76, 1, 0.7, 0.83, 0.78, 1, 0.84, 0.88, 0.74, 1, 0.97, 0.89, 0.66, 1, 1, 0.83, 0.6, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_sky"]
+gradient = SubResource("Gradient_sky")
+width = 4
+height = 180
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="Gradient_mist"]
+offsets = PackedFloat32Array(0, 0.6, 1)
+colors = PackedColorArray(0.95, 0.97, 0.92, 0, 0.95, 0.97, 0.92, 0.55, 0.95, 0.97, 0.92, 0.7)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_mist"]
+gradient = SubResource("Gradient_mist")
+width = 4
+height = 64
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[node name="BambooBackdrop" type="Node2D"]
+script = ExtResource("1_backdrop")
+
+[node name="SkyLayer" type="CanvasLayer" parent="."]
+layer = -10
+
+[node name="Sky" type="TextureRect" parent="SkyLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_sky")
+expand_mode = 1
+
+[node name="Sun" type="Sprite2D" parent="SkyLayer"]
+position = Vector2(980, 230)
+scale = Vector2(4, 4)
+texture = ExtResource("2_sun")
+
+[node name="Hills" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.15, 1)
+repeat_size = Vector2(256, 0)
+repeat_times = 12
+
+[node name="Range" type="Sprite2D" parent="Hills"]
+self_modulate = Color(0.62, 0.76, 0.7, 1)
+position = Vector2(0, 432)
+scale = Vector2(4, 4)
+texture = ExtResource("3_hills")
+centered = false
+
+[node name="GroveFar" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.35, 1)
+repeat_size = Vector2(256, 0)
+repeat_times = 12
+
+[node name="Upper" type="Sprite2D" parent="GroveFar"]
+self_modulate = Color(1, 1, 1, 0.85)
+position = Vector2(0, 60)
+scale = Vector2(4, 4)
+texture = ExtResource("4_far")
+centered = false
+
+[node name="Lower" type="Sprite2D" parent="GroveFar"]
+self_modulate = Color(1, 1, 1, 0.85)
+position = Vector2(0, 316)
+scale = Vector2(4, 4)
+texture = ExtResource("4_far")
+centered = false
+
+[node name="Mist" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.35, 1)
+repeat_size = Vector2(1280, 0)
+repeat_times = 3
+
+[node name="Band" type="TextureRect" parent="Mist"]
+offset_top = 380.0
+offset_right = 1280.0
+offset_bottom = 600.0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_mist")
+expand_mode = 1
+
+[node name="GroveNear" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.6, 1)
+repeat_size = Vector2(256, 0)
+repeat_times = 12
+
+[node name="Upper" type="Sprite2D" parent="GroveNear"]
+position = Vector2(96, 0)
+scale = Vector2(4, 4)
+texture = ExtResource("5_near")
+centered = false
+
+[node name="Lower" type="Sprite2D" parent="GroveNear"]
+position = Vector2(96, 256)
+scale = Vector2(4, 4)
+texture = ExtResource("5_near")
+centered = false

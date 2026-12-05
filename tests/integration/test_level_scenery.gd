@@ -1,4 +1,4 @@
-# ABOUTME: Integration tests for the ninja village scenery in the main level.
+# ABOUTME: Integration tests for the scenery: the ninja village backdrop in the main level and the bamboo forest's backdrop.
 # ABOUTME: Covers sky, parallax depth ordering, platform styles, and decorations that never block the player.
 extends GutTest
 
@@ -30,6 +30,31 @@ func test_backdrop_tint_colors_the_sky_and_parallax_layers() -> void:
 	assert_eq(backdrop.get_node("SkyLayer/Sky").modulate, backdrop.tint)
 	assert_eq(backdrop.get_node("Mountains").modulate, backdrop.tint)
 	assert_eq(backdrop.get_node("Village").modulate, backdrop.tint)
+
+
+func test_the_bamboo_backdrop_tints_its_sky_and_every_layer() -> void:
+	var backdrop: Backdrop = load("res://scenes/bamboo_backdrop.tscn").instantiate()
+	backdrop.tint = Color(0.9, 0.95, 0.8)
+	add_child_autofree(backdrop)
+	assert_eq(backdrop.get_node("SkyLayer/Sky").modulate, backdrop.tint)
+	var layers := backdrop.get_children().filter(func(child: Node) -> bool: return child is Parallax2D)
+	assert_gte(layers.size(), 3, "hills, far grove and near grove")
+	for layer: Parallax2D in layers:
+		assert_eq(layer.modulate, backdrop.tint, layer.name)
+
+
+func test_the_bamboo_backdrop_layers_scroll_slower_the_further_back_they_are() -> void:
+	var backdrop: Backdrop = load("res://scenes/bamboo_backdrop.tscn").instantiate()
+	add_child_autofree(backdrop)
+	var hills: Parallax2D = backdrop.get_node("Hills")
+	var far: Parallax2D = backdrop.get_node("GroveFar")
+	var near: Parallax2D = backdrop.get_node("GroveNear")
+	assert_lt(hills.scroll_scale.x, far.scroll_scale.x)
+	assert_lt(far.scroll_scale.x, near.scroll_scale.x)
+	assert_lt(near.scroll_scale.x, 1.0)
+	var screen_width: float = ProjectSettings.get_setting("display/window/size/viewport_width")
+	for layer: Parallax2D in [hills, far, near]:
+		assert_gte(layer.repeat_size.x * layer.repeat_times / 2.0, screen_width, "%s covers the screen" % layer.name)
 
 
 func test_far_layers_scroll_slower_than_near_layers() -> void:
