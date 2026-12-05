@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
 [ext_resource type="PackedScene" path="res://scenes/crate.tscn" id="15_crate"]
 [ext_resource type="PackedScene" path="res://scenes/barrel.tscn" id="16_barrel"]
+[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="17_false_wall"]
+[ext_resource type="PackedScene" path="res://scenes/secret_heart.tscn" id="18_secret_heart"]
 
 [node name="CastleWall" type="Node2D"]
 script = ExtResource("1_level")
@@ -44,9 +46,21 @@ travel_speed = 60.0
 end_pause = 1
 
 [node name="RampartLow" parent="." instance=ExtResource("3_platform")]
-position = Vector2(1145, 595)
-size = Vector2(510, 330)
+position = Vector2(1145, 483)
+size = Vector2(510, 106)
 style = 2
+
+[node name="RampartLowBase" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1225, 648)
+size = Vector2(350, 224)
+style = 2
+tile_offset = Vector2(160, 106)
+
+[node name="RampartLowFloor" parent="." instance=ExtResource("3_platform")]
+position = Vector2(970, 680)
+size = Vector2(160, 160)
+style = 2
+tile_offset = Vector2(0, 170)
 
 [node name="Bridge" parent="." instance=ExtResource("3_platform")]
 position = Vector2(1510, 386)
@@ -102,6 +116,14 @@ position = Vector2(2150, 384)
 
 [node name="GateCrate" parent="." instance=ExtResource("15_crate")]
 position = Vector2(2440, 220)
+
+[node name="SecretWall" parent="." instance=ExtResource("17_false_wall")]
+position = Vector2(970, 568)
+size = Vector2(160, 64)
+tile_offset = Vector2(0, 106)
+
+[node name="SecretHeart" parent="." instance=ExtResource("18_secret_heart")]
+position = Vector2(1020, 574)
 
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
 position = Vector2(2510, 164)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
@@ -17,6 +17,8 @@
 [ext_resource type="PackedScene" path="res://scenes/crumbling_floor.tscn" id="18_crumble"]
 [ext_resource type="PackedScene" path="res://scenes/swinging_log.tscn" id="19_log"]
 [ext_resource type="PackedScene" path="res://scenes/shoji_wall.tscn" id="20_shoji"]
+[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="21_false_wall"]
+[ext_resource type="PackedScene" path="res://scenes/secret_heart.tscn" id="22_secret_heart"]
 
 [node name="TiledRooftops" type="Node2D"]
 script = ExtResource("1_level")
@@ -69,9 +71,21 @@ size = Vector2(380, 32)
 style = 1
 
 [node name="HouseB" parent="." instance=ExtResource("3_platform")]
-position = Vector2(1610, 846)
-size = Vector2(380, 788)
+position = Vector2(1610, 574)
+size = Vector2(380, 244)
 style = 2
+
+[node name="HouseBLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1530, 968)
+size = Vector2(220, 544)
+style = 2
+tile_offset = Vector2(0, 244)
+
+[node name="HouseBBase" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1720, 1000)
+size = Vector2(160, 480)
+style = 2
+tile_offset = Vector2(220, 308)
 
 [node name="StreetB" parent="." instance=ExtResource("3_platform")]
 position = Vector2(1975, 800)
@@ -147,6 +161,14 @@ width = 64.0
 [node name="SpikesCellar" parent="." instance=ExtResource("17_spikes")]
 position = Vector2(2580, 1080)
 width = 64.0
+
+[node name="SecretWall" parent="." instance=ExtResource("21_false_wall")]
+position = Vector2(1720, 728)
+size = Vector2(160, 64)
+tile_offset = Vector2(220, 244)
+
+[node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]
+position = Vector2(1680, 734)
 
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
 position = Vector2(3345, 704)
