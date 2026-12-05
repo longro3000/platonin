@@ -1,4 +1,4 @@
-# ABOUTME: Pure platformer movement rules: run, gravity, variable jump, coyote time, jump buffer, dash, air dash, dash jump.
+# ABOUTME: Pure platformer movement rules: run, gravity, variable jump, coyote time, jump buffer, dashes, wall jumps.
 # ABOUTME: Has no scene dependencies so it can be unit tested frame by frame.
 class_name PlatformerMotion
 extends RefCounted
@@ -15,6 +15,12 @@ var _dash_cooldown: float = 0.0
 var _air_dash_used: bool = false
 ## True from jumping (or running off a ledge) out of a ground dash until landing: the air top speed is dash speed.
 var _carry_dash: bool = false
+## Seconds left in which a wall jump is allowed, and which side that wall is on (1 right, -1 left).
+var _wall_timer: float = 0.0
+var _wall_side: float = 0.0
+## Seconds left in which steering is ignored after a wall jump.
+var _wall_lock: float = 0.0
+var _wall_sliding: bool = false
 
 
 func _init(movement_tuning: MovementTuning) -> void:
@@ -24,9 +30,13 @@ func _init(movement_tuning: MovementTuning) -> void:
 ## Returns the velocity for the next physics frame.
 ## jump_pressed and dash_pressed are true only on the frame the button goes down; jump_held while it stays down.
 ## facing (1 or -1) is the dash direction when no direction is held.
+## wall_dir is the side of a wall the body is touching: 1 right, -1 left, 0 none.
 func step(velocity: Vector2, input_dir: float, jump_pressed: bool, jump_held: bool, on_floor: bool, delta: float,
-		dash_pressed: bool = false, facing: float = 1.0) -> Vector2:
+		dash_pressed: bool = false, facing: float = 1.0, wall_dir: float = 0.0) -> Vector2:
 	_update_timers(jump_pressed, on_floor, delta)
+	_update_wall(wall_dir, on_floor, delta)
+	if _wall_lock > 0.0:
+		input_dir = 0.0
 	if on_floor:
 		_carry_dash = false
 		_air_dash_used = false
@@ -40,7 +50,7 @@ func step(velocity: Vector2, input_dir: float, jump_pressed: bool, jump_held: bo
 	var next := velocity
 	if is_dashing():
 		next.x = _dash_dir * tuning.dash_speed
-	else:
+	elif _wall_lock <= 0.0:
 		next.x = _horizontal(velocity.x, input_dir, on_floor, delta)
 
 	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
@@ -50,10 +60,15 @@ func step(velocity: Vector2, input_dir: float, jump_pressed: bool, jump_held: bo
 		if is_dashing() and not _dash_in_air:
 			_carry_dash = true
 			_end_dash()
+	elif _jump_buffer_timer > 0.0 and _wall_timer > 0.0 and not on_floor:
+		next = _wall_jump()
 	elif is_air_dashing():
 		next.y = 0.0
 	else:
 		next.y = _vertical(velocity.y, jump_held, delta)
+	_wall_sliding = not on_floor and wall_dir != 0.0 and input_dir == wall_dir and next.y > 0.0 and not is_dashing()
+	if _wall_sliding:
+		next.y = minf(next.y, tuning.wall_slide_speed)
 
 	_tick_dash(on_floor, delta)
 	return next
@@ -65,6 +80,11 @@ func is_dashing() -> bool:
 
 func is_air_dashing() -> bool:
 	return is_dashing() and _dash_in_air
+
+
+## True while pressing into a wall in the air and falling, so the fall is slowed.
+func is_wall_sliding() -> bool:
+	return _wall_sliding
 
 
 ## True while a dash jump (or a dash off a ledge) keeps dash speed in the air.
@@ -100,6 +120,30 @@ func _end_dash() -> void:
 	_dash_cooldown = tuning.dash_cooldown
 	_dash_left = 0.0
 	_dash_in_air = false
+
+
+## Kicks off the wall last touched: away from it and up, with steering locked briefly. Gives the air dash back.
+func _wall_jump() -> Vector2:
+	_jump_buffer_timer = 0.0
+	_wall_timer = 0.0
+	_wall_lock = tuning.wall_jump_lock_time
+	_air_dash_used = false
+	_carry_dash = false
+	if is_dashing():
+		_end_dash()
+	return Vector2(-_wall_side * tuning.wall_jump_push, tuning.wall_jump_velocity)
+
+
+func _update_wall(wall_dir: float, on_floor: bool, delta: float) -> void:
+	_wall_lock = maxf(_wall_lock - delta, 0.0)
+	if on_floor:
+		_wall_timer = 0.0
+		_wall_lock = 0.0
+	elif wall_dir != 0.0:
+		_wall_timer = tuning.wall_coyote_time
+		_wall_side = wall_dir
+	else:
+		_wall_timer -= delta
 
 
 func _update_timers(jump_pressed: bool, on_floor: bool, delta: float) -> void:

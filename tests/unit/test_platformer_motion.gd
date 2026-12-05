@@ -1,5 +1,5 @@
 # ABOUTME: Unit tests for PlatformerMotion, the pure movement rules of the player.
-# ABOUTME: Covers running, gravity, variable jump, coyote time, jump buffering, jump reach, dashes and dash jumps.
+# ABOUTME: Covers running, gravity, variable jump, coyote time, jump buffer, jump reach, dashes, wall slides and wall jumps.
 extends GutTest
 
 const DT := 1.0 / 60.0
@@ -324,3 +324,142 @@ func test_running_off_a_ledge_mid_dash_carries_dash_speed() -> void:
 func test_plain_jump_does_not_carry_dash_speed() -> void:
 	motion.step(Vector2(tuning.run_speed, 0.0), 1.0, true, true, true, DT)
 	assert_false(motion.carries_dash())
+
+
+# --- wall slide and wall jump ---
+
+## One airborne frame touching a wall on wall_dir's side (1 = wall to the right, -1 = to the left).
+func _on_wall(velocity: Vector2, input_dir: float, jump_pressed: bool, wall_dir: float) -> Vector2:
+	return motion.step(velocity, input_dir, jump_pressed, true, false, DT, false, 1.0, wall_dir)
+
+
+## Climbs a vertical shaft whose walls are `width` apart (between the walls' faces) by wall jumping from side to
+## side, steering toward the far wall, for the given number of wall jumps. Returns the height gained (positive up).
+## Hopmaru is 32px wide, so his center moves between the faces plus or minus 16.
+func _climb_shaft(width: float, wall_jumps: int, use_tuning: MovementTuning = null) -> float:
+	if use_tuning:
+		motion = PlatformerMotion.new(use_tuning)
+	var lo := 16.0
+	var hi := width - 16.0
+	var x := lo
+	var y := 0.0
+	var v := Vector2(0.0, 300.0)
+	var target := -1.0  # start on the left wall, pressing into it
+	var jumps := 0
+	var best := 0.0
+	for frame in 600:
+		var wall := 0.0
+		if x <= lo and target < 0.0:
+			wall = -1.0
+		elif x >= hi and target > 0.0:
+			wall = 1.0
+		var jump := wall != 0.0 and jumps < wall_jumps
+		if jump:
+			jumps += 1
+		v = motion.step(v, target, jump, true, false, DT, false, target, wall)
+		if jump:
+			target = -target
+		x = clampf(x + v.x * DT, lo, hi)
+		y += v.y * DT
+		best = minf(best, y)
+		if jumps >= wall_jumps and v.y > 0.0:
+			break
+	return -best
+
+
+func test_pressing_into_a_wall_while_falling_slides_slowly() -> void:
+	var v := Vector2(0.0, 600.0)
+	for i in 10:
+		v = _on_wall(v, 1.0, false, 1.0)
+	assert_almost_eq(v.y, tuning.wall_slide_speed, 0.001)
+
+
+func test_no_wall_slide_without_pressing_into_the_wall() -> void:
+	var v := _on_wall(Vector2(0.0, 600.0), 0.0, false, 1.0)
+	assert_gt(v.y, tuning.wall_slide_speed)
+	v = _on_wall(Vector2(0.0, 600.0), -1.0, false, 1.0)
+	assert_gt(v.y, tuning.wall_slide_speed, "pressing away from the wall")
+
+
+func test_wall_slide_does_not_slow_a_rise() -> void:
+	var v := _on_wall(Vector2(0.0, -400.0), 1.0, false, 1.0)
+	assert_lt(v.y, -300.0)
+	assert_false(motion.is_wall_sliding())
+
+
+func test_reports_wall_sliding() -> void:
+	_on_wall(Vector2(0.0, 400.0), 1.0, false, 1.0)
+	assert_true(motion.is_wall_sliding())
+	motion.step(Vector2(0.0, 400.0), 1.0, false, false, true, DT, false, 1.0, 1.0)
+	assert_false(motion.is_wall_sliding(), "not on the floor")
+
+
+func test_wall_jump_kicks_off_away_from_the_wall_and_up() -> void:
+	var v := _on_wall(Vector2(0.0, 100.0), 1.0, true, 1.0)
+	assert_almost_eq(v.x, -tuning.wall_jump_push, 0.001)
+	assert_almost_eq(v.y, tuning.wall_jump_velocity, 0.001)
+	motion = PlatformerMotion.new(tuning)
+	v = _on_wall(Vector2(0.0, 100.0), -1.0, true, -1.0)
+	assert_almost_eq(v.x, tuning.wall_jump_push, 0.001, "off a wall on the left: kicks right")
+
+
+func test_steering_is_locked_briefly_after_a_wall_jump() -> void:
+	var v := _on_wall(Vector2(0.0, 100.0), 1.0, true, 1.0)
+	var frames := int(tuning.wall_jump_lock_time / DT) - 1
+	for i in frames:
+		v = motion.step(v, 1.0, false, true, false, DT)
+	assert_almost_eq(v.x, -tuning.wall_jump_push, 0.001, "holding back toward the wall does nothing yet")
+	for i in 4:
+		v = motion.step(v, 1.0, false, true, false, DT)
+	assert_gt(v.x, -tuning.wall_jump_push, "then steering works again")
+
+
+func test_wall_jump_still_works_just_after_letting_go_of_the_wall() -> void:
+	_on_wall(Vector2(0.0, 100.0), 1.0, false, 1.0)
+	var v := motion.step(Vector2(0.0, 100.0), -1.0, true, true, false, DT)
+	assert_almost_eq(v.y, tuning.wall_jump_velocity, 0.001)
+
+
+func test_wall_grace_expires() -> void:
+	_on_wall(Vector2(0.0, 100.0), 1.0, false, 1.0)
+	var frames := int(tuning.wall_coyote_time / DT) + 2
+	for i in frames:
+		motion.step(Vector2(0.0, 100.0), 0.0, false, false, false, DT)
+	var v := motion.step(Vector2(0.0, 100.0), -1.0, true, true, false, DT)
+	assert_gt(v.y, 0.0, "no jump")
+
+
+func test_touching_a_wall_on_the_floor_jumps_normally() -> void:
+	var v := motion.step(Vector2(0.0, 0.0), 1.0, true, true, true, DT, false, 1.0, 1.0)
+	assert_almost_eq(v.y, tuning.jump_velocity, 0.001)
+	assert_gte(v.x, 0.0, "no kick off the wall")
+
+
+func test_wall_jump_gives_the_air_dash_back() -> void:
+	var v := motion.step(Vector2(0.0, 0.0), 0.0, true, true, true, DT)
+	v = _step(v, 0.0, false, true, false)
+	_dash(v, 1.0, false)
+	for i in 30:  # past the air dash and its cooldown
+		v = _step(v, 1.0, false, true, false)
+	assert_false(motion.is_dashing())
+	v = _dash(v, 1.0, false)
+	assert_false(motion.is_air_dashing(), "used up")
+	v = _on_wall(v, 1.0, true, 1.0)
+	v = _dash(v, -1.0, false)
+	assert_true(motion.is_air_dashing())
+
+
+func test_wall_jumping_between_close_walls_climbs() -> void:
+	assert_gt(_climb_shaft(112.0, 6), 400.0)
+
+
+func test_shipped_wall_jumps_climb_the_level_shafts() -> void:
+	var shipped: MovementTuning = load("res://resources/player_tuning.tres")
+	assert_gt(_climb_shaft(112.0, 6, shipped), 400.0)
+
+
+func test_each_wall_jump_adds_height() -> void:
+	var two := _climb_shaft(112.0, 2)
+	motion = PlatformerMotion.new(tuning)
+	var four := _climb_shaft(112.0, 4)
+	assert_gt(four, two + 100.0)

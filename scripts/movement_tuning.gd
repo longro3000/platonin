@@ -38,3 +38,16 @@ extends Resource
 @export var air_dash_time: float = 0.2
 ## Seconds after a dash ends before the next can start.
 @export var dash_cooldown: float = 0.15
+
+@export_group("Wall")
+## Top fall speed while pressing into a wall in the air.
+@export var wall_slide_speed: float = 140.0
+## Sideways speed a wall jump kicks off with, away from the wall.
+@export var wall_jump_push: float = 280.0
+## Vertical velocity of a wall jump (negative is up).
+@export var wall_jump_velocity: float = -600.0
+## Seconds after a wall jump during which steering is ignored, so the kick isn't cancelled by still holding toward
+## the wall.
+@export var wall_jump_lock_time: float = 0.16
+## Seconds after leaving a wall during which a wall jump is still allowed.
+@export var wall_coyote_time: float = 0.1
