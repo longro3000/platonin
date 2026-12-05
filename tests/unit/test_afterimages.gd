@@ -1,5 +1,5 @@
 # ABOUTME: Unit tests for Afterimages, the timing of the dash shadow trail: one shadow the moment a dash starts,
-# ABOUTME: then one every spawn interval while dashing, none otherwise, and how a shadow fades over its life.
+# ABOUTME: then one every spawn interval while dashing, and none otherwise.
 extends GutTest
 
 const DT := 1.0 / 60.0
@@ -48,9 +48,3 @@ func test_a_new_dash_drops_a_shadow_right_away() -> void:
 	trail.tick(DT, false)
 	assert_true(trail.tick(DT, true))
 
-
-func test_shadows_fade_from_start_alpha_to_nothing_over_their_life() -> void:
-	assert_eq(Afterimages.alpha_at(0.0, LIFE, 0.8), 0.8)
-	assert_almost_eq(Afterimages.alpha_at(LIFE / 2.0, LIFE, 0.8), 0.4, 0.001)
-	assert_eq(Afterimages.alpha_at(LIFE, LIFE, 0.8), 0.0)
-	assert_eq(Afterimages.alpha_at(LIFE * 2.0, LIFE, 0.8), 0.0)

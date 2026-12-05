@@ -66,9 +66,9 @@ func _drop_shadow() -> void:
 	level.add_child(shadow)
 	level.move_child(shadow, _player.get_index())
 	shadow.global_position = _sprite.global_position
+	# The shadow fades itself (no lambda tied to this trail), so it finishes cleanly even if Hopmaru is freed first.
 	var tween := shadow.create_tween()
-	tween.tween_method(func(age: float) -> void: shadow.modulate.a = Afterimages.alpha_at(age, shadow_life, 1.0),
-		0.0, shadow_life, shadow_life)
+	tween.tween_property(shadow, "modulate:a", 0.0, shadow_life).from(1.0)
 	tween.tween_callback(shadow.queue_free)
 
 

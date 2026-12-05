@@ -1,4 +1,4 @@
-# ABOUTME: Pure timing for the dash shadow trail: when to drop the next shadow while dashing, and how a shadow fades.
+# ABOUTME: Pure timing for the dash shadow trail: when to drop the next shadow while dashing.
 # ABOUTME: Has no scene dependencies so it can be unit tested frame by frame.
 class_name Afterimages
 extends RefCounted
@@ -29,8 +29,3 @@ func tick(delta: float, dashing: bool) -> bool:
 		return false
 	_until_next = spawn_interval
 	return true
-
-
-## A shadow's alpha at the given age: start_alpha when dropped, fading evenly to nothing at the end of its life.
-static func alpha_at(age: float, shadow_life: float, start_alpha: float) -> float:
-	return start_alpha * clampf(1.0 - age / shadow_life, 0.0, 1.0)

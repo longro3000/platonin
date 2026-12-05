@@ -17,8 +17,9 @@ static func flash(sprite: CanvasItem, duration: float = 0.15) -> void:
 		push_error("%s has no hit_flash ShaderMaterial" % sprite.get_path())
 		return
 	material.set_shader_parameter(&"flash", 1.0)
+	# Tweens the parameter itself rather than through a lambda, which would outlive a caller freed mid-flash.
 	var tween := sprite.create_tween()
-	tween.tween_method(func(value: float) -> void: material.set_shader_parameter(&"flash", value), 1.0, 0.0, duration)
+	tween.tween_property(material, "shader_parameter/flash", 0.0, duration).from(1.0)
 
 
 static func damage_number(parent: Node, world_position: Vector2, amount: int, color: Color) -> void:

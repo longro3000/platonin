@@ -90,12 +90,24 @@ func test_shadows_fade_and_disappear() -> void:
 	await _tap(&"dash")
 	var first: Node2D = _shadows()[0]
 	var start_alpha := first.modulate.a
-	await wait_physics_frames(5)
+	await wait_physics_frames(2)
+	var middle_alpha := first.modulate.a
+	await wait_physics_frames(2)
 	assert_lt(first.modulate.a, start_alpha)
+	assert_almost_eq(start_alpha - middle_alpha, middle_alpha - first.modulate.a, 0.02, "fades evenly")
 	var trail: DashTrail = player.get_node("DashTrail")
 	await wait_seconds(trail.shadow_life + 0.2)
 	assert_false(is_instance_valid(first))
 	assert_eq(_shadows().size(), 0)
+
+
+func test_shadows_finish_fading_after_hopmaru_is_gone() -> void:
+	await _tap(&"dash")
+	assert_gt(_shadows().size(), 0)
+	var trail_life: float = player.get_node("DashTrail").shadow_life
+	player.free()
+	await wait_seconds(trail_life + 0.2)
+	assert_eq(_shadows().size(), 0, "every shadow faded and freed itself")
 
 
 func test_blur_copies_trail_right_behind_him_only_while_dashing() -> void:
