@@ -68,6 +68,8 @@ func _ready() -> void:
 	player.health_changed.connect(health_bar.show_health)
 	player.died.connect(_on_player_died)
 	player.raise_max_hearts(ProgressStore.of(self).progress.secret_hearts())
+	for skill in ProgressStore.of(self).progress.skills():
+		player.learn_skill(skill)
 	_hide_or_watch_secret_hearts()
 	health_bar.show_health(player.health.hp, player.health.max_hp)
 	reset_button.pressed.connect(restart)

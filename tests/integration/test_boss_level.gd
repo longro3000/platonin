@@ -1,5 +1,5 @@
 # ABOUTME: Integration tests for chapter 1's boss level (1-6 Dusk Gate): gates that shut Hopmaru in, the intro (skipped
-# ABOUTME: on a replay), the boss health bar, the defeat moment that opens the way to the goal, and boss rage from lost runs.
+# ABOUTME: on a replay), the boss bar, the defeat moment, the skill he teaches (and its card), and rage from lost runs.
 extends GutTest
 
 const BOSS_LEVEL := "res://scenes/levels/level_1_6.tscn"
@@ -222,6 +222,60 @@ func test_leaving_during_the_slow_motion_puts_time_back_to_normal() -> void:
 	await wait_physics_frames(1)
 	level.free()
 	assert_eq(Engine.time_scale, 1.0)
+
+
+# --- the skill he teaches ---
+
+func _card() -> Control:
+	return _hud("SkillCard")
+
+
+func test_beating_him_teaches_his_skill_and_saves_it_at_once() -> void:
+	assert_eq(_boss().tuning.skill, &"spear_charge")
+	assert_false(level.player.knows_skill(&"spear_charge"))
+	await _defeat_boss()
+	await wait_physics_frames(1)
+	assert_true(Progress.progress.knows_skill(&"spear_charge"), "saved before the goal, so leaving early keeps it")
+	assert_true(level.player.knows_skill(&"spear_charge"))
+
+
+func test_after_the_slow_motion_a_card_shows_the_skill_with_a_demo() -> void:
+	await _defeat_boss()
+	assert_false(_card().visible, "not during the slow motion")
+	await wait_seconds(_arena().slow_motion_time * _arena().slow_motion_scale + 0.1)
+	assert_true(_card().visible)
+	assert_string_contains(_card().get_node("Title").text, "Spear Charge")
+	assert_string_contains(_card().get_node("HowTo").text, "Z then C")
+	var demo: SkillDemo = _card().get_node("Demo")
+	assert_true(demo.is_playing())
+	assert_false(level.player.controls_enabled, "Hopmaru waits while the card is up")
+
+
+func test_the_card_goes_away_and_control_comes_back() -> void:
+	await _defeat_boss()
+	await wait_seconds(_arena().slow_motion_time * _arena().slow_motion_scale + _arena().skill_card_time + 0.3)
+	assert_false(_card().visible)
+	assert_false((_card().get_node("Demo") as SkillDemo).is_playing())
+	assert_true(level.player.controls_enabled)
+
+
+func test_beating_him_again_shows_no_card() -> void:
+	level.free()
+	Progress.learn_skill(&"spear_charge")
+	level = await _open()
+	assert_true(level.player.knows_skill(&"spear_charge"), "a known skill comes with every level")
+	await _defeat_boss()
+	await wait_seconds(_arena().slow_motion_time * _arena().slow_motion_scale + 0.3)
+	assert_false(_card().visible)
+	assert_true(level.player.controls_enabled)
+
+
+func test_every_level_teaches_the_skills_already_learned() -> void:
+	Progress.learn_skill(&"spear_charge")
+	var other: Level = load("res://scenes/main.tscn").instantiate()
+	add_child(other)
+	assert_true(other.player.knows_skill(&"spear_charge"))
+	other.free()
 
 
 # --- lost runs ---

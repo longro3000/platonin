@@ -1,5 +1,5 @@
-# ABOUTME: A boss arena: shuts the entry gate once Hopmaru walks past trigger_x, plays the boss intro (skipped on a
-# ABOUTME: replay), runs the HUD boss bar, and on defeat plays slow motion and a flash, fades the boss and opens the exit.
+# ABOUTME: A boss arena: shuts the entry gate once Hopmaru walks past trigger_x, plays the intro (skipped on a replay),
+# ABOUTME: runs the boss bar; on defeat: slow motion and a flash, the boss fades, his skill is taught, the exit opens.
 class_name BossArena
 extends Node2D
 
@@ -19,6 +19,8 @@ signal cleared
 @export var gate_time: float = 0.4
 ## Seconds the beaten boss takes to fade away.
 @export var fade_time: float = 1.2
+## Seconds the card for a newly learned skill holds Hopmaru still after the defeat.
+@export var skill_card_time: float = 3.0
 
 const FLASH_ALPHA := 0.85
 ## The intro camera looks this far above the boss's center, so the floor and his name card both show.
@@ -31,6 +33,9 @@ var _started: bool = false
 var _cleared: bool = false
 var _slow_motion: bool = false
 var _intro_left: float = -1.0
+var _card_left: float = -1.0
+## Set when beating the boss taught a skill Hopmaru didn't know yet, so its card is shown.
+var _skill_is_new: bool = false
 ## The player camera's own left and right limits, put back once the fight is over.
 var _level_limits: Vector2i = Vector2i.ZERO
 ## Gate -> its closed y. Gates are placed closed; an open gate is sunk into the floor by its own height.
@@ -90,6 +95,10 @@ func _physics_process(delta: float) -> void:
 		_intro_left -= delta
 		if _intro_left <= 0.0:
 			_end_intro()
+	if _card_left > 0.0:
+		_card_left -= delta
+		if _card_left <= 0.0:
+			_hide_skill_card()
 	if _started:
 		return
 	var player := _player()
@@ -141,6 +150,7 @@ func _begin_fight() -> void:
 ## The final blow: slow motion and a white flash, then the boss fades and the exit gate sinks.
 func _on_boss_defeated() -> void:
 	_cleared = true
+	_teach_skill()
 	_slow_motion = true
 	Engine.time_scale = slow_motion_scale
 	var flash: CanvasItem = _hud.get_node("Flash")
@@ -160,7 +170,43 @@ func _end_slow_motion() -> void:
 	var vanish := _boss.create_tween()
 	vanish.tween_property(_boss, "modulate:a", 0.0, fade_time)
 	vanish.tween_callback(_boss.queue_free)
+	if _skill_is_new:
+		_show_skill_card()
 	cleared.emit()
+
+
+## Teaches Hopmaru the boss's skill and saves it at once, so leaving before the goal still keeps it.
+func _teach_skill() -> void:
+	var skill := _boss.tuning.skill
+	if skill == &"":
+		return
+	var store := ProgressStore.of(self)
+	_skill_is_new = not store.progress.knows_skill(skill)
+	store.learn_skill(skill)
+	var player := _player()
+	if player:
+		player.learn_skill(skill)
+
+
+func _show_skill_card() -> void:
+	var card: Control = _hud.get_node("SkillCard")
+	card.get_node("Title").text = "Skill learned: %s" % _boss.tuning.skill_name
+	card.get_node("HowTo").text = _boss.tuning.skill_how_to
+	card.visible = true
+	(card.get_node("Demo") as SkillDemo).play()
+	var player := _player()
+	if player:
+		player.controls_enabled = false
+	_card_left = skill_card_time
+
+
+func _hide_skill_card() -> void:
+	var card: Control = _hud.get_node("SkillCard")
+	card.visible = false
+	(card.get_node("Demo") as SkillDemo).stop()
+	var player := _player()
+	if player:
+		player.controls_enabled = true
 
 
 ## Holds the camera between the gates' outer edges for the fight, so the whole arena stays on screen.

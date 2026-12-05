@@ -7,6 +7,10 @@ extends Resource
 ## Shown under the name on the intro card and the health bar.
 @export var epithet: String = "Keeper of the Dusk Gate"
 @export var max_hp: int = 24
+## The skill Hopmaru learns by beating him (see Player.learn_skill), its name and how to use it, for the skill card.
+@export var skill: StringName = &"spear_charge"
+@export var skill_name: String = "Spear Charge"
+@export var skill_how_to: String = "Z then C on the ground: run the spear through every foe in your way"
 ## Damage multiplier for hits on his armored front (rounded up, so every hit does at least 1).
 @export var front_damage_scale: float = 0.5
 ## Hearts each of his attacks (and touching him) costs.
