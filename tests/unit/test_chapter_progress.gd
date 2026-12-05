@@ -1,5 +1,5 @@
-# ABOUTME: Unit tests for ChapterProgress, the record of cleared levels: unlocking in order, where the map cursor
-# ABOUTME: starts, counting cleared levels, and saving to / loading from a ConfigFile.
+# ABOUTME: Unit tests for ChapterProgress, the record of cleared levels, found secret hearts and extra foes: unlocking in
+# ABOUTME: order, where the map cursor starts, counting, the extra foe cap, and saving to / loading from a ConfigFile.
 extends GutTest
 
 const A := "res://scenes/a.tscn"
@@ -87,3 +87,98 @@ func test_reading_an_empty_config_clears_nothing() -> void:
 	progress.mark_cleared(A)
 	progress.read_from(ConfigFile.new())
 	assert_false(progress.is_cleared(A))
+
+
+# --- secret hearts ---
+
+func test_no_secret_hearts_at_first() -> void:
+	assert_eq(progress.secret_hearts(), 0)
+	assert_false(progress.is_secret_found(B))
+	assert_false(progress.chapter_secret_found(chapter))
+
+
+func test_each_found_secret_heart_counts_once() -> void:
+	progress.mark_secret_found(B)
+	progress.mark_secret_found(B)
+	assert_true(progress.is_secret_found(B))
+	assert_eq(progress.secret_hearts(), 1)
+	assert_true(progress.chapter_secret_found(chapter))
+
+
+func test_secret_hearts_add_up_across_chapters() -> void:
+	progress.mark_secret_found(B)
+	progress.mark_secret_found("res://scenes/other_chapter.tscn")
+	assert_eq(progress.secret_hearts(), 2)
+
+
+# --- extra foes ---
+
+func test_no_extra_foes_at_first() -> void:
+	assert_eq(progress.extra_foes(A), 0)
+	assert_eq(progress.chapter_extra_foes(chapter), 0)
+
+
+func test_each_lost_run_adds_one_extra_foe() -> void:
+	progress.add_extra_foe(A, 3)
+	progress.add_extra_foe(A, 3)
+	assert_eq(progress.extra_foes(A), 2)
+	assert_eq(progress.extra_foes(B), 0, "only on the level that was lost")
+
+
+func test_extra_foes_stop_at_the_cap() -> void:
+	for i in 5:
+		progress.add_extra_foe(A, 3)
+	assert_eq(progress.extra_foes(A), 3)
+
+
+func test_a_level_without_foes_never_gains_any() -> void:
+	progress.add_extra_foe(A, 0)
+	assert_eq(progress.extra_foes(A), 0)
+
+
+func test_chapter_extra_foes_add_up_its_levels() -> void:
+	progress.add_extra_foe(A, 3)
+	progress.add_extra_foe(C, 3)
+	progress.add_extra_foe("res://scenes/other_chapter.tscn", 3)
+	assert_eq(progress.chapter_extra_foes(chapter), 2)
+
+
+func test_clearing_extra_foes_only_touches_that_chapter() -> void:
+	var other := "res://scenes/other_chapter.tscn"
+	progress.add_extra_foe(A, 3)
+	progress.add_extra_foe(other, 3)
+	progress.clear_extra_foes(chapter)
+	assert_eq(progress.extra_foes(A), 0)
+	assert_eq(progress.extra_foes(other), 1)
+
+
+func test_clearing_a_level_keeps_its_extra_foes() -> void:
+	progress.add_extra_foe(A, 3)
+	progress.mark_cleared(A)
+	assert_eq(progress.extra_foes(A), 1)
+
+
+func test_secrets_and_extra_foes_round_trip_through_a_config_file() -> void:
+	progress.mark_cleared(A)
+	progress.mark_secret_found(B)
+	progress.add_extra_foe(C, 4)
+	progress.add_extra_foe(C, 4)
+	var config := ConfigFile.new()
+	progress.write_to(config)
+	var loaded := ChapterProgress.new()
+	loaded.read_from(config)
+	assert_true(loaded.is_cleared(A))
+	assert_true(loaded.is_secret_found(B))
+	assert_eq(loaded.secret_hearts(), 1)
+	assert_eq(loaded.extra_foes(C), 2)
+
+
+func test_reading_a_save_from_before_secrets_and_foes_starts_them_empty() -> void:
+	progress.mark_secret_found(B)
+	progress.add_extra_foe(C, 4)
+	var config := ConfigFile.new()
+	config.set_value("progress", "cleared", PackedStringArray([A]))
+	progress.read_from(config)
+	assert_true(progress.is_cleared(A))
+	assert_eq(progress.secret_hearts(), 0)
+	assert_eq(progress.extra_foes(C), 0)

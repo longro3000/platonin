@@ -1,5 +1,6 @@
-# ABOUTME: Keeps the player's cleared levels in a save file (user://progress.cfg), saving after every clear.
-# ABOUTME: Runs as the Progress autoload (found with ProgressStore.of); tests point it at their own file with use_file().
+# ABOUTME: Keeps the player's cleared levels, secret hearts and extra foes in a save file (user://progress.cfg), saving
+# ABOUTME: after every change.
+# Runs as the Progress autoload (found with ProgressStore.of); tests point it at their own file with use_file().
 class_name ProgressStore
 extends Node
 
@@ -31,6 +32,22 @@ func use_file(path: String, fresh: bool = false) -> void:
 
 func mark_cleared(scene_path: String) -> void:
 	progress.mark_cleared(scene_path)
+	_save()
+
+
+func mark_secret_found(scene_path: String) -> void:
+	progress.mark_secret_found(scene_path)
+	_save()
+
+
+## One more foe for the level after a lost run, up to cap.
+func add_extra_foe(scene_path: String, cap: int) -> void:
+	progress.add_extra_foe(scene_path, cap)
+	_save()
+
+
+func clear_extra_foes(chapter: Chapter) -> void:
+	progress.clear_extra_foes(chapter)
 	_save()
 
 
