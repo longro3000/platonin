@@ -124,8 +124,9 @@ onto it.
 
 ## The chapter map
 
-`scenes/chapter_map.tscn` (the main scene) shows one chapter at a time as a road through the village with one
-stop per level, laid out from the chapter's `map_stops` and tinted with its `map_tint`. Under the title it shows
+`scenes/chapter_map.tscn` (the main scene) shows one chapter at a time as a road with one stop per level, laid out
+from the chapter's `map_stops`, in front of the chapter's `backdrop` (the village, or the bamboo grove for chapter 3)
+tinted with its `map_tint`. Under the title it shows
 how many levels are cleared and whether the chapter's secret heart is found; the selected level shows its extra
 foes (or, for the boss level, how much tougher the boss is). The boss level's stop is bigger and red. Grey stone stops with a keyhole are **locked**, red stops are **open**, and gold stops with a check are
 **cleared**. Only 1-1 is open at first; clearing a level opens the next one, and cleared levels stay open to
@@ -174,6 +175,33 @@ and the way splits: dash jump a 140px street gap, or drop into the cellar and cl
 | 2-3 Lantern Keep | `scenes/levels/level_2_3.tscn` | 7 | spikes on street, roof and cellar, two logs, two shoji screens, crumbling roof bridge | a shoji gate then a dash jump, the keep climb, a street or cellar finish |
 | 2-4 Drifting Eaves | `scenes/levels/level_2_4.tscn` | 7 (3 riding rafts) | spikes, two logs and a shoji in the street, a crumbling street bridge, a shoji before the goal | moving platforms with foes on them: a raft over a cellar canal (a lift climbs back out), a samurai's raft over a pit, then roof rafts carrying a samurai and an archer above the street |
 | 2-5 Moon Over the Roofs | `scenes/levels/level_2_5.tscn` | boss | - | Tsukikage on three moving roofs over a walled street (see Boss fights) |
+
+## Chapter 3: Misty Bamboo Forest
+
+Opens once chapter 2 is cleared (`resources/chapter_3.tres`). A bamboo forest at dawn (`scenes/bamboo_backdrop.tscn`:
+a pale sun, misty hills and two layers of bamboo); the sky brightens toward morning level after level. Every level
+has a mossy forest floor (y 760, `Platform.Style.MOSS`) cut by ravines, lashed bamboo walkways in the canopy (y 480,
+`Platform.Style.BAMBOO`) out of a jump's reach, **bending bamboo** to get up to them, and **rope ninjas**. Its boss
+level, 3-5, is still to be designed; for now 3-4 ends the chapter.
+
+| Level | Scene | Enemies | Rope ninjas | What's new |
+|---|---|---|---|---|
+| 3-1 Bamboo Path | `scenes/levels/level_3_1.tscn` | 4 | 2 | the first rope ninja over open ground, a bamboo up to a walkway over a ravine |
+| 3-2 Springing Stalks | `scenes/levels/level_3_2.tscn` | 5 | 2 | two bamboos in a row with an island between, a ninja swinging over a walkway, the secret heart |
+| 3-3 Canopy Walk | `scenes/levels/level_3_3.tscn` | 6 | 3 | a guarded walkway, spikes on the floor below, a ninja at the start |
+| 3-4 Misty Ravine | `scenes/levels/level_3_4.tscn` | 6 | 3 | a bamboo raft over the ravine, an archer guarding a ninja's walkway |
+
+- **Bending bamboo** (`scenes/bending_bamboo.tscn`): a springy stalk 80px tall with a leafy, lashed top. Standing on
+  the top bends it down 20px over 0.4s, then it **flings Hopmaru 260px up**, whether or not jump is held (a launch,
+  `PlatformerMotion.launch()`); steer onto the walkway beside it once above it. Stepping off before the fling lets it
+  spring back with none. The bend eases out, so the top is still at the fling: a top still sinking would hand him its
+  downward speed as he leaves it. Rules in `scripts/bamboo_bend.gd` (pure, unit tested).
+- **Secret heart:** walk left from 3-2's start into the mossy bank.
+
+The levels are generated from compact specs like chapter 2's, and `tests/integration/test_chapter_levels.gd`
+checks the rules: moss floors and bamboo walkways, every bamboo stands on a floor and flings up beside exactly one
+walkway out of a jump's reach, every rope ninja swings down over a floor with 200px to wait on short of his anchor,
+and the rope ninjas and foes never get fewer level after level.
 
 ### Hazards
 
@@ -244,6 +272,14 @@ frame (its synced `global_position` only catches up after the physics step).
 |---|---|---|---|---|---|---|
 | Samurai | 4 | 640px | Chases at 150px/s until within slashing range | Melee katana slash (red arc), 0.5s wind-up | Armored: keeps swinging | `resources/samurai_tuning.tres` |
 | Archer | 2 | 480px | Walks into arrow range; backs away while reloading if Hopmaru is within 140px | Straight-line arrow, 400px range, 0.6s draw | Staggered out of the draw | `resources/archer_tuning.tres` |
+| Rope ninja | 4 | Hopmaru below, within 220px of his anchor | Hangs from a rope in the bamboo canopy, perched 65 degrees up to the right | Swings down through the bottom and back up the far side (1.5 passes, 1.2s), 0.5s wind-up | Hangs dazed and harmless at the bottom for 1.2s, then climbs back up (0.7s) and rests (1s) | `resources/rope_ninja_tuning.tres` |
+
+**The rope ninja** (`scenes/rope_ninja.tscn`, chapter 3) is placed at his rope's anchor; the bottom of his
+170px rope is a standing ninja's height over the floor. Once Hopmaru comes within range below, a "!" wind-up, then
+he swings across. Only the swing is dangerous, and **a dash slips through it**; touching him otherwise is harmless.
+Wait out the swing at the edge of its reach, then cut him down while he hangs dazed (two slashes, or one dive strike
+plus anything). The rules are in `scripts/rope_ninja_brain.gd` (pure, unit tested); he is an `Enemy`, so lost runs
+add extra rope ninjas like any other foe.
 
 ## Level features
 
@@ -275,7 +311,9 @@ screen shake, and a fade-out on defeat.
 - `tests/e2e/play_chapter.gd -- <n>` — the bot opens the chapter map, checks that a locked stop can't be picked,
   then picks each level of chapter n with real key presses and clears it (without dying, every enemy on its
   route defeated), coming back to the map each time; every level must end up cleared in the save file. For
-  chapter 2 it starts with chapter 1 cleared, returns from 1-6 and must walk on into chapter 2 with Right
+  chapter 2 it starts with chapter 1 cleared, returns from 1-6 and must walk on into chapter 2 with Right (likewise
+  into chapter 3). In chapter 3 it jumps onto each bending bamboo, waits for the fling and steers onto the walkway,
+  and waits out each rope ninja's swing 180px short of his anchor before slashing him while he hangs dazed
 - `tests/e2e/play_level.gd` — a headless bot plays the real level with input events and must reach the goal without dying,
   defeating every enemy (each must have walked from its post), riding the moving ledge and the lift, smashing
   the gate crate, never standing inside
@@ -310,7 +348,7 @@ screen shake, and a fade-out on defeat.
 
 ## Art
 
-Theme: an original ninja village at dusk. All art is text pixel grids in `art/` (palette letters per
+Theme: an original ninja village at dusk, and a bamboo forest at dawn in chapter 3. All art is text pixel grids in `art/` (palette letters per
 pixel, one block per frame):
 
 | Source | Builds | Used by |
@@ -329,6 +367,10 @@ pixel, one block per frame):
 | `gate_warden.pxl`, `shockwave.pxl` | `assets/sprites/*.png` (sheets) | the Gate Warden (112x48 frames, drawn at 2x) and his slam's wave |
 | `tsukikage.pxl`, `stalker_fx.pxl` | `assets/sprites/*.png` (sheets) | Tsukikage (24x24 frames, drawn at 2x), a falling roof tile and his chain's weight |
 | `mountains.pxl`, `moon.pxl`, `village.pxl` | `assets/background/*.png` | parallax layers in `scenes/backdrop.tscn` |
+| `grove.pxl`, `sun.pxl` | `assets/background/*.png` | the bamboo grove and dawn sun in `scenes/bamboo_backdrop.tscn` (the hills reuse the mountains, tinted green) |
+| `forest_tiles.pxl` | `assets/tiles/*.png` | `Platform` styles MOSS (forest floor) and BAMBOO (lashed walkways) |
+| `bamboo.pxl` | `assets/bamboo/*.png` | the bending bamboo's stalk and leafy top, and the leaves over a rope ninja's anchor |
+| `rope_ninja.pxl` | `assets/sprites/rope_ninja.png` (sheet) | the rope ninja (perch, windup, swing, hang, climb, hurt) |
 
 After editing any `.pxl`, rebuild:
 
