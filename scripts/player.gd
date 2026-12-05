@@ -149,6 +149,13 @@ func knock_back(direction: float) -> void:
 	_hurt_timer = combat.hurt_stun_time
 
 
+## Flings him straight up, high enough to rise height pixels whether or not jump is held (a bending bamboo).
+func fling_up(height: float) -> void:
+	_combat.end_dive_strike()
+	velocity = Vector2(velocity.x, -_motion.launch_speed(height))
+	_motion.launch()
+
+
 ## Teaches him a skill learned from a boss, such as &"spear_charge".
 func learn_skill(skill: StringName) -> void:
 	_skills[skill] = true

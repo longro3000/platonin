@@ -1,4 +1,4 @@
-# ABOUTME: Pure platformer movement rules: run, gravity, variable jump, coyote time, jump buffer, dashes, wall jumps.
+# ABOUTME: Pure platformer movement rules: run, gravity, variable jump, coyote time, jump buffer, dashes, wall jumps, launches.
 # ABOUTME: Has no scene dependencies so it can be unit tested frame by frame.
 class_name PlatformerMotion
 extends RefCounted
@@ -21,6 +21,9 @@ var _wall_side: float = 0.0
 ## Seconds left in which steering is ignored after a wall jump.
 var _wall_lock: float = 0.0
 var _wall_sliding: bool = false
+## True from a launch (a bending bamboo flinging him up) until the top of the rise: letting go of jump doesn't cut it
+## short, and he can't jump off the ground he was flung from.
+var _launched: bool = false
 
 
 func _init(movement_tuning: MovementTuning) -> void:
@@ -76,6 +79,19 @@ func step(velocity: Vector2, input_dir: float, jump_pressed: bool, jump_held: bo
 
 func is_dashing() -> bool:
 	return _dash_left > 0.0
+
+
+## Starts a launch: the caller sets the upward velocity (see launch_speed). Until the rise tops out, letting go of
+## jump doesn't cut it short, and a jump press can't replace it with a weaker jump.
+func launch() -> void:
+	_launched = true
+	_coyote_timer = 0.0
+	_jump_buffer_timer = 0.0
+
+
+## Upward speed (pixels per second) that rises height pixels under plain gravity.
+func launch_speed(height: float) -> float:
+	return sqrt(2.0 * tuning.gravity * height)
 
 
 func is_air_dashing() -> bool:
@@ -137,6 +153,7 @@ func _wall_jump() -> Vector2:
 	_wall_lock = tuning.wall_jump_lock_time
 	_air_dash_used = false
 	_carry_dash = false
+	_launched = false
 	if is_dashing():
 		_end_dash()
 	return Vector2(-_wall_side * tuning.wall_jump_push, tuning.wall_jump_velocity)
@@ -155,7 +172,7 @@ func _update_wall(wall_dir: float, on_floor: bool, delta: float) -> void:
 
 
 func _update_timers(jump_pressed: bool, on_floor: bool, delta: float) -> void:
-	if on_floor:
+	if on_floor and not _launched:
 		_coyote_timer = tuning.coyote_time
 	else:
 		_coyote_timer -= delta
@@ -183,6 +200,9 @@ func _horizontal(vx: float, input_dir: float, on_floor: bool, delta: float) -> f
 
 func _vertical(vy: float, jump_held: bool, delta: float) -> float:
 	var gravity := tuning.gravity
-	if vy < 0.0 and not jump_held:
+	if vy < 0.0 and not jump_held and not _launched:
 		gravity *= tuning.jump_release_gravity_mult
-	return minf(vy + gravity * delta, tuning.max_fall_speed)
+	var next := minf(vy + gravity * delta, tuning.max_fall_speed)
+	if next >= 0.0:
+		_launched = false
+	return next

@@ -484,3 +484,57 @@ func test_only_a_ground_dash_can_be_restarted() -> void:
 	_dash(Vector2.ZERO, 1.0, false)
 	assert_true(motion.is_air_dashing())
 	assert_false(motion.restart_dash(), "an air dash")
+
+
+# --- launches (a bending bamboo flinging him up) ---
+
+## Height a launch of the given speed reaches above where it started, stepping from on_floor for the first frame
+## (the bamboo flings him while he still stands on it). Holds jump the whole way when held is set, else never.
+func _launch_height(speed: float, held: bool) -> float:
+	motion.launch()
+	var v := Vector2(0.0, -speed)
+	var y := 0.0
+	var on_floor := true
+	var peak := 0.0
+	while true:
+		v = motion.step(v, 0.0, false, held, on_floor, DT)
+		on_floor = false
+		y += v.y * DT
+		peak = minf(peak, y)
+		if v.y >= 0.0:
+			return -peak
+	return -peak
+
+
+func test_launch_speed_reaches_the_asked_height() -> void:
+	var speed := motion.launch_speed(260.0)
+	assert_almost_eq(_launch_height(speed, true), 260.0, 12.0)
+
+
+func test_a_launch_rises_as_high_whether_jump_is_held_or_not() -> void:
+	var speed := motion.launch_speed(260.0)
+	var held := _launch_height(speed, true)
+	motion = PlatformerMotion.new(tuning)
+	var let_go := _launch_height(speed, false)
+	assert_almost_eq(let_go, held, 1.0, "letting go of jump does not cut a launch short")
+
+
+func test_a_jump_press_right_after_a_launch_does_not_turn_it_into_a_weaker_jump() -> void:
+	motion.launch()
+	var v := motion.step(Vector2(0.0, -1000.0), 0.0, true, true, true, DT)
+	assert_lt(v.y, tuning.jump_velocity - 200.0, "still flying up at launch speed")
+
+
+func test_after_the_peak_of_a_launch_jumps_work_as_usual() -> void:
+	_launch_height(motion.launch_speed(200.0), false)
+	var v := Vector2.ZERO
+	for i in 3:
+		v = _step(v, 0.0, false, false, true)
+	v = _step(v, 0.0, true, true, true)
+	assert_almost_eq(v.y, tuning.jump_velocity, 0.001)
+	for i in 3:
+		v = _step(v, 0.0, false, false, false)
+	var rising := v.y
+	v = _step(v, 0.0, false, false, false)
+	assert_almost_eq(v.y - rising, tuning.gravity * tuning.jump_release_gravity_mult * DT, 0.01,
+		"a plain jump is cut short again on letting go")
