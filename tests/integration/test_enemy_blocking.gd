@@ -51,6 +51,7 @@ func _hold(action: StringName, pressed: bool) -> void:
 	event.action = action
 	event.pressed = pressed
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func test_combat_tuning_gives_half_a_second_to_pass_through() -> void:

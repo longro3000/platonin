@@ -33,11 +33,13 @@ func _tap(action: StringName) -> void:
 	down.action = action
 	down.pressed = true
 	Input.parse_input_event(down)
+	Input.flush_buffered_events()
 	await wait_physics_frames(1)
 	var up := InputEventAction.new()
 	up.action = action
 	up.pressed = false
 	Input.parse_input_event(up)
+	Input.flush_buffered_events()
 
 
 func _shurikens() -> Array[Node]:
@@ -56,11 +58,13 @@ func _face_left() -> void:
 	event.action = &"move_left"
 	event.pressed = true
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 	await wait_physics_frames(2)
 	event = InputEventAction.new()
 	event.action = &"move_left"
 	event.pressed = false
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 	await wait_physics_frames(30)
 
 

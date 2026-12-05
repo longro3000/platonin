@@ -26,10 +26,12 @@ func _press_reset_key() -> void:
 	event.action = &"reset"
 	event.pressed = true
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 	event = InputEventAction.new()
 	event.action = &"reset"
 	event.pressed = false
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 ## Leaves the level in a played state: hurt, moved, an enemy defeated, a dummy hit, goal reached.
@@ -110,9 +112,11 @@ func test_fresh_level_is_playable() -> void:
 	event.action = &"move_right"
 	event.pressed = true
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 	await wait_physics_frames(20)
 	event = InputEventAction.new()
 	event.action = &"move_right"
 	event.pressed = false
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 	assert_gt(fresh.player.global_position.x, start_x + 20.0)

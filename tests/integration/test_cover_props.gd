@@ -48,6 +48,7 @@ func _hold(action: StringName, pressed: bool) -> void:
 	event.action = action
 	event.pressed = pressed
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func _half_width(prop: StaticBody2D) -> float:

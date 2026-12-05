@@ -47,6 +47,7 @@ func _hold(action: StringName, pressed: bool) -> void:
 	event.action = action
 	event.pressed = pressed
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func test_both_enemies_deal_one_heart_on_contact() -> void:

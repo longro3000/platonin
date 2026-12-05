@@ -144,6 +144,7 @@ func test_player_counts_as_on_its_platform_while_jumping() -> void:
 	jump.action = &"jump"
 	jump.pressed = true
 	Input.parse_input_event(jump)
+	Input.flush_buffered_events()
 	await wait_physics_frames(10)
 	assert_false(player.is_on_floor())
 	assert_eq(player.standing_on(), main_floor)
@@ -158,6 +159,7 @@ func test_keeps_chasing_a_player_who_jumps_on_its_platform() -> void:
 	jump.action = &"jump"
 	jump.pressed = true
 	Input.parse_input_event(jump)
+	Input.flush_buffered_events()
 	var start := samurai.position.x
 	await wait_seconds(0.4)
 	assert_lt(samurai.position.x, start - 40.0)

@@ -31,6 +31,7 @@ func _send(action: StringName, pressed: bool) -> void:
 	event.action = action
 	event.pressed = pressed
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func test_sprite_has_all_animations_with_expected_frames() -> void:

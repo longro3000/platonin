@@ -42,6 +42,7 @@ func _press(action: StringName) -> void:
 		event.action = action
 		event.pressed = pressed
 		Input.parse_input_event(event)
+		Input.flush_buffered_events()
 
 
 func test_every_level_belongs_to_chapter_one() -> void:

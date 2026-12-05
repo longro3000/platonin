@@ -39,11 +39,13 @@ func _tap(action: StringName) -> void:
 	down.action = action
 	down.pressed = true
 	Input.parse_input_event(down)
+	Input.flush_buffered_events()
 	await wait_physics_frames(1)
 	var up := InputEventAction.new()
 	up.action = action
 	up.pressed = false
 	Input.parse_input_event(up)
+	Input.flush_buffered_events()
 
 
 func test_faces_the_player() -> void:

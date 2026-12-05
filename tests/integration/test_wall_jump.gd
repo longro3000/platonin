@@ -44,6 +44,7 @@ func _send(action: StringName, pressed: bool) -> void:
 	event.action = action
 	event.pressed = pressed
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func test_pressing_into_a_wall_slows_the_fall() -> void:

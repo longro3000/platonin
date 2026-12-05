@@ -37,6 +37,7 @@ func _tap(action: StringName) -> void:
 		event.action = action
 		event.pressed = pressed
 		Input.parse_input_event(event)
+		Input.flush_buffered_events()
 		await wait_physics_frames(1)
 
 

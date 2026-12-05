@@ -30,6 +30,7 @@ func _press(action: StringName) -> void:
 	event.action = action
 	event.pressed = true
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func _release(action: StringName) -> void:
@@ -37,6 +38,7 @@ func _release(action: StringName) -> void:
 	event.action = action
 	event.pressed = false
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func test_falls_and_lands_on_platform() -> void:

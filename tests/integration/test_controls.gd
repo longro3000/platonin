@@ -29,6 +29,7 @@ func _press_key(key: Key) -> void:
 		event.keycode = key
 		event.pressed = pressed
 		Input.parse_input_event(event)
+		Input.flush_buffered_events()
 		await wait_physics_frames(2)
 
 
