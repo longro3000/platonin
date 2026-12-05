@@ -1,6 +1,6 @@
 # ABOUTME: Shared e2e driver that plays a level with real input events, following its route in tests/e2e/routes.gd:
-# ABOUTME: runs right, jumps, dashes and wall-jump climbs where told, rides platforms, smashes crates, hops obstacles, fights
-# ABOUTME: foes, and hands a boss fight to the bot that knows that boss (WardenBot, StalkerBot).
+# ABOUTME: runs right, jumps, dashes and wall-jump climbs where told, rides platforms and bamboo springs, smashes crates, hops
+# ABOUTME: obstacles, fights foes (waiting out rope ninjas' swings), and hands a boss fight to that boss's bot.
 extends RefCounted
 
 const Routes := preload("res://tests/e2e/routes.gd")
@@ -31,6 +31,15 @@ const ATTACK_GAP_FRAMES := 24
 const TAP_FRAMES := 2
 ## How close (as a fraction of its swing) a log must be to the route's "when" before the bot dashes past it.
 const LOG_TIMING_SLACK := 0.008
+## A rope ninja is dealt with once his anchor is this far ahead (or this far behind, still in reach).
+const NINJA_AHEAD := 420.0
+const NINJA_BEHIND := 40.0
+## Where the bot waits out a rope ninja's swing: this far short of his anchor, inside his trigger range but beyond
+## the reach of his blade at a standing ninja's height.
+const NINJA_WAIT := 180.0
+const NINJA_WAIT_SLACK := 6.0
+## While jumping onto a bamboo spring, how close to its stalk counts as over it.
+const SPRING_BOARD_REACH := 110.0
 
 var level: Level
 ## When false, the bot ignores enemies and just runs the route.
@@ -62,6 +71,9 @@ var _climb := 0
 ## True from the first jump of a wall-jump climb until it lands somewhere; and the wall it is heading for.
 var _climbing := false
 var _climb_dir := 1
+## Index of the route's bamboo spring in progress (or next up), and whether the bot has been flung by it.
+var _spring := 0
+var _flung := false
 
 
 func _init(start_level: Level) -> void:
@@ -87,6 +99,8 @@ func restart_on(fresh: Level) -> void:
 	_next_dash = 0
 	_climb = 0
 	_climbing = false
+	_spring = 0
+	_flung = false
 
 
 ## Call once per physics frame.
@@ -102,6 +116,10 @@ func step() -> void:
 	var enemy := _nearest_enemy_in_reach() if fights else null
 	if enemy:
 		_fight(enemy)
+		return
+	if fights and _drive_rope_ninjas():
+		return
+	if _drive_springs():
 		return
 	if _drive_rides():
 		return
@@ -210,6 +228,92 @@ func _drive_climbs() -> bool:
 	return true
 
 
+## Deals with the nearest living rope ninja ahead whose swing bottoms out at Hopmaru's height: waits NINJA_WAIT
+## short of his anchor (which sets off his swing but stays clear of it) until he hangs dazed at the bottom, then runs
+## in and slashes him. Returns true while in charge of movement.
+func _drive_rope_ninjas() -> bool:
+	var player := level.player
+	if not player.is_on_floor():
+		return false
+	var ninja := _nearest_rope_ninja()
+	if ninja == null:
+		return false
+	var wait_x := ninja.anchor().x - NINJA_WAIT
+	if ninja.brain_state() == RopeNinjaBrain.State.HANG:
+		var dx := ninja.global_position.x - player.global_position.x
+		if dx > SLASH_REACH:
+			_set_move(1)
+		elif dx < TOO_CLOSE:
+			_set_move(-1)
+		elif player.facing() < 0.0:
+			_set_move(1)
+		else:
+			_set_move(0)
+			if _attack_wait == 0:
+				_tap(&"slash")
+				_attack_wait = ATTACK_GAP_FRAMES
+		return true
+	var off := player.global_position.x - wait_x
+	if absf(off) <= NINJA_WAIT_SLACK:
+		_set_move(0)
+	else:
+		_set_move(-1 if off > 0.0 else 1)
+	return true
+
+
+func _nearest_rope_ninja() -> RopeNinja:
+	var player := level.player
+	var best: RopeNinja = null
+	for node in level.get_tree().get_nodes_in_group("enemies"):
+		var ninja := node as RopeNinja
+		if ninja == null or ninja.health.is_dead():
+			continue
+		var ahead := ninja.anchor().x - player.global_position.x
+		var bottom := ninja.anchor().y + (ninja.tuning as RopeNinjaTuning).rope_length
+		if ahead > NINJA_AHEAD or ahead < -NINJA_BEHIND or absf(bottom - player.global_position.y) > 24.0:
+			continue
+		if best == null or ahead < best.anchor().x - player.global_position.x:
+			best = ninja
+	return best
+
+
+## Rides the route's bamboo springs in order: from the floor the bamboo stands on, jumps up onto its top (steering for
+## the stalk), stands still until it flings, then once his feet are above the "land" floor steers right onto it.
+## Returns true while in charge of movement.
+func _drive_springs() -> bool:
+	var springs: Array = _route.get("springs", [])
+	if _spring >= springs.size():
+		return false
+	var spring: Dictionary = springs[_spring]
+	var bamboo: BendingBamboo = level.get_node(spring.bamboo)
+	var land: Platform = level.get_node(spring.land)
+	var player := level.player
+	if _flung:
+		if player.is_on_floor() and player.standing_on() == land:
+			_flung = false
+			_spring += 1
+			return false
+		if player.is_on_floor() and player.standing_on() != bamboo.top():
+			_flung = false  # fell short: start over from wherever he landed
+			return false
+		var feet := player.global_position.y + 16.0
+		_set_move(1 if feet < land.world_rect().position.y - 4.0 else 0)
+		return true
+	if player.is_on_floor() and player.standing_on() == bamboo.top():
+		_set_move(0)
+		return true
+	if not player.is_on_floor() and player.velocity.y < -400.0 and player.standing_on() == bamboo.top():
+		_flung = true
+		return true
+	var dx := bamboo.global_position.x - player.global_position.x
+	if absf(dx) > SPRING_BOARD_REACH:
+		return false
+	if player.is_on_floor() and _jump_hold_left == 0:
+		_start_jump()
+	_set_move(0 if absf(dx) < STEER_DEADZONE else int(signf(dx)))
+	return true
+
+
 ## Lets go of jump (if held) and presses it again, so the press counts as new.
 func _press_jump_again() -> void:
 	send(&"jump", false)
@@ -290,8 +394,8 @@ func _nearest_enemy_in_reach() -> Enemy:
 	var best_dist := INF
 	for node in level.get_tree().get_nodes_in_group("enemies"):
 		var enemy := node as Enemy
-		if enemy.health.is_dead():
-			continue
+		if enemy.health.is_dead() or enemy is RopeNinja:
+			continue  # rope ninjas are met in _drive_rope_ninjas
 		var offset := enemy.global_position - player.global_position
 		var reach := THROW_REACH if enemy.tuning.attack_kind == EnemyTuning.AttackKind.RANGED else MELEE_ENGAGE
 		if absf(offset.x) > reach or _floor_under(enemy) != player.standing_on():

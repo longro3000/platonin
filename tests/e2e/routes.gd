@@ -14,6 +14,9 @@ extends RefCounted
 ##   that floor (to tear a shoji screen or slip past a log); with "log", wait for that point of the log's swing first.
 ## off_route: enemies the bot never meets because they guard the other branch of a split route; every other enemy
 ##   must be defeated before the gate.
+## springs: bending bamboo in route order, {"bamboo": "BambooName", "land": "FloorName"}: jump up onto the bamboo's
+##   top, wait for its fling, then steer right onto the "land" floor once above it. Rope ninjas need no route: the bot
+##   waits out each swing short of his anchor and slashes him while he hangs dazed.
 ## dummies: training dummy attacks, {"x": ..., "action": &"throw" or &"slash"}, made while running past x.
 const ROUTES := {
 	"res://scenes/main.tscn": {
@@ -95,6 +98,21 @@ const ROUTES := {
 		"climbs": [{"on": "StreetC", "x": 2530.0, "first": 1}],
 		"dashes": [{"x": 4820.0, "on": "StreetD2"}],  # the shoji screen before the goal
 		"off_route": ["SamuraiStreetD"],  # the street under the roof rafts
+	},
+	"res://scenes/levels/level_3_1.tscn": {
+		"springs": [{"bamboo": "BambooA", "land": "CanopyA"}],
+	},
+	"res://scenes/levels/level_3_2.tscn": {
+		"springs": [{"bamboo": "BambooA", "land": "CanopyA"}, {"bamboo": "BambooB", "land": "CanopyB"}],
+	},
+	"res://scenes/levels/level_3_3.tscn": {
+		"jumps": [{"x": 2330.0, "on": "FloorB"}],
+		"springs": [{"bamboo": "BambooA", "land": "CanopyA"}, {"bamboo": "BambooC", "land": "CanopyC"}],
+	},
+	"res://scenes/levels/level_3_4.tscn": {
+		"jumps": [{"x": 230.0, "on": "FloorA"}, {"x": 2330.0, "on": "FloorB"}],
+		"rides": [{"platform": "RaftA", "from": "FloorA", "wait_x": 960.0}],
+		"springs": [{"bamboo": "BambooB", "land": "CanopyB"}],
 	},
 }
 
