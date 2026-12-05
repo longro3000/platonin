@@ -12,6 +12,8 @@ extends RefCounted
 ##   past x, bounce between its walls (first toward the "first" side) until landing on another floor.
 ## dashes: in route order, {"x": ..., "on": "FloorName", "log": "LogName", "when": 0..1}: dash right once past x on
 ##   that floor (to tear a shoji screen or slip past a log); with "log", wait for that point of the log's swing first.
+## off_route: enemies the bot never meets because they guard the other branch of a split route; every other enemy
+##   must be defeated before the gate.
 ## dummies: training dummy attacks, {"x": ..., "action": &"throw" or &"slash"}, made while running past x.
 const ROUTES := {
 	"res://scenes/main.tscn": {
@@ -76,6 +78,7 @@ const ROUTES := {
 			{"x": 3560.0, "on": "CellarE"},  # the cellar shoji
 		],
 		"climbs": [{"on": "StreetB", "x": 1515.0, "first": 1}, {"on": "CellarE", "x": 4255.0, "first": 1}],
+		"off_route": ["SamuraiStreetE", "SamuraiStreetE2"],  # the street branch; the bot takes the cellar
 	},
 }
 

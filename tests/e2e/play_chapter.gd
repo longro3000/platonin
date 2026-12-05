@@ -1,9 +1,11 @@
-# ABOUTME: End-to-end test for chapter 1 from the map: starting from a fresh save, the bot picks each level on the chapter
-# ABOUTME: map with real key presses, clears it, and comes back; locked stops can't be picked, and all five must be cleared.
+# ABOUTME: End-to-end test for a chapter from the map (`-- 2` for chapter 2, else 1): the bot picks each level with real key
+# ABOUTME: presses, clears it and comes back; locked stops can't be picked. Chapter 2 is reached by walking on from chapter 1.
 extends SceneTree
 
 const RouteBot := preload("res://tests/e2e/route_bot.gd")
+const Routes := preload("res://tests/e2e/routes.gd")
 const MAP_PATH := "res://scenes/chapter_map.tscn"
+const CAMPAIGN_PATH := "res://resources/campaign.tres"
 const E2E_SAVE := "user://e2e_progress.cfg"
 ## Frames allowed per level, counted from when it loads.
 const MAX_LEVEL_FRAMES := 3000
@@ -25,15 +27,31 @@ var _lock_check_frame := 0
 ## Set once Enter is pressed on the map, until the level starts.
 var _entering := false
 var _finished := false
+## The chapter to clear, and (for any chapter after the first) whether the bot still has to walk on into it.
+var _target: Chapter
+var _walking_on := false
 
 
 func _initialize() -> void:
 	_progress = root.get_node("Progress")
 	_progress.use_file(E2E_SAVE, true)
-	_show_map(load(MAP_PATH).instantiate())
+	var campaign: Campaign = load(CAMPAIGN_PATH)
+	var args := OS.get_cmdline_user_args()
+	_target = campaign.chapters[(int(args[0]) if not args.is_empty() else 1) - 1]
+	var map: ChapterMap = load(MAP_PATH).instantiate()
+	var earlier := campaign.before(_target)
+	if earlier:
+		# Every earlier chapter is cleared, and the player has just come back from the last level before this chapter.
+		for chapter in campaign.chapters.slice(0, campaign.chapters.find(_target)):
+			for path in chapter.levels:
+				_progress.mark_cleared(path)
+		map.just_cleared = earlier.levels[-1]
+		_walking_on = true
+	_show_map(map)
 	root.add_child(_map)
 	current_scene = _map
-	_chapter = _map.chapter
+	# The map picks its chapter when it is ready (after this frame); until the bot walks on, it is the one before.
+	_chapter = earlier if earlier else _target
 
 
 func _show_map(map: ChapterMap) -> void:
@@ -61,6 +79,9 @@ func _use_map() -> void:
 		return
 	if _entering or not _map.is_listening():
 		return
+	if _walking_on:
+		_walk_on_into_target()
+		return
 	if not _checked_lock:
 		_checked_lock = true
 		_lock_check_frame = _frames
@@ -69,7 +90,7 @@ func _use_map() -> void:
 	if _frames < _lock_check_frame + 4:
 		return
 	if _expect_stop == 0 and _map.selected != 0:
-		_fail("the cursor moved onto locked level 1-2")
+		_fail("the cursor moved onto locked level %s" % _chapter.level_code(_chapter.levels[1]))
 		return
 	if _cleared.size() == _chapter.levels.size():
 		_finish_on_map()
@@ -77,6 +98,21 @@ func _use_map() -> void:
 	if _map.selected == _expect_stop:
 		_tap(KEY_ENTER)
 		_entering = true
+
+
+## On the last stop of the chapter before, the way on must be shown, and Right must open the target chapter.
+func _walk_on_into_target() -> void:
+	if _map.chapter == _target:
+		_walking_on = false
+		_chapter = _target
+		_frames = 0
+		print("E2E walked on from the map into chapter %d" % _target.number)
+		return
+	if not _map.get_node("UI/NextChapterLabel").visible:
+		_fail("chapter %d is cleared but the map shows no way on" % (_target.number - 1))
+		return
+	if _frames % 10 == 1:
+		_tap(KEY_RIGHT)
 
 
 func _play_level() -> void:
@@ -104,7 +140,9 @@ func _on_level_started(level: Level) -> void:
 
 
 func _on_completed() -> void:
-	var alive := get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool: return not e.health.is_dead())
+	var off_route: Array = Routes.for_level(_level.scene_file_path).get("off_route", [])
+	var alive := get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool:
+		return not e.health.is_dead() and not off_route.has(String(e.name)))
 	if not alive.is_empty():
 		_fail("reached the gate with enemies still standing: %s" % [alive.map(func(e: Node) -> String: return e.name)])
 		return
