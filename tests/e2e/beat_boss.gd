@@ -1,14 +1,18 @@
-# ABOUTME: End-to-end boss fight on 1-6 with real key presses, at rage 3 from three earlier lost runs: the gate shuts, the
-# ABOUTME: intro holds Hopmaru, the bot beats the Gate Warden in both phases, his skill card shows, the goal is reached.
+# ABOUTME: End-to-end boss fight of a chapter (`-- 2` for chapter 2, else 1) with real key presses, at rage 3: the gate shuts,
+# ABOUTME: the intro holds Hopmaru, the bot beats the boss in both phases, his skill card shows, the goal is reached.
 extends SceneTree
 
 const RouteBot := preload("res://tests/e2e/route_bot.gd")
-const BOSS_PATH := "res://scenes/levels/level_1_6.tscn"
+const CAMPAIGN_PATH := "res://resources/campaign.tres"
 const E2E_SAVE := "user://e2e_progress.cfg"
 const RAGE := 3
 const MAX_FRAMES := 9000
 
 var _progress: ProgressStore
+## The chapter's boss level, and how the boss is named in a sentence.
+var _boss_path: String
+var _called: String
+var _skill: StringName
 var _level: Level
 var _bot: RouteBot
 var _frame := 0
@@ -26,13 +30,19 @@ var _max_hp := 0
 func _initialize() -> void:
 	_progress = root.get_node("Progress")
 	_progress.use_file(E2E_SAVE, true)
+	var campaign: Campaign = load(CAMPAIGN_PATH)
+	var args := OS.get_cmdline_user_args()
+	var chapter: Chapter = campaign.chapters[(int(args[0]) if not args.is_empty() else 1) - 1]
+	_boss_path = chapter.boss_level
+	_called = chapter.boss.called
+	_skill = chapter.boss.skill
 	for i in RAGE:
-		_progress.add_extra_foe(BOSS_PATH, 10)
-	_level = load(BOSS_PATH).instantiate()
+		_progress.add_extra_foe(_boss_path, 10)
+	_level = load(_boss_path).instantiate()
 	root.add_child(_level)
 	current_scene = _level
 	_bot = RouteBot.new(_level)
-	_level.restarted.connect(func(_fresh: Level) -> void: _fail("lost the run against the Gate Warden"))
+	_level.restarted.connect(func(_fresh: Level) -> void: _fail("lost the run against " + _called))
 	_level.completed.connect(_on_completed)
 
 
@@ -76,22 +86,21 @@ func _on_completed() -> void:
 		"the intro held Hopmaru under the name card": _saw_intro,
 		"the entry gate shut behind him": _saw_gate_shut,
 		"the boss bar showed": _saw_bar,
-		"the Warden roared into phase two": _saw_phase_two,
+		"the boss roared into phase two": _saw_phase_two,
 		"the final blow played in slow motion": _saw_slow_motion,
-		"the Warden was beaten before the goal": _defeated_at > 0,
+		"the boss was beaten before the goal": _defeated_at > 0,
 		"time runs normally again": Engine.time_scale == 1.0,
 		"the skill card held Hopmaru while it showed": _saw_skill_card,
-		"the spear charge is learned and saved": _level.player.knows_skill(&"spear_charge") \
-			and _progress.progress.knows_skill(&"spear_charge"),
-		"the level is saved as cleared": _progress.progress.is_cleared(BOSS_PATH),
+		"his skill is learned and saved": _level.player.knows_skill(_skill) and _progress.progress.knows_skill(_skill),
+		"the level is saved as cleared": _progress.progress.is_cleared(_boss_path),
 		"the HUD says chapter complete": _level.complete_label.text == "Chapter complete!",
 	}
 	for check: String in checks:
 		if not checks[check]:
 			_fail("expected: " + check)
 			return
-	print("E2E PASS: beat the Gate Warden (rage %d, %d hp) in %d frames with %d / %d hearts left" % [
-		RAGE, _max_hp, _defeated_at, _level.player.health.hp, _level.player.health.max_hp])
+	print("E2E PASS: beat %s (rage %d, %d hp) in %d frames with %d / %d hearts left" % [
+		_called, RAGE, _max_hp, _defeated_at, _level.player.health.hp, _level.player.health.max_hp])
 	_finish(0)
 
 

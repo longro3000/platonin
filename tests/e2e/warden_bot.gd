@@ -1,4 +1,4 @@
-# ABOUTME: Boss fight brain for the e2e RouteBot: reads the boss's state and answers each move the way a player would
+# ABOUTME: Gate Warden fight brain for the e2e RouteBot: reads his state and answers each move the way a player would
 # ABOUTME: (jump the charge and the sweep, punish the stun, run from the slam, jump shockwaves, keep away in between).
 extends RefCounted
 

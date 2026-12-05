@@ -40,5 +40,8 @@ godot --headless --fixed-fps 60 -s res://tests/e2e/lose_a_run.gd
 echo "== End-to-end secret heart =="
 godot --headless --fixed-fps 60 -s res://tests/e2e/find_secret.gd
 
-echo "== End-to-end boss fight =="
-godot --headless --fixed-fps 60 -s res://tests/e2e/beat_boss.gd
+echo "== End-to-end boss fight, chapter 1 =="
+godot --headless --fixed-fps 60 -s res://tests/e2e/beat_boss.gd -- 1
+
+echo "== End-to-end boss fight, chapter 2 =="
+godot --headless --fixed-fps 60 -s res://tests/e2e/beat_boss.gd -- 2

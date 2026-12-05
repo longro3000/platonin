@@ -56,7 +56,7 @@ const ROUTES := {
 			{"platform": "Lift", "from": "Island", "wait_x": 2364.0},
 		],
 	},
-	"res://scenes/levels/level_1_6.tscn": {},  # the boss arena: BossBot fights the Gate Warden, then the bot runs on
+	"res://scenes/levels/level_1_6.tscn": {},  # the boss arena: WardenBot fights the Gate Warden, then the bot runs on
 	"res://scenes/levels/level_2_1.tscn": {
 		"jumps": [{"x": 240.0, "on": "StreetA"}, {"x": 2520.0, "on": "CellarA"}],
 		"climbs": [{"on": "StreetA", "x": 800.0, "first": 1}, {"on": "CellarA", "x": 2720.0, "first": 1}],
@@ -81,6 +81,7 @@ const ROUTES := {
 		"climbs": [{"on": "StreetB", "x": 1515.0, "first": 1}, {"on": "CellarE", "x": 4255.0, "first": 1}],
 		"off_route": ["SamuraiStreetE", "SamuraiStreetE2"],  # the street branch; the bot takes the cellar
 	},
+	"res://scenes/levels/level_2_5.tscn": {},  # the boss arena: StalkerBot fights Tsukikage, then the bot runs on
 	"res://scenes/levels/level_2_4.tscn": {
 		# Each raft ends a jump short of the next floor: jump off its far end. The lift is never needed.
 		"jumps": [{"x": 190.0, "on": "StreetA"}, {"x": 1000.0, "on": "RaftA"}, {"x": 1970.0, "on": "RaftB"},
