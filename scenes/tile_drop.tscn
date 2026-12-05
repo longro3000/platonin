@@ -1,0 +1,23 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/tile_drop.gd" id="1_tile"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stalker_fx.png" id="2_fx"]
+
+[sub_resource type="RectangleShape2D" id="Shape_tile"]
+size = Vector2(28, 28)
+
+[sub_resource type="AtlasTexture" id="Atlas_tile"]
+atlas = ExtResource("2_fx")
+region = Rect2(0, 0, 16, 16)
+
+[node name="TileDrop" type="Area2D"]
+script = ExtResource("1_tile")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -14)
+shape = SubResource("Shape_tile")
+
+[node name="Tile" type="Sprite2D" parent="."]
+position = Vector2(0, -16)
+scale = Vector2(2, 2)
+texture = SubResource("Atlas_tile")

@@ -1,0 +1,31 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/thrown_star.gd" id="1_star"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shuriken.png" id="2_sheet"]
+
+[sub_resource type="RectangleShape2D" id="Shape_star"]
+size = Vector2(14, 14)
+
+[sub_resource type="AtlasTexture" id="Atlas_star_0"]
+atlas = ExtResource("2_sheet")
+region = Rect2(0, 0, 8, 8)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_star"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_star_0")}],
+"loop": true,
+"name": &"spin",
+"speed": 1.0
+}]
+
+[node name="ThrownStar" type="Area2D"]
+script = ExtResource("1_star")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Shape_star")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+modulate = Color(1, 0.55, 0.55, 1)
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_star")
+animation = &"spin"

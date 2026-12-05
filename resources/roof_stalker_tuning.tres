@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StalkerTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/stalker_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+display_name = "Tsukikage"
+epithet = "Roof Stalker of the Moonlit Town"
+max_hp = 20
+skill = &"dive_strike"
+skill_name = "Dive Strike"
+skill_how_to = "Down + C in the air: plunge straight down onto whatever is below"
