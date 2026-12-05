@@ -1,5 +1,5 @@
 # ABOUTME: Integration tests for the chapter map: stops locked/open/cleared from saved progress, a cursor that only visits
-# ABOUTME: open stops, starting levels by key or click, the walk after a clear, and walking on into the next chapter.
+# ABOUTME: open stops, starting levels by key or click, the walk after a clear, the next chapter, and resetting a chapter.
 extends GutTest
 
 const MapScene := preload("res://scenes/chapter_map.tscn")
@@ -296,3 +296,73 @@ func test_after_clearing_chapter_two_s_first_level_hopmaru_walks_on_within_it() 
 	assert_eq(map.chapter, chapter_two)
 	await wait_seconds(map.reveal_delay + map.WALK_TIME + 0.2)
 	assert_eq(map.selected, 1)
+
+
+# --- secret hearts and extra foes ---
+
+func _reset_button() -> Button:
+	return map.get_node("UI/ResetChapterButton")
+
+
+func test_the_chapter_says_whether_its_secret_heart_is_found() -> void:
+	await _open_map()
+	assert_string_contains(map.get_node("UI/ProgressLabel").text, "Secret heart: hidden")
+	map.free()
+	Progress.mark_secret_found(chapter.levels[3])
+	await _open_map()
+	assert_string_contains(map.get_node("UI/ProgressLabel").text, "Secret heart: found")
+
+
+func test_a_level_shows_how_many_extra_foes_it_holds() -> void:
+	Progress.add_extra_foe(chapter.levels[0], 5)
+	await _open_map()
+	assert_string_contains(map.get_node("UI/InfoLabel").text, "+1 extra foe")
+	map.free()
+	Progress.add_extra_foe(chapter.levels[0], 5)
+	await _open_map()
+	assert_string_contains(map.get_node("UI/InfoLabel").text, "+2 extra foes")
+
+
+func test_reset_chapter_shows_only_while_the_chapter_has_extra_foes() -> void:
+	await _open_map()
+	assert_false(_reset_button().visible)
+	map.free()
+	Progress.add_extra_foe(chapter.levels[0], 5)
+	await _open_map()
+	assert_true(_reset_button().visible)
+	assert_string_contains(_reset_button().text, "(R)")
+
+
+func _penalise_both_chapters() -> void:
+	_clear_chapter_one()
+	Progress.add_extra_foe(chapter.levels[0], 5)
+	Progress.add_extra_foe(chapter.levels[4], 5)
+	Progress.add_extra_foe(chapter_two.levels[0], 5)
+
+
+func test_r_sends_away_the_shown_chapter_s_extra_foes_and_keeps_the_rest() -> void:
+	_penalise_both_chapters()
+	await _open_map(chapter.levels[4])
+	await _press(&"reset")
+	assert_eq(Progress.progress.chapter_extra_foes(chapter), 0)
+	assert_eq(Progress.progress.extra_foes(chapter_two.levels[0]), 1, "other chapters keep theirs")
+	assert_eq(Progress.progress.cleared_count(chapter), 5, "cleared levels stay cleared")
+	assert_false(_reset_button().visible)
+	assert_false(map.get_node("UI/InfoLabel").text.contains("extra foe"))
+
+
+func test_the_reset_chapter_button_does_the_same() -> void:
+	_penalise_both_chapters()
+	await _open_map(chapter.levels[4])
+	await _click(_reset_button().get_global_rect().get_center())
+	assert_eq(Progress.progress.chapter_extra_foes(chapter), 0)
+	assert_false(_reset_button().visible)
+	assert_null(started, "the click does not start a level")
+
+
+func test_r_does_nothing_when_there_is_nothing_to_reset() -> void:
+	_clear_levels(2)
+	await _open_map()
+	await _press(&"reset")
+	assert_eq(Progress.progress.cleared_count(chapter), 2)
+	assert_null(started)

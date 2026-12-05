@@ -1,5 +1,5 @@
 # ABOUTME: The chapter map: a road with one stop per level of a chapter, locked until the one before is cleared.
-# ABOUTME: Left/right moves Hopmaru between open stops and on into the next open chapter; Space/Enter or a click plays.
+# ABOUTME: Left/right moves between open stops and chapters; Space/Enter or a click plays; R resets the chapter's foes.
 class_name ChapterMap
 extends Node2D
 
@@ -46,9 +46,11 @@ var _deaf_left: float = 0.0
 @onready var _prev_chapter: Label = $UI/PrevChapterLabel
 @onready var _next_chapter: Label = $UI/NextChapterLabel
 @onready var _backdrop: Backdrop = $Backdrop
+@onready var _reset_chapter: Button = $UI/ResetChapterButton
 
 
 func _ready() -> void:
+	_reset_chapter.pressed.connect(reset_chapter)
 	if chapter == null:
 		chapter = _opening_chapter()
 	_show(chapter)
@@ -97,8 +99,11 @@ func _show(shown: Chapter) -> void:
 	_road.set_road(chapter.map_stops, lit)
 	_backdrop.set_tint(chapter.map_tint)
 	_title.text = "Chapter %d  -  %s" % [chapter.number, chapter.title]
-	_progress_label.text = "%d / %d cleared" % [progress.cleared_count(chapter), chapter.levels.size()]
+	var secret := "found" if progress.chapter_secret_found(chapter) else "hidden"
+	_progress_label.text = "%d / %d cleared   -   Secret heart: %s" % [
+		progress.cleared_count(chapter), chapter.levels.size(), secret]
 	_complete.visible = progress.is_chapter_cleared(chapter)
+	_reset_chapter.visible = progress.chapter_extra_foes(chapter) > 0
 	var earlier := campaign.before(chapter)
 	var later := campaign.after(chapter)
 	_prev_chapter.visible = earlier != null
@@ -140,6 +145,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_step(1)
 	elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"jump"):
 		_start_selected()
+	elif event.is_action_pressed(&"reset"):
+		reset_chapter()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_click(get_canvas_transform().affine_inverse() * event.position)
 
@@ -189,6 +196,9 @@ func _select(index: int, walk: bool) -> void:
 	var path := chapter.levels[index]
 	var status := "Cleared" if _progress().is_cleared(path) else "New"
 	_info.text = "%s  %s  -  %s" % [chapter.level_code(path), chapter.title_of(path), status]
+	var extra := _progress().extra_foes(path)
+	if extra > 0:
+		_info.text += "  -  +%d extra foe%s" % [extra, "" if extra == 1 else "s"]
 	var target := all_stops[index].position + CURSOR_LIFT
 	if _walk:
 		_walk.kill()
@@ -197,6 +207,15 @@ func _select(index: int, walk: bool) -> void:
 		_walk.tween_property(_cursor, "position", target, WALK_TIME)
 	else:
 		_cursor.position = target
+
+
+## Sends away every extra foe the shown chapter's levels gained from lost runs. Cleared levels and secret hearts stay.
+func reset_chapter() -> void:
+	if _progress().chapter_extra_foes(chapter) == 0:
+		return
+	ProgressStore.of(self).clear_extra_foes(chapter)
+	_show(chapter)
+	_select(selected, false)
 
 
 func _click(at: Vector2) -> void:
