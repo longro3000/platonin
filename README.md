@@ -143,6 +143,7 @@ and the way splits: dash jump a 140px street gap, or drop into the cellar and cl
 | 2-1 Tiled Rooftops | `scenes/levels/level_2_1.tscn` | 5 | spikes, crumbling roof plank | the first wall-jump shaft up to the roofs, a cellar drop and climb back out |
 | 2-2 Canal Cellars | `scenes/levels/level_2_2.tscn` | 5 | two cellar logs, a shoji screen, a crumbling canal bridge | logs swinging out of step, steps up to a guarded roof |
 | 2-3 Lantern Keep | `scenes/levels/level_2_3.tscn` | 7 | spikes on street, roof and cellar, two logs, two shoji screens, crumbling roof bridge | a shoji gate then a dash jump, the keep climb, a street or cellar finish |
+| 2-4 Drifting Eaves | `scenes/levels/level_2_4.tscn` | 7 (3 riding rafts) | spikes, two logs and a shoji in the street, a crumbling street bridge, a shoji before the goal | moving platforms with foes on them: a raft over a cellar canal (a lift climbs back out), a samurai's raft over a pit, then roof rafts carrying a samurai and an archer above the street |
 
 ### Hazards
 
@@ -200,6 +201,9 @@ between**: hide behind a wall or block (e.g. left of the step block on the samur
 won't see you. Other enemies don't block the view. Mid-jump, Hopmaru still counts as on the platform he
 jumped from. When an enemy loses sight of him, it patrols around **the spot where it lost him** instead
 of returning to its post. They stop at ledges and walls. They are solid: they block Hopmaru and stop walking when they bump into him.
+An enemy posted on a **moving platform rides it**, patrolling around a post that travels with the platform; it
+spots Hopmaru once he boards. Riders follow `Platform.target_position()`, the spot the platform moves to this
+frame (its synced `global_position` only catches up after the physics step).
 
 | Enemy | HP | Sight | Movement | Attack | Hit reaction | Tuning |
 |---|---|---|---|---|---|---|

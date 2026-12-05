@@ -274,8 +274,11 @@ func test_right_from_the_last_stop_walks_on_into_chapter_two() -> void:
 	await _press(&"move_right")
 	assert_eq(map.chapter, chapter_two)
 	assert_eq(map.selected, 0)
-	assert_eq(map.stops().size(), 3)
-	assert_eq(_states(), [MapStop.State.OPEN, MapStop.State.LOCKED, MapStop.State.LOCKED])
+	assert_eq(map.stops().size(), chapter_two.levels.size())
+	var states := _states()
+	assert_eq(states[0], MapStop.State.OPEN)
+	assert_true(states.slice(1).all(func(state: MapStop.State) -> bool: return state == MapStop.State.LOCKED),
+		"the rest locked: %s" % [states])
 	assert_string_contains(map.get_node("UI/TitleLabel").text, "Chapter 2")
 	assert_string_contains(map.get_node("UI/InfoLabel").text, "2-1")
 	assert_false(map.get_node("UI/ChapterCompleteLabel").visible)

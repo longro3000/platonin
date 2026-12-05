@@ -81,6 +81,20 @@ const ROUTES := {
 		"climbs": [{"on": "StreetB", "x": 1515.0, "first": 1}, {"on": "CellarE", "x": 4255.0, "first": 1}],
 		"off_route": ["SamuraiStreetE", "SamuraiStreetE2"],  # the street branch; the bot takes the cellar
 	},
+	"res://scenes/levels/level_2_4.tscn": {
+		# Each raft ends a jump short of the next floor: jump off its far end. The lift is never needed.
+		"jumps": [{"x": 190.0, "on": "StreetA"}, {"x": 1000.0, "on": "RaftA"}, {"x": 1970.0, "on": "RaftB"},
+			{"x": 3440.0, "on": "RaftD"}, {"x": 4240.0, "on": "RaftF"}],
+		"rides": [
+			{"platform": "RaftA", "from": "StreetA", "wait_x": 660.0},
+			{"platform": "RaftB", "from": "StreetB", "wait_x": 1460.0},
+			{"platform": "RaftD", "from": "RoofC", "wait_x": 2900.0},
+			{"platform": "RaftF", "from": "RoofE", "wait_x": 3720.0},
+		],
+		"climbs": [{"on": "StreetC", "x": 2530.0, "first": 1}],
+		"dashes": [{"x": 4820.0, "on": "StreetD2"}],  # the shoji screen before the goal
+		"off_route": ["SamuraiStreetD"],  # the street under the roof rafts
+	},
 }
 
 

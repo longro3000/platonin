@@ -6,6 +6,6 @@
 script = ExtResource("1_chapter")
 number = 2
 title = "Moonlit Castle Town"
-levels = PackedStringArray("res://scenes/levels/level_2_1.tscn", "res://scenes/levels/level_2_2.tscn", "res://scenes/levels/level_2_3.tscn")
-map_stops = PackedVector2Array(250, 580, 640, 548, 1030, 594)
+levels = PackedStringArray("res://scenes/levels/level_2_1.tscn", "res://scenes/levels/level_2_2.tscn", "res://scenes/levels/level_2_3.tscn", "res://scenes/levels/level_2_4.tscn")
+map_stops = PackedVector2Array(200, 580, 480, 548, 760, 594, 1040, 556)
 map_tint = Color(0.55, 0.57, 0.84, 1)

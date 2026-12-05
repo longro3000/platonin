@@ -67,10 +67,10 @@ func _right(platform: Platform) -> float:
 	return platform.position.x + platform.size.x / 2.0
 
 
-## The still platform an enemy stands on, or null.
+## The platform an enemy stands on (a still one, or a moving one it rides), or null.
 func _floor_of(level: Level, enemy: Enemy) -> Platform:
 	for platform in _platforms(level):
-		if platform.travel == Vector2.ZERO and is_equal_approx(enemy.position.y + 16.0, _top(platform)) \
+		if is_equal_approx(enemy.position.y + 16.0, _top(platform)) \
 				and enemy.position.x > _left(platform) and enemy.position.x < _right(platform):
 			return platform
 	return null
@@ -117,12 +117,12 @@ func test_pits_are_deadly_everywhere() -> void:
 			assert_lt(_top(platform), level.kill_y, "%s: %s sits above the kill line" % [path, platform.name])
 
 
-func test_enemies_stand_on_still_ground_away_from_its_edges() -> void:
+func test_enemies_stand_on_ground_away_from_its_edges() -> void:
 	for path in _all_levels():
 		var level := _open(path)
 		for enemy in _enemies(level):
 			var floor := _floor_of(level, enemy)
-			assert_not_null(floor, "%s: %s stands on a still platform" % [path, enemy.name])
+			assert_not_null(floor, "%s: %s stands on a platform" % [path, enemy.name])
 			if floor == null:
 				continue
 			var room := minf(enemy.position.x - _left(floor), _right(floor) - enemy.position.x)
@@ -231,10 +231,10 @@ func _tallest_shaft(level: Level) -> float:
 	return best
 
 
-func test_shipped_chapter_two_has_three_levels() -> void:
+func test_shipped_chapter_two_has_four_levels() -> void:
 	var two := _chapter_two()
 	assert_eq(two.number, 2)
-	assert_eq(two.levels.size(), 3)
+	assert_eq(two.levels.size(), 4)
 	for path in two.levels:
 		assert_true(ResourceLoader.exists(path), "%s exists" % path)
 		assert_eq(_open(path).chapter, two, "%s belongs to chapter 2" % path)
