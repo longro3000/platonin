@@ -185,3 +185,43 @@ func test_a_spear_charge_shares_the_katana_cooldown() -> void:
 func test_a_plain_slash_is_not_a_spear_charge() -> void:
 	combat.try_slash()
 	assert_false(combat.is_spear_charging())
+
+
+# --- dive strike ---
+
+func test_a_dive_strike_lasts_until_it_is_ended_with_its_own_pose() -> void:
+	assert_true(combat.try_dive_strike())
+	assert_true(combat.is_dive_striking())
+	assert_eq(combat.attack_pose(), &"dive_strike")
+	_tick_for(3.0)
+	assert_true(combat.is_dive_striking(), "a plunge has no time limit: it lasts until the landing")
+	assert_eq(combat.attack_pose(), &"dive_strike")
+	assert_false(combat.is_slashing())
+	assert_false(combat.is_spinning())
+	combat.end_dive_strike()
+	assert_false(combat.is_dive_striking())
+
+
+func test_a_dive_strike_holds_its_pose_briefly_after_landing() -> void:
+	combat.try_dive_strike()
+	combat.end_dive_strike()
+	assert_eq(combat.attack_pose(), &"dive_strike")
+	_tick_for(tuning.dive_strike_land_time + 0.02)
+	assert_eq(combat.attack_pose(), &"")
+
+
+func test_a_dive_strike_shares_the_katana_cooldown() -> void:
+	assert_false(combat.try_slash() and combat.try_dive_strike(), "not while the katana is busy")
+	_tick_for(tuning.slash_cooldown + 0.02)
+	assert_true(combat.try_dive_strike())
+	assert_false(combat.try_slash(), "nothing else during the plunge")
+	combat.end_dive_strike()
+	assert_false(combat.try_slash())
+	_tick_for(tuning.dive_strike_cooldown + 0.02)
+	assert_true(combat.try_slash())
+
+
+func test_ending_without_a_dive_strike_changes_nothing() -> void:
+	combat.try_slash()
+	combat.end_dive_strike()
+	assert_true(combat.is_slashing())

@@ -48,6 +48,17 @@ extends Resource
 ## How far a struck foe is tossed back behind him, the way he came (it never leaves its floor).
 @export var spear_charge_shove: float = 48.0
 
+## Dive strike (learned from Tsukikage): Down + C in the air plunges straight down, striking each target it meets once,
+## then bursts around Hopmaru's feet as he lands.
+@export var dive_strike_speed: float = 700.0
+@export var dive_strike_damage: int = 3
+## Reach of the landing burst around his feet, and its damage.
+@export var dive_burst_radius: float = 48.0
+@export var dive_burst_damage: int = 2
+## Seconds the landing pose holds, and before the katana is ready again after landing.
+@export var dive_strike_land_time: float = 0.15
+@export var dive_strike_cooldown: float = 0.3
+
 ## Shuriken damage per hit.
 @export var shuriken_damage: int = 1
 ## Shuriken flight speed in pixels per second.

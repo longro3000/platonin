@@ -1,5 +1,5 @@
-# ABOUTME: Pure timing rules for player attacks: cooldowns, hit windows (slash, air spin, dash slash, spear charge), poses.
-# ABOUTME: Has no scene dependencies so it can be unit tested frame by frame.
+# ABOUTME: Pure timing rules for player attacks: cooldowns, hit windows (slash, air spin, dash slash, spear charge, dive
+# ABOUTME: strike), poses. Has no scene dependencies so it can be unit tested frame by frame.
 class_name CombatState
 extends RefCounted
 
@@ -69,6 +69,26 @@ func try_spear_charge(seconds: float) -> bool:
 	return true
 
 
+## Starts a dive strike if the katana is ready. It lasts until end_dive_strike (Hopmaru lands). Returns whether it started.
+func try_dive_strike() -> bool:
+	if _slash_cooldown > 0.0:
+		return false
+	_slash_cooldown = INF
+	_slash_active = INF
+	_katana_move = &"dive_strike"
+	_show_pose(&"dive_strike", INF)
+	return true
+
+
+## Ends a dive strike as Hopmaru lands: the pose holds a moment, and the katana is ready after its cooldown.
+func end_dive_strike() -> void:
+	if not is_dive_striking():
+		return
+	_slash_active = 0.0
+	_slash_cooldown = tuning.dive_strike_cooldown
+	_pose_timer = tuning.dive_strike_land_time
+
+
 ## Starts a throw if a shuriken is ready. Returns whether it started.
 func try_throw() -> bool:
 	if _throw_cooldown > 0.0:
@@ -96,6 +116,11 @@ func is_dash_slashing() -> bool:
 ## True for the whole spear charge.
 func is_spear_charging() -> bool:
 	return _slash_active > 0.0 and _katana_move == &"spear_charge"
+
+
+## True from the start of a dive strike until it is ended.
+func is_dive_striking() -> bool:
+	return _slash_active > 0.0 and _katana_move == &"dive_strike"
 
 
 ## Index of the dash slash strike that can hit right now (0 or 1), or -1 between strikes or with no dash slash.
