@@ -1,5 +1,5 @@
 # ABOUTME: Level rules: spawning, pits (a heart, then back on safe ground), lost runs (a fresh level with one more foe,
-# ABOUTME: saved), the goal, R to reset and the way back to the chapter map. Keeps the HUD in sync.
+# ABOUTME: saved), secret hearts, the goal, R to reset and the way back to the chapter map. Keeps the HUD in sync.
 class_name Level
 extends Node2D
 
@@ -61,6 +61,8 @@ func _ready() -> void:
 	complete_label.visible = false
 	player.health_changed.connect(health_bar.show_health)
 	player.died.connect(_on_player_died)
+	player.raise_max_hearts(ProgressStore.of(self).progress.secret_hearts())
+	_hide_or_watch_secret_hearts()
 	health_bar.show_health(player.health.hp, player.health.max_hp)
 	reset_button.pressed.connect(restart)
 	map_button.pressed.connect(back_to_map)
@@ -148,6 +150,22 @@ func _bring_extra_foes() -> void:
 		originals[i].add_sibling(copy)
 	foes_label.visible = extra > 0
 	foes_label.text = "Extra foes: %d / %d" % [extra, _original_foes]
+
+
+## A secret heart already found is gone; one still hidden is watched for Hopmaru picking it up.
+func _hide_or_watch_secret_hearts() -> void:
+	for child in get_children():
+		if child is SecretHeart:
+			if ProgressStore.of(self).progress.is_secret_found(scene_file_path):
+				child.free()
+			else:
+				child.collected.connect(_on_secret_heart_collected)
+
+
+func _on_secret_heart_collected() -> void:
+	ProgressStore.of(self).mark_secret_found(scene_file_path)
+	player.raise_max_hearts(1)
+	_notice("Secret heart!  Max hearts +1")
 
 
 func _danger_zones() -> Array:

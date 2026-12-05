@@ -27,6 +27,12 @@ const TILES := {
 		style = value
 		queue_redraw()
 
+## Shifts the tile pattern (in pixels), so pieces cut from one bigger wall keep its bricks lined up.
+@export var tile_offset: Vector2 = Vector2.ZERO:
+	set(value):
+		tile_offset = value
+		queue_redraw()
+
 @export_group("Movement")
 ## Offset from the placed position to the far end of the route. Zero keeps the platform still.
 @export var travel: Vector2 = Vector2.ZERO
@@ -81,12 +87,21 @@ func _apply_size() -> void:
 
 
 func _draw() -> void:
-	var tiles := tile_textures()
-	var art_size := size / PIXEL_SCALE
+	Platform.draw_tiles(self, size, style, tile_offset)
+
+
+## Draws a size-sized block of the style's tiles centered on the item's origin, the pattern shifted by tile_offset
+## pixels. The item needs texture_repeat enabled. Shared with false walls, so they look like the walls around them.
+static func draw_tiles(item: CanvasItem, block_size: Vector2, block_style: Style, offset: Vector2) -> void:
+	var tiles: Array = TILES[block_style]
+	var art_size := block_size / PIXEL_SCALE
+	var art_offset := offset / PIXEL_SCALE
 	var origin := -art_size / 2.0
 	var top_height := minf(TILE_PX, art_size.y)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(PIXEL_SCALE, PIXEL_SCALE))
-	draw_texture_rect(tiles[0], Rect2(origin, Vector2(art_size.x, top_height)), true)
+	item.draw_set_transform(Vector2.ZERO, 0.0, Vector2(PIXEL_SCALE, PIXEL_SCALE))
+	var top := Vector2(art_size.x, top_height)
+	item.draw_texture_rect_region(tiles[0], Rect2(origin, top), Rect2(art_offset, top))
 	if art_size.y > top_height:
-		var fill_origin := origin + Vector2(0.0, top_height)
-		draw_texture_rect(tiles[1], Rect2(fill_origin, Vector2(art_size.x, art_size.y - top_height)), true)
+		var fill := Vector2(art_size.x, art_size.y - top_height)
+		var fill_offset := art_offset + Vector2(0.0, top_height)
+		item.draw_texture_rect_region(tiles[1], Rect2(origin + Vector2(0.0, top_height), fill), Rect2(fill_offset, fill))

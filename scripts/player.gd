@@ -123,11 +123,9 @@ func still_ground() -> Rect2:
 	return ground.world_rect()
 
 
-## Restores full health after a death.
-func revive() -> void:
-	health.reset()
-	_hurt_timer = 0.0
-	_pass_through_timer = 0.0
+## Raises max hearts (secret hearts); the added hearts come full.
+func raise_max_hearts(count: int) -> void:
+	health.raise_max(count)
 	health_changed.emit(health.hp, health.max_hp)
 
 
