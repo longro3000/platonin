@@ -172,7 +172,7 @@ func _prepare_boss_fight() -> void:
 
 func _lost_run_notice() -> String:
 	if boss_arena:
-		return "Run lost - the %s grows stronger" % boss_arena.boss().tuning.display_name
+		return "Run lost - %s grows stronger" % boss_arena.boss().tuning.called
 	return "Run lost - an extra foe joins this level"
 
 

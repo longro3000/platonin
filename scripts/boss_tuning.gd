@@ -4,6 +4,8 @@ class_name BossTuning
 extends Resource
 
 @export var display_name: String = "Gate Warden"
+## How a sentence refers to him ("the Gate Warden", or just a personal name).
+@export var called: String = "the Gate Warden"
 ## Shown under the name on the intro card and the health bar.
 @export var epithet: String = "Keeper of the Dusk Gate"
 @export var max_hp: int = 24
