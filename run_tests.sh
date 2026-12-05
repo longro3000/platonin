@@ -34,6 +34,9 @@ godot --headless --fixed-fps 60 -s res://tests/e2e/controls.gd
 echo "== End-to-end spear charge =="
 godot --headless --fixed-fps 60 -s res://tests/e2e/spear_charge.gd
 
+echo "== End-to-end dive strike =="
+godot --headless --fixed-fps 60 -s res://tests/e2e/dive_strike.gd
+
 echo "== End-to-end lost run =="
 godot --headless --fixed-fps 60 -s res://tests/e2e/lose_a_run.gd
 

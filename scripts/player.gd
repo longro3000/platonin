@@ -13,6 +13,9 @@ signal dashed
 signal dash_slashed
 ## Emitted each time a spear charge starts.
 signal spear_charged
+## Emitted when a dive strike starts, and when it lands (with its burst).
+signal dive_struck
+signal dive_landed
 
 const ShurikenScene := preload("res://scenes/shuriken.tscn")
 ## Where a thrown shuriken appears, relative to the player when facing right.
@@ -43,7 +46,9 @@ var _dash_slash_hits: Array[Area2D] = []
 var _dash_slash_strike: int = -1
 ## Targets the current spear charge already ran through.
 var _spear_hits: Array[Area2D] = []
-## Skills learned from bosses (&"spear_charge"), name -> true.
+## Targets the current dive strike already struck on the way down.
+var _dive_hits: Array[Area2D] = []
+## Skills learned from bosses (&"spear_charge", &"dive_strike"), name -> true.
 var _skills: Dictionary = {}
 
 @onready var _sprite: AnimatedSprite2D = $Sprite
@@ -57,6 +62,7 @@ var _skills: Dictionary = {}
 @onready var _dash_slash_hitbox: Area2D = $AttackPivot/DashSlashHitbox
 @onready var _spear_thrust: AnimatedSprite2D = $AttackPivot/SpearThrust
 @onready var _spear_hitbox: Area2D = $AttackPivot/SpearHitbox
+@onready var _dive_hitbox: Area2D = $DiveHitbox
 
 
 func _ready() -> void:
@@ -97,6 +103,8 @@ func _physics_process(delta: float) -> void:
 	)
 	if _motion.is_dashing() and not was_dashing:
 		dashed.emit()
+	if _combat.is_dive_striking():
+		velocity = Vector2(0.0, combat.dive_strike_speed)
 	move_and_slide()
 	_remember_floor()
 	if is_dashing():
@@ -108,6 +116,7 @@ func _physics_process(delta: float) -> void:
 
 
 func respawn_at(spawn_position: Vector2) -> void:
+	_combat.end_dive_strike()
 	global_position = spawn_position
 	velocity = Vector2.ZERO
 	_standing_on = null
@@ -259,12 +268,17 @@ func _update_combat(delta: float, stunned: bool) -> void:
 		_spin_hitbox.set_deferred("monitoring", _combat.is_spinning())
 	_update_dash_slash()
 	_update_spear_charge()
+	_update_dive_strike()
 
 
-## Once the spear charge is learned, mid-dash it is a spear charge on the ground and a dash slash in the air.
-## Otherwise on the ground it slashes forward and in the air it spins, if an air spin is left (see AirSlashes).
+## Once the dive strike is learned, Down + C in the air plunges. Once the spear charge is learned, mid-dash it is a
+## spear charge on the ground and a dash slash in the air. Otherwise on the ground it slashes forward and in the air it
+## spins, if an air spin is left (see AirSlashes).
 func _slash_or_spin() -> void:
-	if is_dashing() and knows_skill(&"spear_charge"):
+	if not is_on_floor() and Input.is_action_pressed("move_down") and knows_skill(&"dive_strike"):
+		if _combat.try_dive_strike():
+			_start_dive_strike()
+	elif is_dashing() and knows_skill(&"spear_charge"):
 		if _motion.is_air_dashing():
 			if _combat.try_dash_slash():
 				_start_dash_slash()
@@ -336,6 +350,53 @@ func _update_spear_charge() -> void:
 		area.take_hit(combat.spear_charge_damage, facing())
 		if area.has_method("shove"):
 			area.shove(-facing(), combat.spear_charge_shove)
+
+
+func _start_dive_strike() -> void:
+	_dive_hits.clear()
+	_slash_arc.hide()
+	_dive_hitbox.set_deferred("monitoring", true)
+	dive_struck.emit()
+
+
+## While plunging, strikes each target the katana meets below him once; on landing, bursts around his feet.
+func _update_dive_strike() -> void:
+	if not _combat.is_dive_striking():
+		if _dive_hitbox.monitoring:
+			_dive_hitbox.set_deferred("monitoring", false)
+		return
+	if _dive_hitbox.monitoring:
+		for area in _dive_hitbox.get_overlapping_areas():
+			if area in _dive_hits or not area.has_method("take_hit"):
+				continue
+			_dive_hits.append(area)
+			area.take_hit(combat.dive_strike_damage, facing())
+	if is_on_floor():
+		_land_dive_strike()
+
+
+## The landing: every target within dive_burst_radius of his feet not already struck on the way down takes the burst.
+func _land_dive_strike() -> void:
+	_combat.end_dive_strike()
+	_dive_hitbox.set_deferred("monitoring", false)
+	var feet := global_position + Vector2(0.0, _body_shape.shape.get_rect().size.y / 2.0)
+	var circle := CircleShape2D.new()
+	circle.radius = combat.dive_burst_radius
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = circle
+	query.transform = Transform2D(0.0, feet)
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	query.collision_mask = _dive_hitbox.collision_mask
+	for hit in get_world_2d().direct_space_state.intersect_shape(query, 32):
+		var area := hit.collider as Area2D
+		if area == null or area in _dive_hits or not area.has_method("take_hit"):
+			continue
+		_dive_hits.append(area)
+		area.take_hit(combat.dive_burst_damage, Combat.away_from(feet.x, area.global_position.x, facing()))
+	HitEffects.sparks(get_parent(), feet, 0.0, Color(0.85, 0.9, 1.0), 14)
+	HitEffects.shake(get_tree(), 0.35)
+	dive_landed.emit()
 
 
 ## Sizes the spear hitbox to reach spear_charge_reach ahead of Hopmaru's center.

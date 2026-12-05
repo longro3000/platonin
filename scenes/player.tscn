@@ -1,4 +1,4 @@
-[gd_scene load_steps=51 format=3]
+[gd_scene load_steps=54 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://resources/player_tuning.tres" id="2_tuning"]
@@ -101,6 +101,14 @@ region = Rect2(304, 0, 16, 16)
 atlas = ExtResource("3_sheet")
 region = Rect2(320, 0, 16, 16)
 
+[sub_resource type="AtlasTexture" id="Atlas_dive_strike_0"]
+atlas = ExtResource("3_sheet")
+region = Rect2(336, 0, 16, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_dive_strike_1"]
+atlas = ExtResource("3_sheet")
+region = Rect2(352, 0, 16, 16)
+
 [sub_resource type="SpriteFrames" id="SpriteFrames_hopmaru"]
 animations = [{
 "frames": [{"duration": 1.0, "texture": SubResource("Atlas_idle_0")}, {"duration": 1.0, "texture": SubResource("Atlas_idle_1")}],
@@ -162,6 +170,11 @@ animations = [{
 "loop": true,
 "name": &"spear_charge",
 "speed": 16.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_dive_strike_0")}, {"duration": 1.0, "texture": SubResource("Atlas_dive_strike_1")}],
+"loop": true,
+"name": &"dive_strike",
+"speed": 16.0
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_katana"]
@@ -222,6 +235,9 @@ animations = [{
 "name": &"thrust",
 "speed": 16.0
 }]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dive"]
+size = Vector2(24, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_spear"]
 size = Vector2(64, 28)
@@ -303,6 +319,16 @@ monitorable = false
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AttackPivot/SpearHitbox"]
 position = Vector2(40, 0)
 shape = SubResource("RectangleShape2D_spear")
+
+[node name="DiveHitbox" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 4
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DiveHitbox"]
+position = Vector2(0, 14)
+shape = SubResource("RectangleShape2D_dive")
 
 [node name="SpinArc" type="Node2D" parent="."]
 visible = false
