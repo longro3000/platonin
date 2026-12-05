@@ -1,5 +1,5 @@
-# ABOUTME: A chapter: a number, a title and the ordered level scenes played one after another.
-# ABOUTME: Levels ask it for their code ("1-3") and for the scene that follows them; resources/chapter_1.tres is chapter 1.
+# ABOUTME: A chapter: a number, a title, the ordered level scenes played one after another, and its chapter map layout.
+# ABOUTME: Levels ask it for their code ("1-3") and for the scene that follows them; resources/chapter_*.tres are chapters.
 class_name Chapter
 extends Resource
 
@@ -7,6 +7,10 @@ extends Resource
 @export var title: String = ""
 ## Level scene paths in play order.
 @export var levels: PackedStringArray = PackedStringArray()
+## Where each level's stop sits on the chapter map, in the same order as levels.
+@export var map_stops: PackedVector2Array = PackedVector2Array()
+## Multiplied into the chapter map's sky and village, so each chapter's map has its own time of night.
+@export var map_tint: Color = Color.WHITE
 
 
 ## Position of the level in the chapter (0-based), or -1 when it is not part of it.

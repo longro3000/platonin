@@ -1,11 +1,10 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/chapter_map.gd" id="1_map"]
-[ext_resource type="Resource" path="res://resources/chapter_1.tres" id="2_chapter"]
+[ext_resource type="Resource" path="res://resources/campaign.tres" id="2_campaign"]
 [ext_resource type="PackedScene" path="res://scenes/backdrop.tscn" id="3_backdrop"]
 [ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="4_platform"]
 [ext_resource type="Script" path="res://scripts/map_road.gd" id="5_road"]
-[ext_resource type="PackedScene" path="res://scenes/map_stop.tscn" id="6_stop"]
 [ext_resource type="Texture2D" path="res://assets/sprites/hopmaru.png" id="7_hopmaru"]
 [ext_resource type="Texture2D" path="res://assets/sprites/torii.png" id="8_torii"]
 [ext_resource type="PackedScene" path="res://scenes/stone_lantern.tscn" id="9_lantern"]
@@ -16,7 +15,7 @@ region = Rect2(0, 0, 16, 16)
 
 [node name="ChapterMap" type="Node2D"]
 script = ExtResource("1_map")
-chapter = ExtResource("2_chapter")
+campaign = ExtResource("2_campaign")
 
 [node name="Backdrop" parent="." instance=ExtResource("3_backdrop")]
 
@@ -39,21 +38,6 @@ texture = ExtResource("8_torii")
 script = ExtResource("5_road")
 
 [node name="Stops" type="Node2D" parent="."]
-
-[node name="Stop1" parent="Stops" instance=ExtResource("6_stop")]
-position = Vector2(150, 590)
-
-[node name="Stop2" parent="Stops" instance=ExtResource("6_stop")]
-position = Vector2(390, 556)
-
-[node name="Stop3" parent="Stops" instance=ExtResource("6_stop")]
-position = Vector2(630, 600)
-
-[node name="Stop4" parent="Stops" instance=ExtResource("6_stop")]
-position = Vector2(870, 548)
-
-[node name="Stop5" parent="Stops" instance=ExtResource("6_stop")]
-position = Vector2(1110, 584)
 
 [node name="Cursor" type="Sprite2D" parent="."]
 position = Vector2(150, 550)
@@ -118,3 +102,24 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 32
 text = "Chapter complete!"
 horizontal_alignment = 1
+
+[node name="PrevChapterLabel" type="Label" parent="UI"]
+offset_left = 24.0
+offset_top = 660.0
+offset_right = 324.0
+offset_bottom = 696.0
+theme_override_colors/font_color = Color(1, 0.804, 0.459, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+
+[node name="NextChapterLabel" type="Label" parent="UI"]
+offset_left = 956.0
+offset_top = 660.0
+offset_right = 1256.0
+offset_bottom = 696.0
+theme_override_colors/font_color = Color(1, 0.804, 0.459, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 2

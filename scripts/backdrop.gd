@@ -8,5 +8,11 @@ extends Node2D
 
 
 func _ready() -> void:
+	set_tint(tint)
+
+
+## Recolors the sky and both parallax layers.
+func set_tint(value: Color) -> void:
+	tint = value
 	for path in ["SkyLayer/Sky", "Mountains", "Village"]:
 		(get_node(path) as CanvasItem).modulate = tint

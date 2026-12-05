@@ -82,6 +82,7 @@ func _swap_in_fresh_copy() -> void:
 func _swap_in_map(just_cleared: String) -> void:
 	var map: ChapterMap = load(map_scene).instantiate()
 	map.just_cleared = just_cleared
+	map.came_from = scene_file_path
 	SceneSwap.replace(self, map)
 	left_for_map.emit(map)
 

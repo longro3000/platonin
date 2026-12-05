@@ -134,13 +134,7 @@ position = Vector2(1830, 760)
 position = Vector2(3560, 520)
 
 [node name="SamuraiStreet" parent="." instance=ExtResource("11_samurai")]
-position = Vector2(380, 744)
-
-[node name="ArcherStreet" parent="." instance=ExtResource("12_archer")]
-position = Vector2(590, 744)
-
-[node name="SamuraiCellar" parent="." instance=ExtResource("11_samurai")]
-position = Vector2(820, 1064)
+position = Vector2(420, 744)
 
 [node name="ArcherStreetC" parent="." instance=ExtResource("12_archer")]
 position = Vector2(1960, 744)

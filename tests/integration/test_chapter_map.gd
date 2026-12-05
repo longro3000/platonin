@@ -1,17 +1,20 @@
-# ABOUTME: Integration tests for the chapter map: one stop per level along a road, stops locked/open/cleared from saved
-# ABOUTME: progress, a cursor that only visits open stops, starting levels by key or click, and the walk after a clear.
+# ABOUTME: Integration tests for the chapter map: stops locked/open/cleared from saved progress, a cursor that only visits
+# ABOUTME: open stops, starting levels by key or click, the walk after a clear, and walking on into the next chapter.
 extends GutTest
 
 const MapScene := preload("res://scenes/chapter_map.tscn")
 const CHAPTER_PATH := "res://resources/chapter_1.tres"
+const CHAPTER_TWO_PATH := "res://resources/chapter_2.tres"
 
 var chapter: Chapter
+var chapter_two: Chapter
 var map: ChapterMap
 var started: Level
 
 
 func before_each() -> void:
 	chapter = load(CHAPTER_PATH)
+	chapter_two = load(CHAPTER_TWO_PATH)
 	started = null
 	Progress.clear()
 
@@ -27,9 +30,14 @@ func _clear_levels(count: int) -> void:
 		Progress.mark_cleared(chapter.levels[i])
 
 
-func _open_map(just_cleared: String = "") -> void:
+func _clear_chapter_one() -> void:
+	_clear_levels(chapter.levels.size())
+
+
+func _open_map(just_cleared: String = "", came_from: String = "") -> void:
 	map = MapScene.instantiate()
 	map.just_cleared = just_cleared
+	map.came_from = came_from
 	map.reveal_delay = 0.1
 	map.input_grace = 0.0
 	add_child_autofree(map)
@@ -181,7 +189,7 @@ func test_chapter_complete_banner_only_once_every_level_is_cleared() -> void:
 	assert_false(map.get_node("UI/ChapterCompleteLabel").visible)
 	map.free()
 	_clear_levels(5)
-	await _open_map()
+	await _open_map(chapter.levels[4])
 	assert_true(map.get_node("UI/ChapterCompleteLabel").visible)
 
 
@@ -207,3 +215,84 @@ func test_presses_are_ignored_while_hopmaru_walks_on_after_a_clear() -> void:
 	await _press(&"jump")
 	assert_not_null(started)
 	assert_eq(started.scene_file_path, chapter.levels[1])
+
+
+# --- chapters ---
+
+func test_stops_are_laid_out_from_the_chapter() -> void:
+	await _open_map()
+	assert_eq(map.stops().size(), chapter.map_stops.size())
+	for i in map.stops().size():
+		assert_eq(map.stops()[i].position, chapter.map_stops[i])
+
+
+func test_a_fresh_game_opens_on_chapter_one() -> void:
+	await _open_map()
+	assert_eq(map.chapter, chapter)
+	assert_string_contains(map.get_node("UI/TitleLabel").text, "Chapter 1")
+
+
+func test_chapter_two_stays_shut_until_chapter_one_is_cleared() -> void:
+	_clear_levels(4)
+	await _open_map()
+	assert_eq(map.selected, 4)
+	await _press(&"move_right")
+	assert_eq(map.chapter, chapter, "still chapter 1")
+	assert_false(map.get_node("UI/NextChapterLabel").visible)
+
+
+func test_right_from_the_last_stop_walks_on_into_chapter_two() -> void:
+	_clear_chapter_one()
+	await _open_map(chapter.levels[4])
+	assert_true(map.get_node("UI/NextChapterLabel").visible, "the way on is shown")
+	await _press(&"move_right")
+	assert_eq(map.chapter, chapter_two)
+	assert_eq(map.selected, 0)
+	assert_eq(map.stops().size(), 3)
+	assert_eq(_states(), [MapStop.State.OPEN, MapStop.State.LOCKED, MapStop.State.LOCKED])
+	assert_string_contains(map.get_node("UI/TitleLabel").text, "Chapter 2")
+	assert_string_contains(map.get_node("UI/InfoLabel").text, "2-1")
+	assert_false(map.get_node("UI/ChapterCompleteLabel").visible)
+
+
+func test_left_from_the_first_stop_walks_back_to_chapter_one() -> void:
+	_clear_chapter_one()
+	await _open_map()
+	assert_eq(map.chapter, chapter_two)
+	assert_true(map.get_node("UI/PrevChapterLabel").visible)
+	await _press(&"move_left")
+	assert_eq(map.chapter, chapter)
+	assert_eq(map.selected, 4, "on chapter 1's last stop")
+	assert_false(map.get_node("UI/PrevChapterLabel").visible, "nothing before chapter 1")
+
+
+func test_the_map_opens_on_the_chapter_in_play() -> void:
+	_clear_chapter_one()
+	await _open_map()
+	assert_eq(map.chapter, chapter_two)
+	assert_eq(map.selected, 0)
+
+
+func test_leaving_a_level_for_the_map_shows_that_level() -> void:
+	_clear_chapter_one()
+	Progress.mark_cleared(chapter_two.levels[0])
+	await _open_map("", chapter.levels[2])
+	assert_eq(map.chapter, chapter, "the chapter of the level just left")
+	assert_eq(map.selected, 2, "on the level just left")
+
+
+func test_chapter_two_levels_start_from_its_map() -> void:
+	_clear_chapter_one()
+	await _open_map()
+	await _press(&"ui_accept")
+	assert_not_null(started)
+	assert_eq(started.scene_file_path, chapter_two.levels[0])
+
+
+func test_after_clearing_chapter_two_s_first_level_hopmaru_walks_on_within_it() -> void:
+	_clear_chapter_one()
+	Progress.mark_cleared(chapter_two.levels[0])
+	await _open_map(chapter_two.levels[0])
+	assert_eq(map.chapter, chapter_two)
+	await wait_seconds(map.reveal_delay + map.WALK_TIME + 0.2)
+	assert_eq(map.selected, 1)

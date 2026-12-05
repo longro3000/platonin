@@ -1,10 +1,12 @@
-# ABOUTME: The chapter map: a road through the village with one stop per level, locked until the one before is cleared.
-# ABOUTME: Left/right moves Hopmaru between open stops; Space/Enter or a click on an open stop starts that level.
+# ABOUTME: The chapter map: a road with one stop per level of a chapter, locked until the one before is cleared.
+# ABOUTME: Left/right moves Hopmaru between open stops and on into the next open chapter; Space/Enter or a click plays.
 class_name ChapterMap
 extends Node2D
 
 ## Emitted with the level once it replaces the map.
 signal level_started(level: Level)
+
+const StopScene := preload("res://scenes/map_stop.tscn")
 
 ## Seconds Hopmaru takes to walk from one stop to the next.
 const WALK_TIME := 0.35
@@ -13,10 +15,15 @@ const CURSOR_LIFT := Vector2(0, -40)
 ## A click this close to a stop's center picks it.
 const CLICK_RADIUS := 30.0
 
+## Every chapter in play order; the map shows one at a time.
+@export var campaign: Campaign
+## The chapter on show. Left unset, the map picks the chapter of the level it came from, or else the chapter in play.
 @export var chapter: Chapter
 ## Scene path of the level the player just cleared ("" when coming from anywhere else). The map starts Hopmaru on
 ## it, lights the road onward, then walks him to the next level.
 var just_cleared: String = ""
+## Scene path of the level the player left for the map without clearing it ("" when none). The map opens on it.
+var came_from: String = ""
 ## Seconds to wait before lighting the road and walking on after a clear.
 var reveal_delay: float = 0.6
 ## Seconds after the map opens during which key presses and clicks are ignored, so a button still being mashed
@@ -36,34 +43,68 @@ var _deaf_left: float = 0.0
 @onready var _progress_label: Label = $UI/ProgressLabel
 @onready var _info: Label = $UI/InfoLabel
 @onready var _complete: Label = $UI/ChapterCompleteLabel
+@onready var _prev_chapter: Label = $UI/PrevChapterLabel
+@onready var _next_chapter: Label = $UI/NextChapterLabel
+@onready var _backdrop: Backdrop = $Backdrop
 
 
 func _ready() -> void:
-	var progress := _progress()
-	var all_stops := stops()
-	assert(all_stops.size() == chapter.levels.size(), "one map stop per chapter level")
-	var points := PackedVector2Array()
-	var lit: Array[bool] = []
-	for i in all_stops.size():
-		var path := chapter.levels[i]
-		all_stops[i].set_level(chapter.level_code(path), chapter.title_of(path))
-		all_stops[i].set_state(_state_of(path))
-		points.append(all_stops[i].position)
-		if i < all_stops.size() - 1:
-			lit.append(progress.is_cleared(path))
-	_road.set_road(points, lit)
-	_title.text = "Chapter %d  -  %s" % [chapter.number, chapter.title]
-	_progress_label.text = "%d / %d cleared" % [progress.cleared_count(chapter), chapter.levels.size()]
-	_complete.visible = progress.is_chapter_cleared(chapter)
+	if chapter == null:
+		chapter = _opening_chapter()
+	_show(chapter)
 	_deaf_left = input_grace
 	var cleared_index := chapter.index_of(just_cleared)
+	var left_index := chapter.index_of(came_from)
 	if cleared_index >= 0:
 		_select(cleared_index, false)
 		if _progress().frontier(chapter) != cleared_index:
 			_deaf_left = maxf(input_grace, reveal_delay + WALK_TIME)
 		_walk_on_after_clear(cleared_index)
+	elif left_index >= 0 and _is_open(left_index):
+		_select(left_index, false)
 	else:
-		_select(progress.frontier(chapter), false)
+		_select(_progress().frontier(chapter), false)
+
+
+## The chapter of the level just cleared or left, or else the chapter in play.
+func _opening_chapter() -> Chapter:
+	for path in [just_cleared, came_from]:
+		var of_level := campaign.chapter_of(path)
+		if of_level:
+			return of_level
+	return _progress().current_chapter(campaign)
+
+
+## Lays out the chapter's stops along its road and fills in its title, progress and the ways to other chapters.
+func _show(shown: Chapter) -> void:
+	chapter = shown
+	var progress := _progress()
+	for old in $Stops.get_children():
+		$Stops.remove_child(old)
+		old.queue_free()
+	var lit: Array[bool] = []
+	for i in chapter.levels.size():
+		var path := chapter.levels[i]
+		var stop: MapStop = StopScene.instantiate()
+		stop.name = "Stop%d" % (i + 1)
+		stop.position = chapter.map_stops[i]
+		$Stops.add_child(stop)
+		stop.set_level(chapter.level_code(path), chapter.title_of(path))
+		stop.set_state(_state_of(path))
+		if i < chapter.levels.size() - 1:
+			lit.append(progress.is_cleared(path))
+	assert(chapter.map_stops.size() == chapter.levels.size(), "one map stop per chapter level")
+	_road.set_road(chapter.map_stops, lit)
+	_backdrop.set_tint(chapter.map_tint)
+	_title.text = "Chapter %d  -  %s" % [chapter.number, chapter.title]
+	_progress_label.text = "%d / %d cleared" % [progress.cleared_count(chapter), chapter.levels.size()]
+	_complete.visible = progress.is_chapter_cleared(chapter)
+	var earlier := campaign.before(chapter)
+	var later := campaign.after(chapter)
+	_prev_chapter.visible = earlier != null
+	_prev_chapter.text = "<  Chapter %d" % earlier.number if earlier else ""
+	_next_chapter.visible = later != null and progress.is_chapter_unlocked(campaign, later)
+	_next_chapter.text = "Chapter %d  >" % later.number if later else ""
 
 
 func _progress() -> ChapterProgress:
@@ -106,7 +147,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _state_of(path: String) -> MapStop.State:
 	if _progress().is_cleared(path):
 		return MapStop.State.CLEARED
-	if _progress().is_unlocked(chapter, path):
+	if _progress().is_open(campaign, chapter, path):
 		return MapStop.State.OPEN
 	return MapStop.State.LOCKED
 
@@ -115,9 +156,17 @@ func _is_open(index: int) -> bool:
 	return index >= 0 and index < chapter.levels.size() and _state_of(chapter.levels[index]) != MapStop.State.LOCKED
 
 
+## Moves to the next open stop that way; past the chapter's last stop (or before its first) walks on into the next
+## (or back into the previous) chapter, when that chapter is open.
 func _step(direction: int) -> void:
 	if _is_open(selected + direction):
 		_select(selected + direction, true)
+		return
+	var beyond := campaign.after(chapter) if direction > 0 else campaign.before(chapter)
+	var at_end := selected == (chapter.levels.size() - 1 if direction > 0 else 0)
+	if beyond and at_end and _progress().is_chapter_unlocked(campaign, beyond):
+		_show(beyond)
+		_select(0 if direction > 0 else chapter.levels.size() - 1, false)
 
 
 ## Lights the stretch of road past the cleared stop, then walks Hopmaru on to the next level to play.
