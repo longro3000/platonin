@@ -193,7 +193,7 @@ func _show_skill_card() -> void:
 	card.get_node("Title").text = "Skill learned: %s" % _boss.tuning.skill_name
 	card.get_node("HowTo").text = _boss.tuning.skill_how_to
 	card.visible = true
-	(card.get_node("Demo") as SkillDemo).play()
+	(card.get_node("Demo") as SkillDemo).play(_boss.tuning.skill)
 	var player := _player()
 	if player:
 		player.controls_enabled = false

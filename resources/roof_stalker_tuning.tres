@@ -10,4 +10,4 @@ epithet = "Shadow of the Moonlit Roofs"
 max_hp = 20
 skill = &"dive_strike"
 skill_name = "Dive Strike"
-skill_how_to = "Down + C in the air: plunge straight down onto whatever is below"
+skill_how_to = "Down (or S) + C in the air: plunge straight down, then burst on landing"

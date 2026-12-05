@@ -1,5 +1,5 @@
-# ABOUTME: Integration tests for SkillDemo, the looping spear charge demo on the skill card: Hopmaru charges with the
-# ABOUTME: spear out through the dummy, which is tossed back, and the loop only runs while it is playing.
+# ABOUTME: Integration tests for SkillDemo, the looping skill demo on the skill card: the spear charge through a tossed
+# ABOUTME: dummy, or the dive strike leaping over and plunging onto it; the loop only runs while it is playing.
 extends GutTest
 
 var demo: SkillDemo
@@ -48,3 +48,31 @@ func test_stopping_holds_the_demo() -> void:
 	var x := _part(0).position.x
 	await wait_seconds(0.3)
 	assert_eq(_part(0).position.x, x)
+
+
+func test_it_shows_the_spear_charge_unless_told_otherwise() -> void:
+	demo.play()
+	assert_eq(demo.skill(), &"spear_charge")
+
+
+func test_a_dive_strike_loop_leaps_over_the_dummy_and_plunges_onto_it() -> void:
+	demo.play(&"dive_strike")
+	assert_eq(demo.skill(), &"dive_strike")
+	var ground_y := _part(0).position.y
+	var dummy := _part(2)
+	var highest := ground_y
+	var above_dummy := false
+	var flashed := false
+	var saw_spear := false
+	var t := 0.0
+	while t < SkillDemo.LOOP_TIME:
+		await wait_physics_frames(1)
+		t += 1.0 / 60.0
+		highest = minf(highest, _part(0).position.y)
+		above_dummy = above_dummy or (absf(_part(0).position.x - dummy.position.x) < 4.0 and _part(0).position.y < dummy.position.y - 40.0)
+		flashed = flashed or dummy.modulate.r > 1.5
+		saw_spear = saw_spear or _part(1).visible
+	assert_lt(highest, ground_y - 60.0, "Hopmaru leaps high")
+	assert_true(above_dummy, "and comes down from right above the dummy")
+	assert_true(flashed, "the dummy is struck")
+	assert_false(saw_spear, "no spear in this demo")

@@ -151,6 +151,10 @@ func test_defeat_teaches_the_dive_strike_and_opens_the_exit() -> void:
 	_boss().take_hit(_boss().health.hp, 1.0)
 	await wait_seconds(2.0)
 	assert_true(Progress.progress.knows_skill(&"dive_strike"))
+	var card: Control = _hud("SkillCard")
+	assert_true(card.visible)
+	assert_string_contains(card.get_node("Title").text, "Dive Strike")
+	assert_eq((card.get_node("Demo") as SkillDemo).skill(), &"dive_strike", "the card shows the dive strike")
 	await wait_seconds(_arena().skill_card_time + 1.0)
 	assert_false(_arena().is_closed(_arena().exit_gate()))
 
