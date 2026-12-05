@@ -44,6 +44,7 @@ func _send(action: StringName, pressed: bool) -> void:
 	event.action = action
 	event.pressed = pressed
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func _tap(action: StringName) -> void:
@@ -208,8 +209,12 @@ func test_dash_slash_tears_shoji() -> void:
 	_floor(-400, 400)
 	var wall := _shoji(110.0)  # out of the dash's reach: only the slash can touch it
 	await _spawn(-60.0)
+	player.learn_skill(&"spear_charge")  # the dash slash, Z then C in the air, comes with it
+	_send(&"jump", true)
+	await wait_physics_frames(4)
 	await _tap(&"dash")
 	await _tap(&"slash")
+	_send(&"jump", false)
 	await wait_seconds(0.4)
 	assert_true(not is_instance_valid(wall) or wall.is_broken())
 

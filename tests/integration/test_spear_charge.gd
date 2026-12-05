@@ -1,5 +1,5 @@
 # ABOUTME: Integration tests for the spear charge, the skill learned from the Gate Warden: once known, Z then C on the
-# ABOUTME: ground starts a fresh dash that runs the spear through every target in its way; otherwise it stays a dash slash.
+# ABOUTME: ground starts a fresh dash running the spear through every target in its way; before that, no dash combo.
 extends GutTest
 
 const PlayerScene := preload("res://scenes/player.tscn")
@@ -45,6 +45,7 @@ func _send(action: StringName, pressed: bool) -> void:
 	event.action = action
 	event.pressed = pressed
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func _tap(action: StringName) -> void:
@@ -74,14 +75,27 @@ func test_it_is_unknown_until_learned() -> void:
 	assert_true(player.knows_skill(&"spear_charge"))
 
 
-func test_without_the_skill_z_then_c_is_still_a_dash_slash() -> void:
+func test_without_the_skill_z_then_c_on_the_ground_is_a_plain_slash() -> void:
 	_floor(-400, 2000)
 	await _spawn(false)
 	watch_signals(player)
 	await _spear_charge()
-	assert_signal_emitted(player, "dash_slashed")
+	assert_signal_not_emitted(player, "dash_slashed", "no combo before the Gate Warden is beaten")
 	assert_signal_not_emitted(player, "spear_charged")
-	assert_eq(player.get_node("Sprite").animation, &"dash_slash")
+	assert_true(player.get_node("AttackPivot/SlashArc").visible)
+	assert_false(player.get_node("AttackPivot/DashSlashArc").visible)
+
+
+func test_without_the_skill_z_then_c_in_the_air_is_a_spin() -> void:
+	_floor(-400, 2000)
+	await _spawn(false)
+	watch_signals(player)
+	_send(&"jump", true)
+	await wait_physics_frames(6)
+	await _spear_charge()
+	_send(&"jump", false)
+	assert_signal_not_emitted(player, "dash_slashed", "no combo before the Gate Warden is beaten")
+	assert_signal_emitted(player, "spin_slashed")
 
 
 func test_with_the_skill_z_then_c_on_the_ground_is_a_spear_charge() -> void:

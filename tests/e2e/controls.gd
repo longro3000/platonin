@@ -1,5 +1,5 @@
 # ABOUTME: End-to-end test for the action keys in the real level: X throws, C slashes on the ground and spins in the air
-# ABOUTME: (after Space), Z dashes, and Z then C dash slashes. Run headless like the other e2e scripts.
+# ABOUTME: (after Space), Z dashes, and before the Gate Warden is beaten Z then C is a plain slash (no dash combo).
 extends SceneTree
 
 const MAX_FRAMES := 320
@@ -84,10 +84,10 @@ func _physics_process(_delta: float) -> bool:
 			_press(KEY_C, true)
 		254:
 			_press(KEY_C, false)
-			if _dash_slashes != 1 or not _level.player.get_node("AttackPivot/DashSlashArc").visible:
-				_fail("Z then C should dash slash (dash slashes: %d)" % _dash_slashes)
+			if _dash_slashes != 0 or not _level.player.get_node("AttackPivot/SlashArc").visible:
+				_fail("before the boss, Z then C should be a plain slash (dash slashes: %d)" % _dash_slashes)
 			else:
-				print("E2E PASS: X threw, C slashed on the ground and spun in the air, Z dashed, Z then C dash slashed")
+				print("E2E PASS: X threw, C slashed on the ground and spun in the air, Z dashed, Z then C slashed (no combo yet)")
 				_finished = true
 				quit(0)
 	if _frame > MAX_FRAMES and not _finished:

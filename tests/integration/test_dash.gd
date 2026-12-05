@@ -1,5 +1,5 @@
 # ABOUTME: Integration tests for dashing with real physics: Z dashes along the ground or once in the air, a dash jump
-# ABOUTME: clears a pit a running jump can't, and slashing mid-dash strikes twice straight ahead with its own look.
+# ABOUTME: clears a pit a running jump can't, and once learned, slashing mid air dash strikes twice straight ahead.
 extends GutTest
 
 const PlayerScene := preload("res://scenes/player.tscn")
@@ -41,12 +41,24 @@ func _send(action: StringName, pressed: bool) -> void:
 	event.action = action
 	event.pressed = pressed
 	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func _tap(action: StringName) -> void:
 	_send(action, true)
 	await wait_physics_frames(1)
 	_send(action, false)
+
+
+## The dash slash comes with the spear charge (learned from the Gate Warden) and is Z then C in the air: teaches it,
+## jumps, then dashes and slashes.
+func _air_dash_slash() -> void:
+	player.learn_skill(&"spear_charge")
+	_send(&"jump", true)
+	await wait_physics_frames(4)
+	await _tap(&"dash")
+	await _tap(&"slash")
+	_send(&"jump", false)
 
 
 ## Runs right to full speed, then from x_take_off jumps (dashing first when asked) holding right, and returns
@@ -142,8 +154,7 @@ func test_dash_slash_strikes_a_target_ahead_twice() -> void:
 	add_child_autofree(dummy)
 	var dash_slashes := [0]
 	player.dash_slashed.connect(func() -> void: dash_slashes[0] += 1)
-	await _tap(&"dash")
-	await _tap(&"slash")
+	await _air_dash_slash()
 	await wait_seconds(0.5)
 	assert_eq(dash_slashes[0], 1)
 	assert_eq(dummy.hits_taken, 2, "two strikes from one dash slash")
@@ -152,8 +163,7 @@ func test_dash_slash_strikes_a_target_ahead_twice() -> void:
 func test_dash_slash_has_its_own_pose_and_effect() -> void:
 	_floor(-400, 2000)
 	await _spawn(0.0)
-	await _tap(&"dash")
-	await _tap(&"slash")
+	await _air_dash_slash()
 	assert_eq(player.get_node("Sprite").animation, &"dash_slash")
 	assert_true(player.get_node("AttackPivot/DashSlashArc").visible)
 	assert_false(player.get_node("AttackPivot/SlashArc").visible, "not the plain slash arc")
@@ -165,8 +175,7 @@ func test_dash_slash_never_hits_behind() -> void:
 	var behind: TrainingDummy = DummyScene.instantiate()
 	behind.position = Vector2(-40, STAND_Y - 12)
 	add_child_autofree(behind)
-	await _tap(&"dash")
-	await _tap(&"slash")
+	await _air_dash_slash()
 	await wait_seconds(0.5)
 	assert_eq(behind.hits_taken, 0)
 

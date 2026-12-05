@@ -261,16 +261,16 @@ func _update_combat(delta: float, stunned: bool) -> void:
 	_update_spear_charge()
 
 
-## Mid-dash on the ground it is a spear charge once learned, else a dash slash; otherwise on the ground it slashes
-## forward and in the air it spins, if an air spin is left (see AirSlashes).
+## Once the spear charge is learned, mid-dash it is a spear charge on the ground and a dash slash in the air.
+## Otherwise on the ground it slashes forward and in the air it spins, if an air spin is left (see AirSlashes).
 func _slash_or_spin() -> void:
-	if is_dashing() and knows_skill(&"spear_charge") and not _motion.is_air_dashing():
-		if _combat.try_spear_charge(tuning.dash_time):
+	if is_dashing() and knows_skill(&"spear_charge"):
+		if _motion.is_air_dashing():
+			if _combat.try_dash_slash():
+				_start_dash_slash()
+		elif _combat.try_spear_charge(tuning.dash_time):
 			_motion.restart_dash()
 			_start_spear_charge()
-	elif is_dashing():
-		if _combat.try_dash_slash():
-			_start_dash_slash()
 	elif is_on_floor():
 		if _combat.try_slash():
 			_start_slash()
