@@ -1,5 +1,5 @@
 # ABOUTME: A chapter: a number, a title, the ordered level scenes played one after another, and its chapter map layout.
-# ABOUTME: Levels ask it for their code ("1-3") and for the scene that follows them; resources/chapter_*.tres are chapters.
+# ABOUTME: Levels ask it for their code ("1-3"), the scene that follows them and whether they are its boss level.
 class_name Chapter
 extends Resource
 
@@ -9,6 +9,10 @@ extends Resource
 @export var levels: PackedStringArray = PackedStringArray()
 ## Where each level's stop sits on the chapter map, in the same order as levels.
 @export var map_stops: PackedVector2Array = PackedVector2Array()
+## The level where the chapter's boss waits (its last), or "" for a chapter without one yet.
+@export_file("*.tscn") var boss_level: String = ""
+## The boss of boss_level, so the chapter map can say how much tougher lost runs have made him.
+@export var boss: BossTuning
 ## Multiplied into the chapter map's sky and village, so each chapter's map has its own time of night.
 @export var map_tint: Color = Color.WHITE
 
@@ -44,3 +48,7 @@ func title_of(scene_path: String) -> String:
 		if state.get_node_property_name(0, i) == &"level_title":
 			return state.get_node_property_value(0, i)
 	return ""
+
+
+func is_boss(scene_path: String) -> bool:
+	return boss_level != "" and scene_path == boss_level

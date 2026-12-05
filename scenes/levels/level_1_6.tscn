@@ -1,0 +1,89 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/stone_lantern.tscn" id="5_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/backdrop.tscn" id="6_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Resource" path="res://resources/chapter_1.tres" id="8_chapter"]
+[ext_resource type="Script" path="res://scripts/boss_arena.gd" id="9_arena"]
+[ext_resource type="PackedScene" path="res://scenes/gate_warden.tscn" id="10_warden"]
+[ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
+
+[node name="DuskGate" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 900.0
+chapter = ExtResource("8_chapter")
+level_title = "Dusk Gate"
+
+[node name="Backdrop" parent="." instance=ExtResource("6_backdrop")]
+tint = Color(0.74, 0.56, 0.72, 1)
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(100, 560)
+
+[node name="WallLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(-20, 330)
+size = Vector2(40, 860)
+style = 2
+
+[node name="WallRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2420, 330)
+size = Vector2(40, 860)
+style = 2
+
+[node name="LanternStart" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(220, 600)
+
+[node name="LanternGate" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(560, 600)
+
+[node name="LanternArenaLeft" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(900, 600)
+
+[node name="LanternArenaRight" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(1640, 600)
+
+[node name="LanternShrine" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(2080, 600)
+
+[node name="BossArena" type="Node2D" parent="."]
+script = ExtResource("9_arena")
+trigger_x = 760.0
+
+[node name="EntryGate" parent="BossArena" instance=ExtResource("3_platform")]
+position = Vector2(640, 380)
+size = Vector2(40, 440)
+style = 1
+
+[node name="ExitGate" parent="BossArena" instance=ExtResource("3_platform")]
+position = Vector2(1880, 380)
+size = Vector2(40, 440)
+style = 1
+
+[node name="GateWarden" parent="BossArena" instance=ExtResource("10_warden")]
+position = Vector2(1560, 556)
+
+[node name="IntroCamera" type="Camera2D" parent="BossArena"]
+enabled = false
+
+[node name="Ground" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1200, 680)
+size = Vector2(2400, 160)
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(2200, 564)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+limit_left = -40
+limit_top = 0
+limit_right = 2440
+limit_bottom = 720
+position_smoothing_enabled = true
+script = ExtResource("13_camera")
+
+[node name="HUD" parent="." instance=ExtResource("7_hud")]

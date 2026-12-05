@@ -93,6 +93,7 @@ func _show(shown: Chapter) -> void:
 		$Stops.add_child(stop)
 		stop.set_level(chapter.level_code(path), chapter.title_of(path))
 		stop.set_state(_state_of(path))
+		stop.set_boss(chapter.is_boss(path))
 		if i < chapter.levels.size() - 1:
 			lit.append(progress.is_cleared(path))
 	assert(chapter.map_stops.size() == chapter.levels.size(), "one map stop per chapter level")
@@ -197,7 +198,10 @@ func _select(index: int, walk: bool) -> void:
 	var status := "Cleared" if _progress().is_cleared(path) else "New"
 	_info.text = "%s  %s  -  %s" % [chapter.level_code(path), chapter.title_of(path), status]
 	var extra := _progress().extra_foes(path)
-	if extra > 0:
+	if chapter.is_boss(path) and chapter.boss:
+		if extra > 0:
+			_info.text += "  -  " + chapter.boss.strength_label(extra)
+	elif extra > 0:
 		_info.text += "  -  +%d extra foe%s" % [extra, "" if extra == 1 else "s"]
 	var target := all_stops[index].position + CURSOR_LIFT
 	if _walk:

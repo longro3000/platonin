@@ -1,5 +1,5 @@
 # ABOUTME: Level rules: spawning, pits (a heart, then back on safe ground), lost runs (a fresh level with one more foe,
-# ABOUTME: saved), secret hearts, the goal, R to reset and the way back to the chapter map. Keeps the HUD in sync.
+# ABOUTME: or a tougher boss; saved), secret hearts, a boss arena, the goal, R to reset and the map. Keeps the HUD in sync.
 class_name Level
 extends Node2D
 
@@ -35,10 +35,14 @@ const EXTRA_FOE_OFFSET := 56.0
 @onready var map_button: Button = $HUD/MapButton
 @onready var foes_label: Label = $HUD/FoesLabel
 @onready var notice_label: Label = $HUD/NoticeLabel
+## A boss level's arena, or null.
+@onready var boss_arena: BossArena = get_node_or_null("BossArena")
 
 var is_complete: bool = false
 ## Set on the fresh level that replaces one whose run was just lost, so it can say so.
 var after_lost_run: bool = false
+## Set on every fresh level that replaces this scene (a reset or a lost run), so a boss intro is not shown again.
+var is_replay: bool = false
 
 ## Set once this level is being replaced (reset or map), so it is only swapped out once.
 var _leaving: bool = false
@@ -54,9 +58,11 @@ func _ready() -> void:
 	player.respawn_at(spawn_point.global_position)
 	_safe_ground = SafeGround.new(spawn_point.global_position)
 	_bring_extra_foes()
+	if boss_arena:
+		_prepare_boss_fight()
 	notice_label.visible = false
 	if after_lost_run:
-		_notice("Run lost - an extra foe joins this level")
+		_notice(_lost_run_notice())
 	goal.reached.connect(_on_goal_reached)
 	complete_label.visible = false
 	player.health_changed.connect(health_bar.show_health)
@@ -96,6 +102,7 @@ func back_to_map() -> void:
 func _swap_in_fresh_copy(lost_run: bool = false) -> void:
 	var fresh: Level = load(scene_file_path).instantiate()
 	fresh.after_lost_run = lost_run
+	fresh.is_replay = true
 	SceneSwap.replace(self, fresh)
 	restarted.emit(fresh)
 
@@ -125,7 +132,7 @@ func _physics_process(delta: float) -> void:
 func _on_player_died() -> void:
 	if _leaving or is_complete:
 		return
-	ProgressStore.of(self).add_extra_foe(scene_file_path, _original_foes)
+	ProgressStore.of(self).add_extra_foe(scene_file_path, _penalty_cap())
 	_leaving = true
 	_swap_in_fresh_copy.call_deferred(true)
 
@@ -150,6 +157,26 @@ func _bring_extra_foes() -> void:
 		originals[i].add_sibling(copy)
 	foes_label.visible = extra > 0
 	foes_label.text = "Extra foes: %d / %d" % [extra, _original_foes]
+
+
+## On a boss level a lost run makes the boss tougher, up to his max_rage, instead of adding foes.
+func _prepare_boss_fight() -> void:
+	var tuning := boss_arena.boss().tuning
+	var rage := mini(ProgressStore.of(self).progress.extra_foes(scene_file_path), tuning.max_rage)
+	boss_arena.prepare($HUD, rage, is_replay)
+	foes_label.visible = rage > 0
+	foes_label.text = tuning.strength_label(rage)
+
+
+func _lost_run_notice() -> String:
+	if boss_arena:
+		return "Run lost - the %s grows stronger" % boss_arena.boss().tuning.display_name
+	return "Run lost - an extra foe joins this level"
+
+
+## How many lost runs this level keeps count of: its own foe count, or a boss's max_rage.
+func _penalty_cap() -> int:
+	return boss_arena.boss().tuning.max_rage if boss_arena else _original_foes
 
 
 ## A secret heart already found is gone; one still hidden is watched for Hopmaru picking it up.

@@ -1,5 +1,5 @@
 # ABOUTME: Unit tests for Chapter, the ordered list of level scenes that make up a chapter.
-# ABOUTME: Covers level codes like "1-3", finding the next level, and the last level ending the chapter.
+# ABOUTME: Covers level codes like "1-3", finding the next level, the last level ending the chapter, and its boss level.
 extends GutTest
 
 const A := "res://scenes/a.tscn"
@@ -14,6 +14,18 @@ func before_each() -> void:
 	chapter.number = 2
 	chapter.title = "Test Chapter"
 	chapter.levels = PackedStringArray([A, B, C])
+
+
+func test_a_chapter_without_a_boss_level_has_no_boss() -> void:
+	for path in [A, B, C]:
+		assert_false(chapter.is_boss(path))
+
+
+func test_the_boss_level_is_the_only_boss() -> void:
+	chapter.boss_level = C
+	assert_true(chapter.is_boss(C))
+	assert_false(chapter.is_boss(B))
+	assert_false(chapter.is_boss(""), "an empty path is never the boss")
 
 
 func test_index_of_finds_each_level_in_order() -> void:

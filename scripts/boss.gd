@@ -154,9 +154,9 @@ func _send_waves() -> void:
 	for dir in [-1.0, 1.0]:
 		var wave: Shockwave = ShockwaveScene.instantiate()
 		wave.launch(dir, tuning.wave_speed, _arena_left, _arena_right)
-		wave.position = feet
 		wave.damage = tuning.damage
 		get_parent().add_child(wave)
+		wave.global_position = feet
 
 
 func _update_hitboxes() -> void:

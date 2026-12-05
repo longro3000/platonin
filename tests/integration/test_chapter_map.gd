@@ -72,6 +72,32 @@ func _states() -> Array:
 	return map.stops().map(func(stop: MapStop) -> MapStop.State: return stop.state)
 
 
+## Index of chapter 1's last level, its boss level.
+func _last() -> int:
+	return chapter.levels.size() - 1
+
+
+## Stop states for chapter 1 with the first `cleared` levels cleared: those, then one open stop, the rest locked.
+func _expected_states(cleared: int) -> Array:
+	var states := []
+	for i in chapter.levels.size():
+		if i < cleared:
+			states.append(MapStop.State.CLEARED)
+		elif i == cleared:
+			states.append(MapStop.State.OPEN)
+		else:
+			states.append(MapStop.State.LOCKED)
+	return states
+
+
+## Lit road segments (one between each pair of stops) with the first `lit` of them lit.
+func _expected_road(lit: int) -> Array:
+	var segments := []
+	for i in chapter.levels.size() - 1:
+		segments.append(i < lit)
+	return segments
+
+
 func test_the_game_opens_on_the_chapter_map() -> void:
 	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/chapter_map.tscn")
 
@@ -96,18 +122,16 @@ func test_stops_run_left_to_right_along_the_road() -> void:
 
 func test_new_game_opens_only_the_first_level() -> void:
 	await _open_map()
-	assert_eq(_states(), [MapStop.State.OPEN, MapStop.State.LOCKED, MapStop.State.LOCKED, MapStop.State.LOCKED,
-		MapStop.State.LOCKED])
+	assert_eq(_states(), _expected_states(0))
 	assert_eq(map.selected, 0)
-	assert_eq(map.road().lit_segments(), [false, false, false, false])
+	assert_eq(map.road().lit_segments(), _expected_road(0))
 
 
 func test_cleared_levels_light_the_road_to_the_next_open_stop() -> void:
 	_clear_levels(2)
 	await _open_map()
-	assert_eq(_states(), [MapStop.State.CLEARED, MapStop.State.CLEARED, MapStop.State.OPEN, MapStop.State.LOCKED,
-		MapStop.State.LOCKED])
-	assert_eq(map.road().lit_segments(), [true, true, false, false])
+	assert_eq(_states(), _expected_states(2))
+	assert_eq(map.road().lit_segments(), _expected_road(2))
 	assert_eq(map.selected, 2, "the cursor starts at the next level to play")
 
 
@@ -135,7 +159,7 @@ func test_cursor_sits_on_the_selected_stop() -> void:
 func test_info_shows_the_selected_level_and_progress() -> void:
 	_clear_levels(2)
 	await _open_map()
-	assert_string_contains(map.get_node("UI/ProgressLabel").text, "2 / 5")
+	assert_string_contains(map.get_node("UI/ProgressLabel").text, "2 / %d" % chapter.levels.size())
 	var info: String = map.get_node("UI/InfoLabel").text
 	assert_string_contains(info, "1-3")
 	await _press(&"move_left")
@@ -184,12 +208,12 @@ func test_after_a_clear_the_cursor_walks_on_to_the_next_level() -> void:
 
 
 func test_chapter_complete_banner_only_once_every_level_is_cleared() -> void:
-	_clear_levels(4)
+	_clear_levels(_last())
 	await _open_map()
 	assert_false(map.get_node("UI/ChapterCompleteLabel").visible)
 	map.free()
-	_clear_levels(5)
-	await _open_map(chapter.levels[4])
+	_clear_chapter_one()
+	await _open_map(chapter.levels[_last()])
 	assert_true(map.get_node("UI/ChapterCompleteLabel").visible)
 
 
@@ -233,9 +257,9 @@ func test_a_fresh_game_opens_on_chapter_one() -> void:
 
 
 func test_chapter_two_stays_shut_until_chapter_one_is_cleared() -> void:
-	_clear_levels(4)
+	_clear_levels(_last())
 	await _open_map()
-	assert_eq(map.selected, 4)
+	assert_eq(map.selected, _last(), "on the boss level, the one left to beat")
 	await _press(&"move_right")
 	assert_eq(map.chapter, chapter, "still chapter 1")
 	assert_false(map.get_node("UI/NextChapterLabel").visible)
@@ -243,7 +267,7 @@ func test_chapter_two_stays_shut_until_chapter_one_is_cleared() -> void:
 
 func test_right_from_the_last_stop_walks_on_into_chapter_two() -> void:
 	_clear_chapter_one()
-	await _open_map(chapter.levels[4])
+	await _open_map(chapter.levels[_last()])
 	assert_true(map.get_node("UI/NextChapterLabel").visible, "the way on is shown")
 	await _press(&"move_right")
 	assert_eq(map.chapter, chapter_two)
@@ -262,7 +286,7 @@ func test_left_from_the_first_stop_walks_back_to_chapter_one() -> void:
 	assert_true(map.get_node("UI/PrevChapterLabel").visible)
 	await _press(&"move_left")
 	assert_eq(map.chapter, chapter)
-	assert_eq(map.selected, 4, "on chapter 1's last stop")
+	assert_eq(map.selected, _last(), "on chapter 1's last stop")
 	assert_false(map.get_node("UI/PrevChapterLabel").visible, "nothing before chapter 1")
 
 
@@ -337,23 +361,25 @@ func _penalise_both_chapters() -> void:
 	_clear_chapter_one()
 	Progress.add_extra_foe(chapter.levels[0], 5)
 	Progress.add_extra_foe(chapter.levels[4], 5)
+	Progress.add_extra_foe(chapter.levels[_last()], 10)
 	Progress.add_extra_foe(chapter_two.levels[0], 5)
 
 
 func test_r_sends_away_the_shown_chapter_s_extra_foes_and_keeps_the_rest() -> void:
 	_penalise_both_chapters()
-	await _open_map(chapter.levels[4])
+	await _open_map(chapter.levels[_last()])
 	await _press(&"reset")
 	assert_eq(Progress.progress.chapter_extra_foes(chapter), 0)
 	assert_eq(Progress.progress.extra_foes(chapter_two.levels[0]), 1, "other chapters keep theirs")
-	assert_eq(Progress.progress.cleared_count(chapter), 5, "cleared levels stay cleared")
+	assert_eq(Progress.progress.cleared_count(chapter), chapter.levels.size(), "cleared levels stay cleared")
+	assert_eq(Progress.progress.extra_foes(chapter.levels[_last()]), 0, "the boss calms down too")
 	assert_false(_reset_button().visible)
-	assert_false(map.get_node("UI/InfoLabel").text.contains("extra foe"))
+	assert_false(map.get_node("UI/InfoLabel").text.contains("+"))
 
 
 func test_the_reset_chapter_button_does_the_same() -> void:
 	_penalise_both_chapters()
-	await _open_map(chapter.levels[4])
+	await _open_map(chapter.levels[_last()])
 	await _click(_reset_button().get_global_rect().get_center())
 	assert_eq(Progress.progress.chapter_extra_foes(chapter), 0)
 	assert_false(_reset_button().visible)
@@ -366,3 +392,23 @@ func test_r_does_nothing_when_there_is_nothing_to_reset() -> void:
 	await _press(&"reset")
 	assert_eq(Progress.progress.cleared_count(chapter), 2)
 	assert_null(started)
+
+
+# --- boss level ---
+
+func test_the_boss_level_has_a_bigger_stop() -> void:
+	await _open_map()
+	for i in map.stops().size():
+		assert_eq(map.stops()[i].is_boss(), i == _last(), "stop %d" % i)
+	assert_gt(map.stops()[_last()].marker_scale(), map.stops()[1].marker_scale(), "both unselected")
+
+
+func test_the_boss_level_shows_how_much_tougher_lost_runs_made_him() -> void:
+	_clear_levels(_last())
+	for i in 3:
+		Progress.add_extra_foe(chapter.levels[_last()], 10)
+	await _open_map()
+	var info: String = map.get_node("UI/InfoLabel").text
+	assert_string_contains(info, "1-6")
+	assert_string_contains(info, "Gate Warden +30%")
+	assert_false(info.contains("extra foe"))

@@ -76,11 +76,12 @@ func _floor_of(level: Level, enemy: Enemy) -> Platform:
 	return null
 
 
-func test_shipped_chapter_one_has_five_levels_starting_with_main() -> void:
+func test_shipped_chapter_one_has_six_levels_from_main_to_its_boss() -> void:
 	var shipped: Chapter = load(CHAPTER_PATH)
 	assert_eq(shipped.number, 1)
-	assert_eq(shipped.levels.size(), 5)
+	assert_eq(shipped.levels.size(), 6)
 	assert_eq(shipped.levels[0], "res://scenes/main.tscn")
+	assert_eq(shipped.boss_level, shipped.levels[-1], "the boss waits at the end")
 	for path in shipped.levels:
 		assert_true(ResourceLoader.exists(path), "%s exists" % path)
 
@@ -140,9 +141,18 @@ func test_moving_platforms_start_at_their_near_end_and_move_along_one_axis() -> 
 			assert_lte(platform.travel.y, 0.0, label + " starts at its bottom")
 
 
+## The chapter's levels without its boss level, which has the boss instead of foes and platforms.
+func _without_boss(of: Chapter) -> PackedStringArray:
+	var paths := PackedStringArray()
+	for path in of.levels:
+		if not of.is_boss(path):
+			paths.append(path)
+	return paths
+
+
 func test_later_levels_never_have_fewer_enemies() -> void:
 	var counts: Array[int] = []
-	for path in chapter.levels:
+	for path in _without_boss(chapter):
 		counts.append(_enemies(_open(path)).size())
 	for i in range(1, counts.size()):
 		assert_gte(counts[i], counts[i - 1], "level %d has at least as many enemies as level %d: %s" % [i + 1, i, counts])
@@ -150,9 +160,10 @@ func test_later_levels_never_have_fewer_enemies() -> void:
 
 
 func test_no_later_level_has_fewer_moving_platforms_than_the_first() -> void:
-	var first := _platforms(_open(chapter.levels[0])).filter(func(p: Platform) -> bool: return p.travel != Vector2.ZERO)
-	for i in range(1, chapter.levels.size()):
-		var moving := _platforms(_open(chapter.levels[i])).filter(func(p: Platform) -> bool: return p.travel != Vector2.ZERO)
+	var paths := _without_boss(chapter)
+	var first := _platforms(_open(paths[0])).filter(func(p: Platform) -> bool: return p.travel != Vector2.ZERO)
+	for i in range(1, paths.size()):
+		var moving := _platforms(_open(paths[i])).filter(func(p: Platform) -> bool: return p.travel != Vector2.ZERO)
 		assert_gte(moving.size(), first.size(), "level %d" % (i + 1))
 
 
