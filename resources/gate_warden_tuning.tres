@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="BossTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/boss_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+display_name = "Gate Warden"
+epithet = "Keeper of the Dusk Gate"
+max_hp = 24
+front_damage_scale = 0.5
+damage = 1
+walk_speed = 70.0
+approach_time = 1.0
+stop_distance = 120.0
+charge_windup = 0.9
+charge_speed = 400.0
+max_charge_time = 4.0
+stun_time = 1.6
+slam_windup = 0.8
+leap_time = 0.6
+leap_height = 140.0
+landing_margin = 80.0
+wave_speed = 300.0
+slam_recover = 0.7
+second_wave_delay = 0.35
+sweep_trigger = 180.0
+sweep_windup = 0.7
+sweep_reach = 160.0
+sweep_active_time = 0.25
+sweep_recover = 0.5
+roar_time = 1.0
+phase_two_windup_scale = 0.7
+rage_hp_per_run = 0.1
+rage_windup_per_run = 0.03
+max_rage = 10
