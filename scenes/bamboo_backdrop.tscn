@@ -56,7 +56,7 @@ repeat_size = Vector2(256, 0)
 repeat_times = 12
 
 [node name="Range" type="Sprite2D" parent="Hills"]
-self_modulate = Color(0.62, 0.76, 0.7, 1)
+self_modulate = Color(0.55, 0.72, 0.6, 1)
 position = Vector2(0, 432)
 scale = Vector2(4, 4)
 texture = ExtResource("3_hills")
@@ -66,6 +66,13 @@ centered = false
 scroll_scale = Vector2(0.35, 1)
 repeat_size = Vector2(256, 0)
 repeat_times = 12
+
+[node name="Top" type="Sprite2D" parent="GroveFar"]
+self_modulate = Color(1, 1, 1, 0.85)
+position = Vector2(0, -196)
+scale = Vector2(4, 4)
+texture = ExtResource("4_far")
+centered = false
 
 [node name="Upper" type="Sprite2D" parent="GroveFar"]
 self_modulate = Color(1, 1, 1, 0.85)
@@ -99,14 +106,20 @@ scroll_scale = Vector2(0.6, 1)
 repeat_size = Vector2(256, 0)
 repeat_times = 12
 
+[node name="Top" type="Sprite2D" parent="GroveNear"]
+position = Vector2(96, -192)
+scale = Vector2(4, 4)
+texture = ExtResource("5_near")
+centered = false
+
 [node name="Upper" type="Sprite2D" parent="GroveNear"]
-position = Vector2(96, 0)
+position = Vector2(96, 64)
 scale = Vector2(4, 4)
 texture = ExtResource("5_near")
 centered = false
 
 [node name="Lower" type="Sprite2D" parent="GroveNear"]
-position = Vector2(96, 256)
+position = Vector2(96, 320)
 scale = Vector2(4, 4)
 texture = ExtResource("5_near")
 centered = false
