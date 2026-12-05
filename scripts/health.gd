@@ -26,6 +26,18 @@ func apply_damage(amount: int) -> bool:
 	return true
 
 
+## Takes hp no matter what (falls, not blows), starting a fresh invulnerability window.
+func lose(amount: int) -> void:
+	hp = maxi(hp - amount, 0)
+	_invulnerable_timer = invulnerable_time
+
+
+## Adds to the max, and the added hearts come full.
+func raise_max(amount: int) -> void:
+	max_hp += amount
+	hp += amount
+
+
 func tick(delta: float) -> void:
 	_invulnerable_timer = maxf(_invulnerable_timer - delta, 0.0)
 

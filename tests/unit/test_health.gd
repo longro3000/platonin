@@ -63,3 +63,29 @@ func test_reset_restores_full_health_and_clears_invulnerability() -> void:
 	assert_eq(health.hp, 5)
 	assert_false(health.is_dead())
 	assert_false(health.is_invulnerable())
+
+
+func test_raising_the_max_adds_hearts_and_fills_them() -> void:
+	var health := Health.new(5, 1.0)
+	health.apply_damage(2)
+	health.raise_max(1)
+	assert_eq(health.max_hp, 6)
+	assert_eq(health.hp, 4, "the new heart comes full; the lost ones stay lost")
+	health.reset()
+	assert_eq(health.hp, 6, "a reset fills the raised max")
+
+
+func test_lose_takes_hp_even_while_invulnerable() -> void:
+	var health := Health.new(5, 1.0)
+	health.apply_damage(1)
+	assert_true(health.is_invulnerable())
+	health.lose(1)
+	assert_eq(health.hp, 3)
+	assert_true(health.is_invulnerable(), "and grants a fresh invulnerability window")
+
+
+func test_lose_never_goes_below_zero() -> void:
+	var health := Health.new(2)
+	health.lose(5)
+	assert_eq(health.hp, 0)
+	assert_true(health.is_dead())
