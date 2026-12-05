@@ -12,7 +12,8 @@ godot -e --path .         # open in the editor
 The game opens on the **chapter map** (see below). Pick a level there to play it.
 
 Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher; press it against a wall to wall jump),
-Z/L to dash. C/J swings the katana, X/K throws a shuriken. Both attack in the direction Hopmaru faces.
+Z/L to dash. C/J swings the katana, X/K throws a shuriken. Both attack in the direction Hopmaru faces. Once the
+dive strike is learned, holding Down/S while pressing C/J in the air plunges straight down.
 
 ## Movement
 
@@ -89,9 +90,37 @@ and the scene is `scenes/gate_warden.tscn` (`scripts/gate_warden.gd`).
 
 **Reward: the Spear Charge.** Beating him teaches Hopmaru his spear charge (see Combat). It is saved the moment he
 falls, so leaving before the goal keeps it, and Reset chapter doesn't take it away. The first time, after the slow
-motion a skill card shows its name, how to use it and a looping demo of Hopmaru charging through a dummy, holding
-him still for 3s (`skill_card_time` on the BossArena). A boss's skill, name and how-to are `skill`, `skill_name`
-and `skill_how_to` in its `BossTuning`; every level teaches the skills already saved.
+motion a skill card shows its name, how to use it and a looping demo of the skill (`scripts/skill_demo.gd`: Hopmaru
+charging through a dummy here), holding him still for 3s (`skill_card_time` on the BossArena). A boss's skill, name
+and how-to are `skill`, `skill_name` and `skill_how_to` in its `BossTuning`; every level teaches the skills already
+saved.
+
+Every boss extends `Boss` (`scripts/boss.gd`: health, the phase and defeat signals, `prepare`, `start_fight`) with
+his own pure brain and a `BossTuning` subclass for his moves, so `BossArena` and the boss bar work with any of them.
+
+### Tsukikage, the Roof Stalker (2-5 Moon Over the Roofs)
+
+"Shadow of the Moonlit Roofs": a hooded ninja with a chain and kama, 20 HP, full damage from any side. He perches
+on one of three moving roofs 180-260px above the street, with a fixed eave 90px up at each end of the arena for
+climbing to them. Every attack, and touching him, costs one heart; a dash slips through his tiles, stars, chain and
+body. After a short perch he winds up the next move in turn:
+
+| Move | Wind-up | What it does | Answer |
+|---|---|---|---|
+| Dive strike | 0.8s, a red mark on Hopmaru's spot | drops onto the mark with a burst 80px each way, then is stuck on the street for 1.4s before leaping back to a roof | step out of the mark, then hit him while he is stuck |
+| Tile rain | 0.9s, shadows on the street | 5 tiles land 180px apart, one under Hopmaru | stand between the shadows, or dash through as they land |
+| Shuriken fan | 0.5s | 5 stars thrown down at the street around Hopmaru, 90px apart | stand in a gap or dash through |
+| Chain sweep | 0.7s | the chain's weight sweeps the whole street, wall to wall, in 0.5s | jump it or dash through |
+| Roof slash | 0.5s | only when Hopmaru lands on his roof: a slash across it, then he hops to another roof | hit him and get off, or ride up and strike before it lands |
+
+Between moves he hops to the next roof (never Hopmaru's). At half health he roars into **phase two**: the roofs run
+40% faster, wind-ups are 30% shorter, dives come in pairs (the second from where the first landed), and tile rain
+sends a second wave into the first wave's gaps. Tuning is in `resources/roof_stalker_tuning.tres`; the rules are in
+`scripts/stalker_brain.gd` (pure, unit tested) and the scene is `scenes/roof_stalker.tscn`
+(`scripts/roof_stalker.gd`, with `scenes/tile_drop.tscn` and `scenes/thrown_star.tscn`).
+
+**Reward: the Dive Strike** (see Combat), with its own demo on the skill card: a leap over the dummy and a plunge
+onto it.
 
 ## The chapter map
 
@@ -134,7 +163,7 @@ Every level instances the shared `scenes/backdrop.tscn` and `scenes/hud.tscn`.
 
 ## Chapter 2: Moonlit Castle Town
 
-Opens once chapter 1 is cleared (`resources/chapter_2.tres`). Every level stacks three tiers: tiled roofs
+Opens once chapter 1 is cleared (`resources/chapter_2.tres`). Every level before the boss stacks three tiers: tiled roofs
 (y 400-520), the street (y 760) and dark cellars under it (y 1080). Wall-jump shafts 112px wide join the tiers,
 and the way splits: dash jump a 140px street gap, or drop into the cellar and climb back out.
 
@@ -144,6 +173,7 @@ and the way splits: dash jump a 140px street gap, or drop into the cellar and cl
 | 2-2 Canal Cellars | `scenes/levels/level_2_2.tscn` | 5 | two cellar logs, a shoji screen, a crumbling canal bridge | logs swinging out of step, steps up to a guarded roof |
 | 2-3 Lantern Keep | `scenes/levels/level_2_3.tscn` | 7 | spikes on street, roof and cellar, two logs, two shoji screens, crumbling roof bridge | a shoji gate then a dash jump, the keep climb, a street or cellar finish |
 | 2-4 Drifting Eaves | `scenes/levels/level_2_4.tscn` | 7 (3 riding rafts) | spikes, two logs and a shoji in the street, a crumbling street bridge, a shoji before the goal | moving platforms with foes on them: a raft over a cellar canal (a lift climbs back out), a samurai's raft over a pit, then roof rafts carrying a samurai and an archer above the street |
+| 2-5 Moon Over the Roofs | `scenes/levels/level_2_5.tscn` | boss | - | Tsukikage on three moving roofs over a walled street (see Boss fights) |
 
 ### Hazards
 
@@ -177,6 +207,11 @@ hanging over) a floor, crumbling planks bridging floors at their height.
   once for 3 damage and tossed 48px back behind Hopmaru (never off its floor), crates and shoji are smashed, and
   nothing hurts him during the run. In the air it stays a dash slash. 0.6s cooldown (`spear_charge_*` in
   `resources/combat_tuning.tres`).
+- **Dive strike** (learned by beating Tsukikage): holding Down/S and pressing the katana key **in the air** plunges
+  straight down at 700px/s, whatever else is pressed. Each target the blade meets on the way down is struck once for
+  3 damage; on landing, everything else within 48px of his feet takes a 2-damage burst (crates included). The katana
+  is ready 0.3s after landing (`dive_strike_*` and `dive_burst_*` in `resources/combat_tuning.tres`). Before it is
+  learned, and without Down, the katana key in the air stays the air spin.
 - **Air spin slash:** pressing the katana key in the air spins the blade in a full circle around Hopmaru,
   hitting everything on both sides (2 damage, 44px radius). Every jump or fall allows 1 spin right away; after
   0.4s in the air a 2nd unlocks; never more than 2 per stay in the air, and landing resets the count. Spins
@@ -261,12 +296,16 @@ screen shake, and a fade-out on defeat.
   dash jump, which moving platforms to ride, which shafts to wall-jump up, where to dash through shoji screens,
   and when in a log's swing it is safe to dash past it), hops barrels, smashes crates in its way, and fights enemies on its own
   platform that it has a clear shot at
-- `tests/e2e/beat_boss.gd` — fights the Gate Warden in 1-6 at rage 3 (three earlier lost runs) with real key
-  presses and must win without losing the run: the gate must shut, the intro must hold Hopmaru, he must roar into
-  phase two, the final blow must play in slow motion, the skill card must hold him while the spear charge is
-  learned and saved, and the goal must then clear the chapter
-- `tests/e2e/boss_bot.gd` — the bot's boss brain: jumps the charge (stepping out from the wall first, for phase
-  two's bounce) and the sweep, punishes the stun from close up, runs from a slam's landing and jumps its waves
+- `tests/e2e/beat_boss.gd -- <n>` — fights chapter n's boss (the Gate Warden in 1-6, Tsukikage in 2-5) at rage 3
+  (three earlier lost runs) with real key presses and must win without losing the run: the gate must shut, the
+  intro must hold Hopmaru, the boss must roar into phase two, the final blow must play in slow motion, the skill
+  card must hold him while the boss's skill is learned and saved, and the goal must then clear the chapter
+- `tests/e2e/warden_bot.gd` — the bot's Gate Warden brain: jumps the charge (stepping out from the wall first, for
+  phase two's bounce) and the sweep, punishes the stun from close up, runs from a slam's landing and jumps its waves
+- `tests/e2e/stalker_bot.gd` — the bot's Roof Stalker brain: stays on the street, steps clear of the dive mark, the
+  tile shadows and the fan's star paths, jumps the chain, and slashes Tsukikage while he is stuck after a dive
+- `tests/e2e/dive_strike.gd` — Down + C in the air must spin before the skill is learned; once learned, S + C in the
+  air must plunge straight down at full speed onto the training dummy and land
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
 
 ## Art
@@ -288,6 +327,7 @@ pixel, one block per frame):
 | `tiles.pxl` | `assets/tiles/*.png` | `Platform` styles: GROUND, WOOD, STONE |
 | `pickups.pxl` | `assets/pickups/*.png` | secret heart |
 | `gate_warden.pxl`, `shockwave.pxl` | `assets/sprites/*.png` (sheets) | the Gate Warden (112x48 frames, drawn at 2x) and his slam's wave |
+| `tsukikage.pxl`, `stalker_fx.pxl` | `assets/sprites/*.png` (sheets) | Tsukikage (24x24 frames, drawn at 2x), a falling roof tile and his chain's weight |
 | `mountains.pxl`, `moon.pxl`, `village.pxl` | `assets/background/*.png` | parallax layers in `scenes/backdrop.tscn` |
 
 After editing any `.pxl`, rebuild:

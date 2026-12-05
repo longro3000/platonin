@@ -42,7 +42,7 @@ defeat, a sixth chapter 1 level) before the build.
   - `Chapter` gains `boss_level` and `boss` (its tuning), so the map can mark the stop and show his strength
     without opening the level.
 - **Tests:** level layout rules about rising foe counts and moving platforms skip the boss level.
-- **E2E:** `BossBot` drives the fight through RouteBot; it wins at rage 0, 3 and 10 without losing a heart.
+- **E2E:** `WardenBot` (`tests/e2e/warden_bot.gd`) drives the fight through RouteBot; it wins at rage 0, 3 and 10 without losing a heart.
 
 ## Rationale
 
@@ -85,4 +85,4 @@ defeat, a sixth chapter 1 level) before the build.
   `scripts/chapter_map.gd`
 - `tests/unit/test_warden_brain.gd`, `tests/unit/test_boss_tuning.gd`, `tests/integration/test_gate_warden.gd`,
   `tests/integration/test_boss_level.gd`, `tests/integration/test_chapter_map.gd`,
-  `tests/integration/test_chapter_levels.gd`, `tests/e2e/boss_bot.gd`, `tests/e2e/beat_boss.gd`
+  `tests/integration/test_chapter_levels.gd`, `tests/e2e/warden_bot.gd`, `tests/e2e/beat_boss.gd`
