@@ -11,8 +11,8 @@ godot -e --path .         # open in the editor
 
 The game opens on the **chapter map** (see below). Pick a level there to play it.
 
-Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher), Z/L to dash. C/J swings the katana,
-X/K throws a shuriken. Both attack in the direction Hopmaru faces.
+Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher; press it against a wall to wall jump),
+Z/L to dash. C/J swings the katana, X/K throws a shuriken. Both attack in the direction Hopmaru faces.
 
 ## Movement
 
@@ -23,7 +23,11 @@ X/K throws a shuriken. Both attack in the direction Hopmaru faces.
 - **Dash jump:** jumping mid-dash (or running off a ledge mid-dash) keeps dash speed in the air until landing,
   covering about 280px: the way across wide pits. Let go of the direction to slow down in the air.
 - **Air dash:** once per jump, Z flies level (no gravity) at dash speed for 0.2s. Landing gives it back.
-- Numbers live in `resources/player_tuning.tres` (Dash group).
+- **Wall slide and wall jump:** pressing into a wall in the air slows the fall to 140px/s (his `wall_slide`
+  pose). Jumping there (or up to 0.1s after letting go) kicks off it: 280px/s away from the wall and up at
+  600px/s, with steering ignored for 0.16s so the kick isn't cancelled, and the air dash comes back. Bouncing
+  between two walls about 112px apart climbs them, about 90px per wall jump. Only level geometry counts as a wall.
+- Numbers live in `resources/player_tuning.tres` (Dash and Wall groups).
 - **Dash trail:** while dashing, two pale blue blur copies smear right behind Hopmaru, and indigo shadows of his
   current frame drop every 0.035s, stay where they fell and fade out over 0.22s (`scripts/dash_trail.gd`,
   colors and timing exported on the Player's `DashTrail` node; silhouettes via `shaders/dash_ghost.gdshader`).
@@ -31,24 +35,26 @@ R (or the **Reset (R)** button, top right) restarts the level from scratch: enem
 hearts and the goal all come back. M or Esc (or the **Map (M)** button) leaves for the chapter map without
 clearing the level.
 
-## Chapter 1: Dusk Over the Village
+## The chapter map
 
-### The chapter map
-
-`scenes/chapter_map.tscn` (the main scene) shows the chapter as a road through the village with one stop per
-level. Grey stone stops with a keyhole are **locked**, red stops are **open**, and gold stops with a check are
+`scenes/chapter_map.tscn` (the main scene) shows one chapter at a time as a road through the village with one
+stop per level, laid out from the chapter's `map_stops` and tinted with its `map_tint`. Grey stone stops with a keyhole are **locked**, red stops are **open**, and gold stops with a check are
 **cleared**. Only 1-1 is open at first; clearing a level opens the next one, and cleared levels stay open to
 replay. The road is lit gold up to the furthest cleared level and dashed beyond it.
 
 - Left/Right walks Hopmaru between open stops (never onto a locked one); Space/Enter plays the stop he is on,
   and clicking an open stop plays it.
+- **Chapters:** `resources/campaign.tres` lists the chapters in order. A chapter opens once every level of the one
+  before it is cleared. Right from a chapter's last stop walks on into the next chapter (shown as
+  "Chapter 2 >" once it is open), and Left from its first stop walks back. The map opens on the chapter of the
+  level just cleared or left, or else on the earliest chapter not yet cleared.
 - Reaching a level's torii gate shows "Level complete!" (or "Chapter complete!" on 1-5), saves the level as
   cleared, and after a short pause (`advance_delay`, 1.5s) returns to the map. There the newly opened stretch of
   road lights up and Hopmaru walks on to the next level.
 - Progress is saved to `user://progress.cfg` the moment a gate is reached (`scripts/progress_store.gd`, the
   `Progress` autoload). Tests use their own save files, never this one.
 
-### Levels
+## Chapter 1: Dusk Over the Village
 
 Each level starts with full hearts. R restarts the level you are on, and falling or running out of hearts
 sends you back to its start.
@@ -64,6 +70,35 @@ sends you back to its start.
 The sky darkens from dusk toward night as the chapter goes on (`Backdrop.tint`). The chapter's level
 list lives in `resources/chapter_1.tres`; each level scene sets `chapter` and `level_title` on its root.
 Every level instances the shared `scenes/backdrop.tscn` and `scenes/hud.tscn`.
+
+## Chapter 2: Moonlit Castle Town
+
+Opens once chapter 1 is cleared (`resources/chapter_2.tres`). Every level stacks three tiers: tiled roofs
+(y 400-520), the street (y 760) and dark cellars under it (y 1080). Wall-jump shafts 112px wide join the tiers,
+and the way splits: dash jump a 140px street gap, or drop into the cellar and climb back out.
+
+| Level | Scene | Enemies | Hazards | What's new |
+|---|---|---|---|---|
+| 2-1 Tiled Rooftops | `scenes/levels/level_2_1.tscn` | 5 | spikes, crumbling roof plank | the first wall-jump shaft up to the roofs, a cellar drop and climb back out |
+| 2-2 Canal Cellars | `scenes/levels/level_2_2.tscn` | 5 | two cellar logs, a shoji screen, a crumbling canal bridge | logs swinging out of step, steps up to a guarded roof |
+| 2-3 Lantern Keep | `scenes/levels/level_2_3.tscn` | 7 | spikes on street, roof and cellar, two logs, two shoji screens, crumbling roof bridge | a shoji gate then a dash jump, the keep climb, a street or cellar finish |
+
+### Hazards
+
+- **Spikes** (`scenes/spikes.tscn`): iron spikes on a floor. Touching them costs a heart and knocks Hopmaru back
+  the way he came. Jump them.
+- **Crumbling floor** (`scenes/crumbling_floor.tscn`): plank bridges that shake (and show cracks) once stood on,
+  fall away after 0.5s, and come back 2.5s later once nothing is in their spot. Keep running.
+- **Swinging log** (`scenes/swinging_log.tscn`): a log on ropes swinging across the path (`Pendulum`). A hit costs
+  a heart and knocks Hopmaru along with the swing, but **a dash passes through it unharmed**. Neighbouring logs
+  swing out of step (`phase`).
+- **Shoji screen** (`scenes/shoji_wall.tscn`): a paper screen that blocks the way and sight. Plain slashes and
+  shuriken don't tear it; **dashing into it or a dash slash** does.
+
+The levels are generated from compact specs (tier heights, shafts with a taller wall on the far side so a climb
+only comes out one way, hazards placed relative to floors), and `tests/integration/test_chapter_levels.gd` checks
+the rules: three tiers, a climbable shaft, at least two kinds of hazard per level, every hazard standing on (or
+hanging over) a floor, crumbling planks bridging floors at their height.
 
 ## Combat
 
@@ -129,9 +164,10 @@ screen shake, and a fade-out on defeat.
 
 - `tests/unit/` — GUT tests for `PlatformerMotion` (pure movement rules)
 - `tests/integration/` — GUT tests for the player scene and level rules with real physics
-- `tests/e2e/play_chapter.gd` — from a fresh save, the bot opens the chapter map, checks that a locked stop
-  can't be picked, then picks each level with real key presses and clears it (without dying, every enemy
-  defeated), coming back to the map each time; all five must end up cleared in the save file
+- `tests/e2e/play_chapter.gd -- <n>` — the bot opens the chapter map, checks that a locked stop can't be picked,
+  then picks each level of chapter n with real key presses and clears it (without dying, every enemy on its
+  route defeated), coming back to the map each time; every level must end up cleared in the save file. For
+  chapter 2 it starts with chapter 1 cleared, returns from 1-5 and must walk on into chapter 2 with Right
 - `tests/e2e/play_level.gd` — a headless bot plays the real level with input events and must reach the goal without dying,
   defeating every enemy (each must have walked from its post), riding the moving ledge and the lift, smashing
   the gate crate, never standing inside
@@ -143,7 +179,8 @@ screen shake, and a fade-out on defeat.
 - `tests/e2e/controls.gd` — presses the physical keys: X must throw a shuriken, C must slash on the ground and spin
   after jumping with Space, Z must dash, and Z then C must dash slash
 - `tests/e2e/route_bot.gd` — the shared bot: follows each level's route in `tests/e2e/routes.gd` (where to jump or
-  dash jump, which moving platforms to ride), hops barrels, smashes crates in its way, and fights enemies on its own
+  dash jump, which moving platforms to ride, which shafts to wall-jump up, where to dash through shoji screens,
+  and when in a log's swing it is safe to dash past it), hops barrels, smashes crates in its way, and fights enemies on its own
   platform that it has a clear shot at
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
 
@@ -162,6 +199,7 @@ pixel, one block per frame):
 | `arrow.pxl` | `assets/sprites/arrow.png` | archer projectile |
 | `icons.pxl` | `assets/ui/*.png` | hearts and the "!" wind-up warning |
 | `props.pxl` | `assets/props/*.png` | crate (intact, cracked) and barrel cover |
+| `hazards.pxl`, `log.pxl` | `assets/hazards/*.png` | spikes, plank (intact, cracked), shoji panel, swinging log |
 | `tiles.pxl` | `assets/tiles/*.png` | `Platform` styles: GROUND, WOOD, STONE |
 | `mountains.pxl`, `moon.pxl`, `village.pxl` | `assets/background/*.png` | parallax layers in `scenes/backdrop.tscn` |
 
