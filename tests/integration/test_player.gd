@@ -94,3 +94,27 @@ func test_respawn_at_resets_position_and_velocity() -> void:
 	player.respawn_at(Vector2(10, 20))
 	assert_eq(player.global_position, Vector2(10, 20))
 	assert_eq(player.velocity, Vector2.ZERO)
+
+
+func test_with_controls_off_he_ignores_moves_and_jumps_but_still_falls() -> void:
+	player.controls_enabled = false
+	await wait_physics_frames(60)
+	assert_true(player.is_on_floor(), "gravity still works")
+	var start := player.position
+	_press("move_right")
+	_press("jump")
+	await wait_physics_frames(20)
+	assert_almost_eq(player.position.x, start.x, 0.5)
+	assert_almost_eq(player.position.y, start.y, 0.5)
+	player.controls_enabled = true
+	await wait_physics_frames(20)
+	assert_gt(player.position.x, start.x + 20.0, "moves again once controls are back")
+
+
+func test_knock_back_pushes_him_the_given_way_without_hurting() -> void:
+	await wait_physics_frames(60)
+	var hp := player.health.hp
+	player.knock_back(-1.0)
+	await wait_physics_frames(10)
+	assert_lt(player.position.x, -10.0)
+	assert_eq(player.health.hp, hp)

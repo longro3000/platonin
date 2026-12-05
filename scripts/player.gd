@@ -22,6 +22,8 @@ const BLINK_STEP := 0.08
 @export var combat: CombatTuning
 
 var health: Health
+## Off while a cutscene (a boss intro) holds him still: no moves, jumps, dashes or attacks, but he still falls.
+var controls_enabled: bool = true
 
 var _motion: PlatformerMotion
 var _combat: CombatState
@@ -68,7 +70,7 @@ func _physics_process(delta: float) -> void:
 	_hurt_timer = maxf(_hurt_timer - delta, 0.0)
 	_pass_through_timer = maxf(_pass_through_timer - delta, 0.0)
 	_update_enemy_collision()
-	var stunned := _hurt_timer > 0.0
+	var stunned := _hurt_timer > 0.0 or not controls_enabled
 
 	var input_dir := 0.0 if stunned else Input.get_axis("move_left", "move_right")
 	var was_dashing := _motion.is_dashing()
