@@ -1,0 +1,30 @@
+# The swinging log hazard, 32x16, drawn at 2x: a lashed timber hung from its ropes (the ropes are drawn in code,
+# from the anchor down to the two lashings). Built to assets/hazards/log.png.
+
+size 32 16
+
+color . transparent
+color K 1a1c2c
+color B 8a5a3a
+color b 5d3a24
+color L c2925a
+color r e8b796
+color Y ffcd75
+
+frame log
+.........Y............Y.........
+.........Y............Y.........
+..KKKKKKKYKKKKKKKKKKKKYKKKKKKK..
+.KLLLLLLLYLLLLLLLLLLLLYLLLLLLLK.
+.KrBBBBBBYBBBBBBBBBBBBYBBBBBBrK.
+.KrBBBBBBYBBBBBBBBBBBBYBBBBBBrK.
+.KrBbBBBBYBBBBbBBBBbBBYBbBBBBrK.
+.KrbBbBBBYbBBBBbBBBBbBYBBbBBbrK.
+.KrbBBBBBYBBBBBBBBBBBBYBBBBBbrK.
+.KrBBBbBBYBbBBBBbBBBBbYBBBbBBrK.
+.KrBBBBBBYBBBBBBBBBBBBYBBBBBBrK.
+.KrbbbbbbYbbbbbbbbbbbbYbbbbbbrK.
+.KbbbbbbbYbbbbbbbbbbbbYbbbbbbbK.
+..KKKKKKKYKKKKKKKKKKKKYKKKKKKK..
+................................
+................................
