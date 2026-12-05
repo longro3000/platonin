@@ -1,5 +1,5 @@
-# ABOUTME: Which levels the player has cleared, which secret hearts they found and how many extra foes each lost level
-# ABOUTME: holds, plus the unlock rules: a chapter opens once the one before is cleared. Saves into a ConfigFile section.
+# ABOUTME: Which levels the player has cleared, secret hearts found, extra foes each lost level holds and skills learned
+# ABOUTME: from bosses, plus the unlock rules: a chapter opens once the one before is cleared. Saves into a ConfigFile.
 class_name ChapterProgress
 extends RefCounted
 
@@ -7,6 +7,7 @@ const SECTION := "progress"
 const KEY := "cleared"
 const SECRETS_KEY := "secret_hearts"
 const EXTRA_FOES_KEY := "extra_foes"
+const SKILLS_KEY := "skills"
 
 ## Cleared level scene path -> true. Keyed by path so reordering a chapter keeps what was cleared.
 var _cleared: Dictionary = {}
@@ -14,6 +15,8 @@ var _cleared: Dictionary = {}
 var _secrets: Dictionary = {}
 ## Level scene path -> extra foes it spawns, one more for each run lost there.
 var _extra_foes: Dictionary = {}
+## Skills learned from beaten bosses, in the order learned.
+var _skills: Array[StringName] = []
 
 
 func mark_cleared(scene_path: String) -> void:
@@ -113,10 +116,24 @@ func clear_extra_foes(chapter: Chapter) -> void:
 		_extra_foes.erase(path)
 
 
+func learn_skill(skill: StringName) -> void:
+	if not knows_skill(skill):
+		_skills.append(skill)
+
+
+func knows_skill(skill: StringName) -> bool:
+	return skill in _skills
+
+
+func skills() -> Array[StringName]:
+	return _skills.duplicate()
+
+
 func write_to(config: ConfigFile) -> void:
 	config.set_value(SECTION, KEY, PackedStringArray(_cleared.keys()))
 	config.set_value(SECTION, SECRETS_KEY, PackedStringArray(_secrets.keys()))
 	config.set_value(SECTION, EXTRA_FOES_KEY, _extra_foes.duplicate())
+	config.set_value(SECTION, SKILLS_KEY, PackedStringArray(_skills))
 
 
 ## Replaces everything with what the config holds (nothing, for an empty config or keys a save doesn't have yet).
@@ -129,6 +146,11 @@ func read_from(config: ConfigFile) -> void:
 		for path in foes:
 			if path is String and foes[path] is int and foes[path] > 0:
 				_extra_foes[path] = foes[path]
+	_skills.clear()
+	var skills_saved: Variant = config.get_value(SECTION, SKILLS_KEY, PackedStringArray())
+	if skills_saved is PackedStringArray:
+		for skill in skills_saved:
+			learn_skill(StringName(skill))
 
 
 static func _path_set(saved: Variant) -> Dictionary:

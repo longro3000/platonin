@@ -1,4 +1,4 @@
-# ABOUTME: Integration tests for ProgressStore, which keeps cleared levels, secret hearts and extra foes in a save file:
+# ABOUTME: Integration tests for ProgressStore, which keeps cleared levels, secret hearts, extra foes and skills in a save file:
 # ABOUTME: saving on every change, loading it back, starting empty when the file is missing or unreadable, and wiping it.
 extends GutTest
 
@@ -88,3 +88,8 @@ func test_clearing_a_chapter_s_extra_foes_is_saved_right_away() -> void:
 	var reloaded := _store()
 	assert_eq(reloaded.progress.extra_foes(A), 0)
 	assert_eq(reloaded.progress.extra_foes(B), 1)
+
+
+func test_a_learned_skill_is_saved_right_away() -> void:
+	_store().learn_skill(&"spear_charge")
+	assert_true(_store().progress.knows_skill(&"spear_charge"))

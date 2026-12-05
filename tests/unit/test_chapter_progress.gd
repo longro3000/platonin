@@ -182,3 +182,35 @@ func test_reading_a_save_from_before_secrets_and_foes_starts_them_empty() -> voi
 	assert_true(progress.is_cleared(A))
 	assert_eq(progress.secret_hearts(), 0)
 	assert_eq(progress.extra_foes(C), 0)
+
+
+# --- skills learned from bosses ---
+
+func test_no_skills_at_first() -> void:
+	assert_false(progress.knows_skill(&"spear_charge"))
+	assert_eq(progress.skills(), [] as Array[StringName])
+
+
+func test_a_learned_skill_is_known_once() -> void:
+	progress.learn_skill(&"spear_charge")
+	progress.learn_skill(&"spear_charge")
+	assert_true(progress.knows_skill(&"spear_charge"))
+	assert_false(progress.knows_skill(&"other"))
+	assert_eq(progress.skills(), [&"spear_charge"] as Array[StringName])
+
+
+func test_skills_round_trip_through_a_config_file() -> void:
+	progress.learn_skill(&"spear_charge")
+	var config := ConfigFile.new()
+	progress.write_to(config)
+	var loaded := ChapterProgress.new()
+	loaded.read_from(config)
+	assert_true(loaded.knows_skill(&"spear_charge"))
+
+
+func test_resetting_a_chapter_keeps_its_skills() -> void:
+	progress.learn_skill(&"spear_charge")
+	progress.add_extra_foe(A, 3)
+	progress.clear_extra_foes(chapter)
+	assert_true(progress.knows_skill(&"spear_charge"))
+
