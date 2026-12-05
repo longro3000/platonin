@@ -9,6 +9,8 @@ const CAMPAIGN_PATH := "res://resources/campaign.tres"
 const E2E_SAVE := "user://e2e_progress.cfg"
 ## Frames allowed per level, counted from when it loads.
 const MAX_LEVEL_FRAMES := 3000
+## A boss level takes longer: the intro, then the whole fight.
+const MAX_BOSS_LEVEL_FRAMES := 7200
 ## Frames allowed on the map for the road to light up and Hopmaru to walk to the next stop.
 const MAX_MAP_FRAMES := 180
 
@@ -116,7 +118,8 @@ func _walk_on_into_target() -> void:
 
 
 func _play_level() -> void:
-	if _frames > MAX_LEVEL_FRAMES and not _level.is_complete:
+	var budget := MAX_BOSS_LEVEL_FRAMES if _level.boss_arena else MAX_LEVEL_FRAMES
+	if _frames > budget and not _level.is_complete:
 		_fail("timed out at x=%.0f" % _level.player.global_position.x)
 		return
 	_bot.step()

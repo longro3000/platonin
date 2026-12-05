@@ -1,8 +1,10 @@
 # ABOUTME: Shared e2e driver that plays a level with real input events, following its route in tests/e2e/routes.gd:
-# ABOUTME: runs right, jumps, dashes and wall-jump climbs where told, rides platforms, smashes crates, hops obstacles, fights.
+# ABOUTME: runs right, jumps, dashes and wall-jump climbs where told, rides platforms, smashes crates, hops obstacles, fights
+# ABOUTME: foes, and hands a boss fight to BossBot.
 extends RefCounted
 
 const Routes := preload("res://tests/e2e/routes.gd")
+const BossBot := preload("res://tests/e2e/boss_bot.gd")
 ## Look this far ahead of the player's center for an obstacle to hop.
 const OBSTACLE_PROBE := 24.0
 ## Board a moving platform once it has sat still at its start for this many frames (so the bot jumps during
@@ -49,6 +51,8 @@ var _boarding := false
 ## Consecutive frames the ride's platform has not moved, and where it was last frame.
 var _quiet_frames := 0
 var _last_platform_pos := Vector2.INF
+## Plays the boss fight on a boss level.
+var _boss_bot: BossBot
 ## Action name -> frames until the bot lets go of it.
 var _releases := {}
 ## Index of the route's next dash, and of the climb in progress (or next up).
@@ -69,6 +73,7 @@ func restart_on(fresh: Level) -> void:
 		send(&"jump", false)  # let go, or the fresh level's first jump would not count as a new press
 	level = fresh
 	_route = Routes.for_level(fresh.scene_file_path)
+	_boss_bot = BossBot.new(fresh)
 	_next_jump = 0
 	_dash_jump_pending = false
 	_next_dummy = 0
@@ -88,6 +93,9 @@ func step() -> void:
 	_tick_releases()
 	_tick_jump_hold()
 	_attack_wait = maxi(_attack_wait - 1, 0)
+	if _boss_bot.fighting():
+		_fight_boss()
+		return
 	var enemy := _nearest_enemy_in_reach() if fights else null
 	if enemy:
 		_fight(enemy)
@@ -319,6 +327,16 @@ func _fight(enemy: Enemy) -> void:
 	_set_move(0)
 	if _attack_wait == 0:
 		_tap(&"slash" if melee else &"throw")
+		_attack_wait = ATTACK_GAP_FRAMES
+
+
+func _fight_boss() -> void:
+	var press := _boss_bot.decide()
+	_set_move(press.move)
+	if press.jump and _jump_hold_left == 0:
+		_start_jump()
+	if press.slash and _attack_wait == 0:
+		_tap(&"slash")
 		_attack_wait = ATTACK_GAP_FRAMES
 
 

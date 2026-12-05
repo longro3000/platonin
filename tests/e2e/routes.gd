@@ -56,6 +56,7 @@ const ROUTES := {
 			{"platform": "Lift", "from": "Island", "wait_x": 2364.0},
 		],
 	},
+	"res://scenes/levels/level_1_6.tscn": {},  # the boss arena: BossBot fights the Gate Warden, then the bot runs on
 	"res://scenes/levels/level_2_1.tscn": {
 		"jumps": [{"x": 240.0, "on": "StreetA"}, {"x": 2520.0, "on": "CellarA"}],
 		"climbs": [{"on": "StreetA", "x": 800.0, "first": 1}, {"on": "CellarA", "x": 2720.0, "first": 1}],
