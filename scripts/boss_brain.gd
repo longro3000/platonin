@@ -121,6 +121,11 @@ func leap_offset() -> Vector2:
 	return Vector2(lerpf(_leap_from, _leap_to, t), -4.0 * tuning.leap_height * t * (1.0 - t))
 
 
+## Where the current (or last) leap lands.
+func leap_target() -> float:
+	return _leap_to
+
+
 ## Multiplier for a hit travelling from_direction (1 right, -1 left): 0 while he can't be hurt, full on his back or
 ## while stunned, front_damage_scale on his armored front.
 func damage_scale(from_direction: float) -> float:

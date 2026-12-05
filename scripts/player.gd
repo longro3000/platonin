@@ -123,6 +123,12 @@ func still_ground() -> Rect2:
 	return ground.world_rect()
 
 
+## Shoves him away the way direction points (1 right, -1 left), like a hit's knockback but without the damage.
+func knock_back(direction: float) -> void:
+	velocity = Vector2(direction * combat.knockback.x, combat.knockback.y)
+	_hurt_timer = combat.hurt_stun_time
+
+
 ## Raises max hearts (secret hearts); the added hearts come full.
 func raise_max_hearts(count: int) -> void:
 	health.raise_max(count)

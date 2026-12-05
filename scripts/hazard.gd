@@ -21,7 +21,7 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or not monitoring:
 		return
 	for area in get_overlapping_areas():
 		if area.has_method("take_hit"):
