@@ -8,6 +8,10 @@ extends RefCounted
 ## rides: moving platforms in route order. The bot walks to wait_x on the "from" floor, waits until the
 ##   platform sits still at its start, jumps on, rides to the far end of its travel, then walks right off it.
 ##   Every moving platform starts at its near end (left for sideways ones, bottom for lifts).
+## climbs: wall-jump shafts in route order, {"on": "ShaftFloor", "x": ..., "first": 1 or -1}: from the shaft's floor
+##   past x, bounce between its walls (first toward the "first" side) until landing on another floor.
+## dashes: in route order, {"x": ..., "on": "FloorName", "log": "LogName", "when": 0..1}: dash right once past x on
+##   that floor (to tear a shoji screen or slip past a log); with "log", wait for that point of the log's swing first.
 ## dummies: training dummy attacks, {"x": ..., "action": &"throw" or &"slash"}, made while running past x.
 const ROUTES := {
 	"res://scenes/main.tscn": {
@@ -49,6 +53,29 @@ const ROUTES := {
 			{"platform": "Bridge", "from": "GroundB", "wait_x": 1460.0},
 			{"platform": "Lift", "from": "Island", "wait_x": 2364.0},
 		],
+	},
+	"res://scenes/levels/level_2_1.tscn": {
+		"jumps": [{"x": 240.0, "on": "StreetA"}, {"x": 2520.0, "on": "CellarA"}],
+		"climbs": [{"on": "StreetA", "x": 800.0, "first": 1}, {"on": "CellarA", "x": 2720.0, "first": 1}],
+	},
+	"res://scenes/levels/level_2_2.tscn": {
+		# The "when" values are the middle of the widest safe window, worked out by simulating the swing and the dash.
+		"dashes": [
+			{"x": 960.0, "on": "CellarA", "log": "LogCellarA", "when": 0.597},
+			{"x": 1490.0, "on": "CellarA"},  # through LogCellarB's reach and the shoji screen
+		],
+		"climbs": [{"on": "CellarA", "x": 1660.0, "first": 1}],
+	},
+	"res://scenes/levels/level_2_3.tscn": {
+		"jumps": [{"x": 190.0, "on": "StreetA"}, {"x": 760.0, "on": "StreetA", "dash": true},
+			{"x": 2560.0, "on": "RoofC"}, {"x": 4030.0, "on": "CellarE"}],
+		"dashes": [
+			{"x": 540.0, "on": "StreetA"},  # the shoji gate
+			{"x": 1120.0, "on": "StreetB", "log": "LogStreet", "when": 0.632},
+			{"x": 3180.0, "on": "CellarE", "log": "LogCellar", "when": 0.59},
+			{"x": 3560.0, "on": "CellarE"},  # the cellar shoji
+		],
+		"climbs": [{"on": "StreetB", "x": 1515.0, "first": 1}, {"on": "CellarE", "x": 4255.0, "first": 1}],
 	},
 }
 

@@ -1,5 +1,5 @@
 # ABOUTME: Shared e2e driver that plays a level with real input events, following its route in tests/e2e/routes.gd:
-# ABOUTME: runs right, jumps (or dash jumps) where told, rides platforms and lifts, smashes crates, hops obstacles, fights.
+# ABOUTME: runs right, jumps, dashes and wall-jump climbs where told, rides platforms, smashes crates, hops obstacles, fights.
 extends RefCounted
 
 const Routes := preload("res://tests/e2e/routes.gd")
@@ -26,6 +26,8 @@ const TOO_CLOSE := 16.0
 ## Frames between attacks; longer than the katana and shuriken cooldowns.
 const ATTACK_GAP_FRAMES := 24
 const TAP_FRAMES := 2
+## How close (as a fraction of its swing) a log must be to the route's "when" before the bot dashes past it.
+const LOG_TIMING_SLACK := 0.008
 
 var level: Level
 ## When false, the bot ignores enemies and just runs the route.
@@ -49,6 +51,12 @@ var _quiet_frames := 0
 var _last_platform_pos := Vector2.INF
 ## Action name -> frames until the bot lets go of it.
 var _releases := {}
+## Index of the route's next dash, and of the climb in progress (or next up).
+var _next_dash := 0
+var _climb := 0
+## True from the first jump of a wall-jump climb until it lands somewhere; and the wall it is heading for.
+var _climbing := false
+var _climb_dir := 1
 
 
 func _init(start_level: Level) -> void:
@@ -70,6 +78,9 @@ func restart_on(fresh: Level) -> void:
 	_boarding = false
 	_quiet_frames = 0
 	_last_platform_pos = Vector2.INF
+	_next_dash = 0
+	_climb = 0
+	_climbing = false
 
 
 ## Call once per physics frame.
@@ -83,7 +94,11 @@ func step() -> void:
 		return
 	if _drive_rides():
 		return
+	if _drive_climbs():
+		return
 	if _smash_breakable_ahead():
+		return
+	if _drive_dashes():
 		return
 	_set_move(1)
 	_drive_jump()
@@ -151,6 +166,73 @@ func _drive_rides() -> bool:
 	return false
 
 
+## Wall-jump climbs up a shaft, in route order: once on the "on" floor past x, jump toward the "first" wall (1 right,
+## -1 left), and each time a wall is touched kick off it with a fresh jump press toward the other wall. The climb is
+## over when the player lands on another floor; landing back on the shaft floor starts it over.
+## Returns true while it is in charge of movement.
+func _drive_climbs() -> bool:
+	var climbs: Array = _route.get("climbs", [])
+	if _climb >= climbs.size():
+		return false
+	var climb: Dictionary = climbs[_climb]
+	var player := level.player
+	var shaft_floor := level.get_node(climb.on)
+	if player.is_on_floor():
+		if _climbing and player.standing_on() != shaft_floor:
+			_climbing = false
+			_climb += 1
+			return false
+		_climbing = false
+		if player.standing_on() != shaft_floor or player.global_position.x < climb.x:
+			return false
+		_climbing = true
+		_climb_dir = climb.get("first", 1)
+		_set_move(_climb_dir)
+		_press_jump_again()
+		return true
+	if not _climbing:
+		return false
+	if player.wall_side() == float(_climb_dir):
+		_climb_dir = -_climb_dir
+		_set_move(_climb_dir)
+		_press_jump_again()
+	return true
+
+
+## Lets go of jump (if held) and presses it again, so the press counts as new.
+func _press_jump_again() -> void:
+	send(&"jump", false)
+	_start_jump()
+
+
+## Dashes in route order: once on the "on" floor (when given) past x, dash right. With "log", first stand still
+## until that swinging log is at the "when" point of its swing (a fraction 0..1 of its period, counted from its
+## phase), the moment that dashing past it is safe. Returns true while waiting.
+func _drive_dashes() -> bool:
+	var dashes: Array = _route.get("dashes", [])
+	if _next_dash >= dashes.size():
+		return false
+	var dash: Dictionary = dashes[_next_dash]
+	var player := level.player
+	if not player.is_on_floor() or player.global_position.x < dash.x:
+		return false
+	if dash.has("on") and player.standing_on() != level.get_node(dash.on):
+		return false
+	if dash.has("log") and not _log_at(level.get_node(dash.log), dash.when):
+		_set_move(0)
+		return true
+	_set_move(1)
+	_tap(&"dash")
+	_next_dash += 1
+	return true
+
+
+func _log_at(swing: SwingingLog, when: float) -> bool:
+	var along := fposmod(swing.swing_time() / swing.period + swing.phase, 1.0)
+	var off := absf(along - when)
+	return minf(off, 1.0 - off) <= LOG_TIMING_SLACK
+
+
 func _next_ride() -> void:
 	_ride += 1
 	_quiet_frames = 0
@@ -172,10 +254,11 @@ func _steer_over(platform: Platform) -> void:
 	_set_move(0 if absf(dx) < STEER_DEADZONE else int(signf(dx)))
 
 
-## Jumps over a crate, barrel or other low obstacle right in front of the player.
+## Jumps over a crate, barrel or other low obstacle right in front of the player. Never mid-dash: a dash is aimed
+## at something (a shoji screen to tear), and jumping would turn it into a dash jump.
 func _hop_obstacle() -> void:
 	var player := level.player
-	if _jump_hold_left > 0 or not player.is_on_floor() or _move_dir == 0:
+	if _jump_hold_left > 0 or not player.is_on_floor() or _move_dir == 0 or player.is_dashing():
 		return
 	var from := player.global_position
 	if _world_hit(from, from + Vector2(OBSTACLE_PROBE * _move_dir, 0.0)):
