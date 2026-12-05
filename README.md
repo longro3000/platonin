@@ -87,6 +87,12 @@ his charge bounces off the first wall and only the second crash stuns him, and e
 Tuning is in `resources/gate_warden_tuning.tres`. The rules are in `scripts/boss_brain.gd` (pure, unit tested),
 and the scene is `scenes/gate_warden.tscn` (`scripts/boss.gd`).
 
+**Reward: the Spear Charge.** Beating him teaches Hopmaru his spear charge (see Combat). It is saved the moment he
+falls, so leaving before the goal keeps it, and Reset chapter doesn't take it away. The first time, after the slow
+motion a skill card shows its name, how to use it and a looping demo of Hopmaru charging through a dummy, holding
+him still for 3s (`skill_card_time` on the BossArena). A boss's skill, name and how-to are `skill`, `skill_name`
+and `skill_how_to` in its `BossTuning`; every level teaches the skills already saved.
+
 ## The chapter map
 
 `scenes/chapter_map.tscn` (the main scene) shows one chapter at a time as a road through the village with one
@@ -162,6 +168,11 @@ hanging over) a floor, crumbling planks bridging floors at their height.
   strike, reaching 76px in front (`dash_slash_*` in `resources/combat_tuning.tres`). A target still in front for
   the second strike is hit again, so it deals up to 4: enough to fell a samurai in one pass. Its own pose and an
   X-shaped double streak. 0.5s before the katana is ready again.
+- **Spear charge** (learned by beating the Gate Warden): once learned, the katana key mid-dash **on the ground**
+  starts a fresh dash-length run (105px) with the Warden's spear out. Everything within 72px in front is struck
+  once for 3 damage and tossed 48px back behind Hopmaru (never off its floor), crates and shoji are smashed, and
+  nothing hurts him during the run. In the air it stays a dash slash. 0.6s cooldown (`spear_charge_*` in
+  `resources/combat_tuning.tres`).
 - **Air spin slash:** pressing the katana key in the air spins the blade in a full circle around Hopmaru,
   hitting everything on both sides (2 damage, 44px radius). Every jump or fall allows 1 spin right away; after
   0.4s in the air a 2nd unlocks; never more than 2 per stay in the air, and landing resets the count. Spins
@@ -233,6 +244,8 @@ screen shake, and a fade-out on defeat.
   step block (the samurai must keep patrolling), then climbs into view (the samurai must spot him)
 - `tests/e2e/controls.gd` — presses the physical keys: X must throw a shuriken, C must slash on the ground and spin
   after jumping with Space, Z must dash, and Z then C must dash slash
+- `tests/e2e/spear_charge.gd` — with the spear charge saved, Z then C on the ground must spear charge through both
+  training dummies in 1-1, and Z then C in the air must still dash slash
 - `tests/e2e/lose_a_run.gd` — holds Right into 1-1's first pit: each fall must cost a heart and bring Hopmaru back
   by the pit's edge; the last must restart the level with an extra foe, and R on the map must send it away
 - `tests/e2e/find_secret.gd` — in 1-4, fights past the samurai with Right and C, walks into the rampart's false wall
@@ -243,7 +256,8 @@ screen shake, and a fade-out on defeat.
   platform that it has a clear shot at
 - `tests/e2e/beat_boss.gd` — fights the Gate Warden in 1-6 at rage 3 (three earlier lost runs) with real key
   presses and must win without losing the run: the gate must shut, the intro must hold Hopmaru, he must roar into
-  phase two, the final blow must play in slow motion, and the goal must then clear the chapter
+  phase two, the final blow must play in slow motion, the skill card must hold him while the spear charge is
+  learned and saved, and the goal must then clear the chapter
 - `tests/e2e/boss_bot.gd` — the bot's boss brain: jumps the charge (stepping out from the wall first, for phase
   two's bounce) and the sweep, punishes the stun from close up, runs from a slam's landing and jumps its waves
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
