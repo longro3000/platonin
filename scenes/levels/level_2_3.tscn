@@ -1,0 +1,206 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/stone_lantern.tscn" id="5_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/backdrop.tscn" id="6_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Resource" path="res://resources/chapter_2.tres" id="8_chapter"]
+[ext_resource type="PackedScene" path="res://scenes/samurai.tscn" id="11_samurai"]
+[ext_resource type="PackedScene" path="res://scenes/archer.tscn" id="12_archer"]
+[ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
+[ext_resource type="PackedScene" path="res://scenes/crate.tscn" id="15_crate"]
+[ext_resource type="PackedScene" path="res://scenes/barrel.tscn" id="16_barrel"]
+[ext_resource type="PackedScene" path="res://scenes/spikes.tscn" id="17_spikes"]
+[ext_resource type="PackedScene" path="res://scenes/crumbling_floor.tscn" id="18_crumble"]
+[ext_resource type="PackedScene" path="res://scenes/swinging_log.tscn" id="19_log"]
+[ext_resource type="PackedScene" path="res://scenes/shoji_wall.tscn" id="20_shoji"]
+
+[node name="LanternKeep" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 1300.0
+chapter = ExtResource("8_chapter")
+level_title = "Lantern Keep"
+
+[node name="Backdrop" parent="." instance=ExtResource("6_backdrop")]
+position = Vector2(0, 260)
+tint = Color(0.44, 0.45, 0.76, 1)
+
+[node name="CellarShade" type="ColorRect" parent="."]
+offset_left = 2700.0
+offset_top = 760.0
+offset_right = 4500.0
+offset_bottom = 1240.0
+mouse_filter = 2
+color = Color(0.08, 0.07, 0.14, 0.88)
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(100, 720)
+
+[node name="WallLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(-20, 600)
+size = Vector2(40, 1400)
+style = 2
+
+[node name="StreetA" parent="." instance=ExtResource("3_platform")]
+position = Vector2(410, 1000)
+size = Vector2(820, 480)
+
+[node name="StreetB" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1286, 1000)
+size = Vector2(652, 480)
+
+[node name="EaveB" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1260, 576)
+size = Vector2(320, 32)
+style = 1
+
+[node name="ShaftPillarB" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1480, 520)
+size = Vector2(40, 320)
+style = 2
+
+[node name="KeepRoof" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1806, 416)
+size = Vector2(388, 32)
+style = 1
+
+[node name="Keep" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1806, 836)
+size = Vector2(388, 808)
+style = 2
+
+[node name="RoofC" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2470, 416)
+size = Vector2(460, 32)
+style = 1
+
+[node name="HouseC" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2470, 836)
+size = Vector2(460, 808)
+style = 2
+
+[node name="CourtyardD" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2850, 800)
+size = Vector2(300, 80)
+
+[node name="StreetE1" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3690, 800)
+size = Vector2(1100, 80)
+
+[node name="StreetPillarE" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4220, 720)
+size = Vector2(40, 80)
+style = 2
+
+[node name="ShaftWallEL" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4220, 910)
+size = Vector2(40, 140)
+style = 2
+
+[node name="StreetE2" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4426, 800)
+size = Vector2(148, 80)
+
+[node name="ShaftWallER" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4372, 910)
+size = Vector2(40, 140)
+style = 2
+
+[node name="CellarE" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3600, 1160)
+size = Vector2(1800, 160)
+
+[node name="WallRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4520, 600)
+size = Vector2(40, 1400)
+style = 2
+
+[node name="CrumbleRoof1" parent="." instance=ExtResource("18_crumble")]
+position = Vector2(2060, 408)
+width = 120.0
+
+[node name="CrumbleRoof2" parent="." instance=ExtResource("18_crumble")]
+position = Vector2(2180, 408)
+width = 120.0
+
+[node name="LanternStart" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(140, 760)
+
+[node name="LanternKeep" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(1660, 400)
+
+[node name="LanternCourtyard" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(2740, 760)
+
+[node name="LanternEnd" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(4470, 760)
+
+[node name="SamuraiStreet" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(470, 744)
+
+[node name="ArcherKeep" parent="." instance=ExtResource("12_archer")]
+position = Vector2(1800, 384)
+
+[node name="SamuraiRoofC" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(2440, 384)
+
+[node name="SamuraiCourtyard" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(2900, 744)
+
+[node name="ArcherCellar" parent="." instance=ExtResource("12_archer")]
+position = Vector2(3900, 1064)
+
+[node name="SamuraiStreetE" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(3640, 744)
+
+[node name="SamuraiStreetE2" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(3900, 744)
+
+[node name="SpikesStreet" parent="." instance=ExtResource("17_spikes")]
+position = Vector2(250, 760)
+width = 64.0
+
+[node name="SpikesRoof" parent="." instance=ExtResource("17_spikes")]
+position = Vector2(2620, 400)
+width = 64.0
+
+[node name="SpikesCellar" parent="." instance=ExtResource("17_spikes")]
+position = Vector2(4090, 1080)
+width = 64.0
+
+[node name="LogStreet" parent="." instance=ExtResource("19_log")]
+position = Vector2(1280, 592)
+rope_length = 158.0
+swing_degrees = 40.0
+
+[node name="LogCellar" parent="." instance=ExtResource("19_log")]
+position = Vector2(3360, 840)
+rope_length = 230.0
+swing_degrees = 45.0
+
+[node name="ShojiGate" parent="." instance=ExtResource("20_shoji")]
+position = Vector2(620, 696)
+size = Vector2(32, 128)
+
+[node name="ShojiCellar" parent="." instance=ExtResource("20_shoji")]
+position = Vector2(3640, 960)
+size = Vector2(32, 240)
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(4440, 704)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+zoom = Vector2(1.5, 1.5)
+limit_left = -40
+limit_top = 80
+limit_right = 4540
+limit_bottom = 1240
+position_smoothing_enabled = true
+script = ExtResource("13_camera")
+
+[node name="HUD" parent="." instance=ExtResource("7_hud")]

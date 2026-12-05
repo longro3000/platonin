@@ -1,8 +1,20 @@
-# ABOUTME: Integration tests for the layout rules every chapter 1 level follows: shared backdrop and HUD, a goal to the
-# ABOUTME: right of the spawn, fair enemy posts, moving platforms that start at their near end, and rising difficulty.
+# ABOUTME: Integration tests for the layout rules every level follows (shared backdrop and HUD, goal right of the spawn,
+# ABOUTME: fair enemy posts, near-end movers, darkening sky), chapter 1's rising difficulty and chapter 2's tiers and hazards.
 extends GutTest
 
 const CHAPTER_PATH := "res://resources/chapter_1.tres"
+const CHAPTER_TWO_PATH := "res://resources/chapter_2.tres"
+## Every chapter, in play order.
+const ALL_CHAPTERS := [CHAPTER_PATH, CHAPTER_TWO_PATH]
+## Chapter 2's tiers, by the y of a floor's top: roofs up high, the street, and cellars below it.
+const ROOF_BELOW := 560.0
+const STREET_FROM := 740.0
+const STREET_TO := 780.0
+const CELLAR_FROM := 1060.0
+## A shaft Hopmaru can wall jump up: its two walls this far apart (between faces), facing each other this far.
+const SHAFT_MIN_GAP := 96.0
+const SHAFT_MAX_GAP := 128.0
+const SHAFT_MIN_HEIGHT := 200.0
 ## Enemies are posted at least this far from the ends of their platform, so a knockback or a landing is survivable.
 const MIN_EDGE_ROOM := 100.0
 
@@ -11,6 +23,14 @@ var chapter: Chapter
 
 func before_each() -> void:
 	chapter = load(CHAPTER_PATH)
+
+
+## Every level of every chapter, in play order.
+func _all_levels() -> PackedStringArray:
+	var paths := PackedStringArray()
+	for chapter_path in ALL_CHAPTERS:
+		paths.append_array((load(chapter_path) as Chapter).levels)
+	return paths
 
 
 func _open(path: String) -> Level:
@@ -66,21 +86,21 @@ func test_shipped_chapter_one_has_five_levels_starting_with_main() -> void:
 
 
 func test_title_of_reads_each_level_title_without_playing_it() -> void:
-	for path in chapter.levels:
+	for path in _all_levels():
 		var level: Level = load(path).instantiate()
-		assert_eq(chapter.title_of(path), level.level_title, path)
+		assert_eq(level.chapter.title_of(path), level.level_title, path)
 		level.free()
 
 
 func test_every_level_uses_the_shared_backdrop_and_hud() -> void:
-	for path in chapter.levels:
+	for path in _all_levels():
 		var level := _open(path)
 		assert_eq(level.get_node("Backdrop").scene_file_path, "res://scenes/backdrop.tscn", path)
 		assert_eq(level.get_node("HUD").scene_file_path, "res://scenes/hud.tscn", path)
 
 
 func test_goal_is_right_of_the_spawn_and_inside_the_camera() -> void:
-	for path in chapter.levels:
+	for path in _all_levels():
 		var level := _open(path)
 		var camera: Camera2D = level.get_node("Player/Camera2D")
 		assert_gt(level.goal.position.x, level.spawn_point.position.x + 1000.0, path)
@@ -90,14 +110,14 @@ func test_goal_is_right_of_the_spawn_and_inside_the_camera() -> void:
 
 
 func test_pits_are_deadly_everywhere() -> void:
-	for path in chapter.levels:
+	for path in _all_levels():
 		var level := _open(path)
 		for platform in _platforms(level):
 			assert_lt(_top(platform), level.kill_y, "%s: %s sits above the kill line" % [path, platform.name])
 
 
 func test_enemies_stand_on_still_ground_away_from_its_edges() -> void:
-	for path in chapter.levels:
+	for path in _all_levels():
 		var level := _open(path)
 		for enemy in _enemies(level):
 			var floor := _floor_of(level, enemy)
@@ -109,7 +129,7 @@ func test_enemies_stand_on_still_ground_away_from_its_edges() -> void:
 
 
 func test_moving_platforms_start_at_their_near_end_and_move_along_one_axis() -> void:
-	for path in chapter.levels:
+	for path in _all_levels():
 		var level := _open(path)
 		for platform in _platforms(level):
 			if platform.travel == Vector2.ZERO:
@@ -136,10 +156,156 @@ func test_no_later_level_has_fewer_moving_platforms_than_the_first() -> void:
 		assert_gte(moving.size(), first.size(), "level %d" % (i + 1))
 
 
-func test_the_sky_darkens_toward_night_as_the_chapter_goes_on() -> void:
+func test_the_sky_darkens_toward_night_level_after_level() -> void:
 	var brightness: Array[float] = []
-	for path in chapter.levels:
+	for path in _all_levels():
 		var tint: Color = _open(path).get_node("Backdrop").tint
 		brightness.append(tint.get_luminance())
 	for i in range(1, brightness.size()):
 		assert_lt(brightness[i], brightness[i - 1], "level %d is darker than level %d" % [i + 1, i])
+
+
+# --- chapter 2 ---
+
+func _chapter_two() -> Chapter:
+	return load(CHAPTER_TWO_PATH)
+
+
+func _children_of_type(level: Level, script_class: Variant) -> Array:
+	return level.get_children().filter(func(child: Node) -> bool: return is_instance_of(child, script_class))
+
+
+func _still_platforms(level: Level) -> Array[Platform]:
+	return _platforms(level).filter(func(p: Platform) -> bool: return p.travel == Vector2.ZERO)
+
+
+## The still platform whose top is at y and that spans x, or null.
+func _floor_at(level: Level, x: float, y: float) -> Platform:
+	for platform in _still_platforms(level):
+		if is_equal_approx(_top(platform), y) and x > _left(platform) and x < _right(platform):
+			return platform
+	return null
+
+
+## Vertical stretches (y from, y to) covered by wall faces at x, merged where platforms stack on each other.
+## side -1 collects faces looking left (a platform's left edge), 1 faces looking right (its right edge).
+func _faces_at(level: Level, x: float, side: int) -> Array[Vector2]:
+	var spans: Array[Vector2] = []
+	for platform in _still_platforms(level):
+		var edge := _right(platform) if side > 0 else _left(platform)
+		if is_equal_approx(edge, x):
+			spans.append(Vector2(_top(platform), _top(platform) + platform.size.y))
+	spans.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var merged: Array[Vector2] = []
+	for span in spans:
+		if not merged.is_empty() and span.x <= merged[-1].y + 0.5:
+			merged[-1].y = maxf(merged[-1].y, span.y)
+		else:
+			merged.append(span)
+	return merged
+
+
+## Tallest stretch over which a right-facing wall face and a left-facing one stand a climbable gap apart.
+func _tallest_shaft(level: Level) -> float:
+	var best := 0.0
+	for left_wall in _still_platforms(level):
+		var near := _right(left_wall)
+		for right_wall in _still_platforms(level):
+			var gap := _left(right_wall) - near
+			if gap < SHAFT_MIN_GAP or gap > SHAFT_MAX_GAP:
+				continue
+			for a in _faces_at(level, near, 1):
+				for b in _faces_at(level, _left(right_wall), -1):
+					best = maxf(best, minf(a.y, b.y) - maxf(a.x, b.x))
+	return best
+
+
+func test_shipped_chapter_two_has_three_levels() -> void:
+	var two := _chapter_two()
+	assert_eq(two.number, 2)
+	assert_eq(two.levels.size(), 3)
+	for path in two.levels:
+		assert_true(ResourceLoader.exists(path), "%s exists" % path)
+		assert_eq(_open(path).chapter, two, "%s belongs to chapter 2" % path)
+
+
+func test_every_chapter_two_level_stacks_roofs_street_and_cellar() -> void:
+	for path in _chapter_two().levels:
+		var level := _open(path)
+		var tops := _still_platforms(level).map(func(p: Platform) -> float: return _top(p))
+		assert_true(tops.any(func(y: float) -> bool: return y < ROOF_BELOW), "%s has roofs" % path)
+		assert_true(tops.any(func(y: float) -> bool: return y >= STREET_FROM and y <= STREET_TO), "%s has a street" % path)
+		assert_true(tops.any(func(y: float) -> bool: return y >= CELLAR_FROM), "%s has a cellar" % path)
+
+
+func test_every_chapter_two_level_has_a_wall_jump_shaft() -> void:
+	for path in _chapter_two().levels:
+		assert_gte(_tallest_shaft(_open(path)), SHAFT_MIN_HEIGHT, path)
+
+
+func test_chapter_two_uses_every_hazard_and_mixes_them() -> void:
+	var kinds := [Spikes, CrumblingFloor, SwingingLog, ShojiWall]
+	var seen := {}
+	var counts: Array[int] = []
+	for path in _chapter_two().levels:
+		var level := _open(path)
+		var here := 0
+		var total := 0
+		for kind in kinds:
+			var found := _children_of_type(level, kind).size()
+			total += found
+			if found > 0:
+				here += 1
+				seen[kind] = true
+		assert_gte(here, 2, "%s mixes at least two kinds of hazard" % path)
+		counts.append(total)
+	assert_eq(seen.size(), kinds.size(), "every kind of hazard appears")
+	for i in range(1, counts.size()):
+		assert_gte(counts[i], counts[i - 1], "level %d has at least as many hazards as level %d: %s" % [i + 1, i, counts])
+
+
+func test_chapter_two_never_has_fewer_enemies_level_after_level() -> void:
+	var counts: Array[int] = []
+	for path in _chapter_two().levels:
+		counts.append(_enemies(_open(path)).size())
+	for i in range(1, counts.size()):
+		assert_gte(counts[i], counts[i - 1], "%s" % [counts])
+
+
+func test_spikes_and_shoji_stand_on_a_floor() -> void:
+	for path in _chapter_two().levels:
+		var level := _open(path)
+		for spikes: Spikes in _children_of_type(level, Spikes):
+			assert_not_null(_floor_at(level, spikes.position.x - spikes.width / 2.0 + 1.0, spikes.position.y), "%s: %s" % [path, spikes.name])
+			assert_not_null(_floor_at(level, spikes.position.x + spikes.width / 2.0 - 1.0, spikes.position.y), "%s: %s" % [path, spikes.name])
+		for shoji: ShojiWall in _children_of_type(level, ShojiWall):
+			assert_not_null(_floor_at(level, shoji.position.x, shoji.position.y + shoji.size.y / 2.0), "%s: %s" % [path, shoji.name])
+
+
+func test_logs_hang_from_a_ceiling_to_a_standing_ninja_s_height() -> void:
+	for path in _chapter_two().levels:
+		var level := _open(path)
+		for swing: SwingingLog in _children_of_type(level, SwingingLog):
+			var label := "%s: %s" % [path, swing.name]
+			var hung_from := _still_platforms(level).filter(func(p: Platform) -> bool:
+				return is_equal_approx(_top(p) + p.size.y, swing.position.y) \
+					and swing.position.x > _left(p) and swing.position.x < _right(p))
+			assert_eq(hung_from.size(), 1, label + " hangs from a ceiling")
+			var hit := swing.log_node().get_node("CollisionShape2D") as CollisionShape2D
+			var hit_y := swing.position.y + swing.rope_length + hit.position.y
+			var floor := _floor_at(level, swing.position.x, hit_y + 16.0)
+			assert_not_null(floor, label + " swings through a standing player's middle")
+
+
+func test_crumbling_floors_bridge_a_gap_between_floors_at_their_height() -> void:
+	for path in _chapter_two().levels:
+		var level := _open(path)
+		var planks := _children_of_type(level, CrumblingFloor)
+		for plank: CrumblingFloor in planks:
+			var top := plank.position.y - CrumblingFloor.HEIGHT / 2.0
+			for x in [plank.position.x - plank.width / 2.0, plank.position.x + plank.width / 2.0]:
+				var touches_floor := _floor_at(level, x - 1.0, top) != null or _floor_at(level, x + 1.0, top) != null
+				var touches_plank := planks.any(func(other: CrumblingFloor) -> bool:
+					return other != plank and absf(other.position.y - plank.position.y) < 0.5 \
+						and absf(absf(other.position.x - plank.position.x) - (other.width + plank.width) / 2.0) < 0.5)
+				assert_true(touches_floor or touches_plank, "%s: %s meets a floor or plank at x=%s" % [path, plank.name, x])

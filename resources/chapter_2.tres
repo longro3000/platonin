@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="Chapter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/chapter.gd" id="1_chapter"]
+
+[resource]
+script = ExtResource("1_chapter")
+number = 2
+title = "Moonlit Castle Town"
+levels = PackedStringArray("res://scenes/levels/level_2_1.tscn", "res://scenes/levels/level_2_2.tscn", "res://scenes/levels/level_2_3.tscn")
