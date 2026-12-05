@@ -25,6 +25,9 @@ func before_each() -> void:
 func after_each() -> void:
 	for action in ["move_left", "move_right", "jump", "dash"]:
 		Input.action_release(action)
+	for group in ["damage_numbers", "hit_sparks", "tile_drops", "thrown_stars", "dash_shadows"]:
+		for node in get_tree().get_nodes_in_group(group):
+			node.free()
 
 
 func _tile(x: float, warning: float = 0.5) -> TileDrop:
@@ -103,3 +106,8 @@ func test_a_dashing_hopmaru_passes_through_a_star() -> void:
 	Input.action_release(&"dash")
 	await wait_seconds(0.3)
 	assert_eq(player.health.hp, player.health.max_hp)
+
+
+func test_a_star_knows_where_it_lands() -> void:
+	var star := _star(Vector2(400, 0), Vector2(500, FLOOR_Y))
+	assert_eq(star.landing_spot(), Vector2(500, FLOOR_Y))

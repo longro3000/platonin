@@ -28,6 +28,11 @@ func launch(from: Vector2, to: Vector2, speed: float) -> void:
 	knock_direction = signf(_velocity.x) if _velocity.x != 0.0 else 0.0
 
 
+## The point on the street it flies to.
+func landing_spot() -> Vector2:
+	return _to
+
+
 func _physics_process(delta: float) -> void:
 	super(delta)
 	if _stuck_left >= 0.0:

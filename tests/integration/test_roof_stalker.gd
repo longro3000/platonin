@@ -26,7 +26,7 @@ func after_each() -> void:
 			node.free()
 	nodes.clear()
 	roofs.clear()
-	for group in ["damage_numbers", "hit_sparks", "tile_drops", "thrown_stars"]:
+	for group in ["damage_numbers", "hit_sparks", "tile_drops", "thrown_stars", "dash_shadows"]:
 		for node in get_tree().get_nodes_in_group(group):
 			node.free()
 

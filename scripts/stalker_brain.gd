@@ -137,6 +137,11 @@ func tick(delta: float, roofs: Array[Vector2], player: Vector2, player_roof: int
 	return events
 
 
+## Seconds until the current state ends.
+func time_left() -> float:
+	return maxf(_timer, 0.0)
+
+
 ## The sweeping chain's front, as a world x, while the chain sweep is on: from the wall behind him to the far wall.
 func chain_front() -> float:
 	var t := clampf(1.0 - _timer / tuning.chain_time, 0.0, 1.0)

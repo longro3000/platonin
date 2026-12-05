@@ -367,3 +367,15 @@ func test_defeat_drops_him_to_the_street() -> void:
 	_run(1.0)
 	assert_eq(brain.position().y, STREET_Y)
 	assert_eq(brain.on_hp_changed(0, 20), &"", "only once")
+
+
+func test_time_left_counts_down_the_current_state() -> void:
+	brain.start()
+	_tick()
+	assert_eq(brain.state, StalkerBrain.State.PERCH)
+	assert_almost_eq(brain.time_left(), tuning.perch_time - DT, 0.001)
+	_run(0.5)
+	assert_almost_eq(brain.time_left(), tuning.perch_time - DT - 0.5, 0.02)
+	_run(5.0, StalkerBrain.State.GROUNDED)
+	assert_almost_eq(brain.time_left(), tuning.grounded_time, DT, "a fresh state starts from its full time")
+	assert_gte(brain.time_left(), 0.0)

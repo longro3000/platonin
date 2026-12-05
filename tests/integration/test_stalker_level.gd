@@ -140,8 +140,8 @@ func test_after_the_intro_the_fight_begins_and_the_camera_frames_the_arena() -> 
 	assert_eq(camera.limit_left, int(_arena().entry_gate().world_rect().position.x))
 	assert_eq(camera.limit_right, int(_arena().exit_gate().world_rect().end.x))
 	var view := get_viewport().get_visible_rect().size / camera.zoom
-	assert_gte(view.x, camera.limit_right - camera.limit_left, "the whole arena fits on one screen")
-	assert_lte(camera.limit_bottom - camera.limit_top, view.y + 0.5, "roofs and street both show")
+	assert_gte(view.x, float(camera.limit_right - camera.limit_left), "the whole arena fits on one screen")
+	assert_lte(float(camera.limit_bottom - camera.limit_top), view.y + 0.5, "roofs and street both show")
 
 
 func test_defeat_teaches_the_dive_strike_and_opens_the_exit() -> void:
