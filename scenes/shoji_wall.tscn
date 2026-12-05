@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/shoji_wall.gd" id="1_shoji"]
+[ext_resource type="Script" path="res://scripts/dash_hurtbox.gd" id="2_dash_hurtbox"]
+
+[node name="ShojiWall" type="StaticBody2D"]
+texture_repeat = 2
+script = ExtResource("1_shoji")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+
+[node name="DashHurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("2_dash_hurtbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DashHurtbox"]

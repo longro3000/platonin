@@ -88,6 +88,8 @@ func _physics_process(delta: float) -> void:
 		dashed.emit()
 	move_and_slide()
 	_remember_floor()
+	if is_dashing():
+		_tear_through_what_was_dashed_into()
 	_air_slashes.tick(delta, is_on_floor())
 	_facing_left = PlayerAnimation.faces_left(input_dir, _facing_left)
 	_update_combat(delta, stunned)
@@ -178,6 +180,14 @@ func _overlaps_enemy_body() -> bool:
 	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
+## A dash tears through anything it runs into that only dashes can break (shoji screens).
+func _tear_through_what_was_dashed_into() -> void:
+	for i in get_slide_collision_count():
+		var body := get_slide_collision(i).get_collider()
+		if body and body.has_method("smash_by_dash"):
+			body.smash_by_dash(facing())
+
+
 func _remember_floor() -> void:
 	if not is_on_floor():
 		return
@@ -255,6 +265,9 @@ func _update_dash_slash() -> void:
 	if strike < 0 or not _dash_slash_hitbox.monitoring:
 		return
 	for area in _dash_slash_hitbox.get_overlapping_areas():
+		if area.has_method("smash_by_dash"):
+			area.smash_by_dash(facing())
+			continue
 		if area in _dash_slash_hits or not area.has_method("take_hit"):
 			continue
 		_dash_slash_hits.append(area)

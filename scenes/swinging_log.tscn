@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/swinging_log.gd" id="1_swing"]
+[ext_resource type="Script" path="res://scripts/hazard.gd" id="2_hazard"]
+[ext_resource type="Texture2D" path="res://assets/hazards/log.png" id="3_log"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_log"]
+size = Vector2(56, 22)
+
+[node name="SwingingLog" type="Node2D"]
+script = ExtResource("1_swing")
+
+[node name="Log" type="Area2D" parent="."]
+position = Vector2(0, 150)
+collision_layer = 0
+collision_mask = 8
+monitorable = false
+script = ExtResource("2_hazard")
+dash_dodges = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Log"]
+position = Vector2(0, -6)
+shape = SubResource("RectangleShape2D_log")
+
+[node name="Sprite2D" type="Sprite2D" parent="Log"]
+scale = Vector2(2, 2)
+texture = ExtResource("3_log")
