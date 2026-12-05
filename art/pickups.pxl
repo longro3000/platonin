@@ -1,0 +1,33 @@
+# Pickups, 16x16, drawn at 2x. Each frame becomes its own PNG in assets/pickups/: the secret heart hidden once per
+# chapter, a red heart in a gold rim with a white shine, which raises Hopmaru's max hearts by one.
+
+size 16 16
+
+color . transparent
+color K 1a1c2c
+# gold rim
+color G ffcd75
+color g ef7d57
+# heart
+color R b13e53
+color r 7a2342
+color W f4f4f4
+color w ffb3b3
+
+frame secret_heart
+................
+..KKKK....KKKK..
+.KGGGGK..KGGGGK.
+KGRRRRGKKGRRRRGK
+KGRWwRRGGRRRRRGK
+KGRWRRRRRRRRRrGK
+KGRwRRRRRRRRRrGK
+KGRRRRRRRRRRRrGK
+.KGRRRRRRRRRrGK.
+..KGRRRRRRRrGK..
+...KGRRRRRrGK...
+....KGRRRrGK....
+.....KGRrGK.....
+......KGGK......
+.......KK.......
+................

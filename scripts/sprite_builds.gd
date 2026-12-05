@@ -28,6 +28,7 @@ const SPLITS := {
 	"res://art/map.pxl": "res://assets/ui",
 	"res://art/hazards.pxl": "res://assets/hazards",
 	"res://art/log.pxl": "res://assets/hazards",
+	"res://art/pickups.pxl": "res://assets/pickups",
 }
 
 
