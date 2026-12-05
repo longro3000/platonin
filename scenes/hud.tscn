@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/health_bar.gd" id="14_health_bar"]
+[ext_resource type="Script" path="res://scripts/boss_bar.gd" id="15_boss_bar"]
 
 [node name="HUD" type="CanvasLayer"]
 
@@ -85,3 +86,77 @@ theme_override_font_sizes/font_size = 48
 text = "Level complete!"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="BossBar" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -320.0
+offset_top = -72.0
+offset_right = 320.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("15_boss_bar")
+
+[node name="Name" type="Label" parent="BossBar"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 24.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "Gate Warden"
+horizontal_alignment = 1
+
+[node name="BossCard" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 150.0
+offset_bottom = 260.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="BossCard"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 60.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.804, 0.459, 1)
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 48
+text = "Gate Warden"
+horizontal_alignment = 1
+
+[node name="Epithet" type="Label" parent="BossCard"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 62.0
+offset_bottom = 92.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "Keeper of the Dusk Gate"
+horizontal_alignment = 1
+
+[node name="Flash" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

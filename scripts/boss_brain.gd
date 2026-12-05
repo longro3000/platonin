@@ -8,6 +8,8 @@ enum Move { CHARGE, SLAM, SWEEP }
 
 ## Seconds of rest after a sweep or a charge that met no wall.
 const RECOVER_TIME := 0.5
+## Phase two starts once his health falls to this fraction of its maximum.
+const PHASE_TWO_AT := 0.5
 
 var tuning: BossTuning
 ## Lost runs against this boss, capped at tuning.max_rage.
@@ -145,7 +147,7 @@ func on_hp_changed(hp: int, maximum: int) -> StringName:
 	if hp <= 0:
 		_enter(State.DEFEATED, 0.0)
 		return &"defeated"
-	if phase == 1 and not _roar_pending and hp * 2 <= maximum:
+	if phase == 1 and not _roar_pending and hp <= maximum * PHASE_TWO_AT:
 		if state == State.LEAP:
 			_roar_pending = true
 			return &""

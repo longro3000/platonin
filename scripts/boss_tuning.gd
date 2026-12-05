@@ -58,3 +58,11 @@ extends Resource
 @export var rage_windup_per_run: float = 0.03
 ## Lost runs past this count add nothing more.
 @export var max_rage: int = 10
+
+
+## "Gate Warden +30%": how much more health lost runs gave him (capped at max_rage), or "" with none.
+func strength_label(rage: int) -> String:
+	var runs := clampi(rage, 0, max_rage)
+	if runs == 0:
+		return ""
+	return "%s +%d%%" % [display_name, roundi(runs * rage_hp_per_run * 100.0)]
