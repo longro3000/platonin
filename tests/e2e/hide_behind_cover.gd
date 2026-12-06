@@ -1,5 +1,5 @@
 # ABOUTME: End-to-end test for line of sight: RouteBot hides behind the crate (archer must not draw), then left of the
-# ABOUTME: step block (samurai must not notice); climbing over the block into view must get him spotted.
+# ABOUTME: step block (samurai must not notice); hopping down in front of the samurai must get him spotted.
 extends SceneTree
 
 const RouteBot := preload("res://tests/e2e/route_bot.gd")
@@ -12,13 +12,19 @@ const CRATE_HIDE_FRAMES := 90
 ## Where the bot stops: on GroundC, left of the StepBlock (x 1960..2040) that stands between it and the samurai.
 const HIDE_AT_X := 1880.0
 const HIDE_FRAMES := 120
-## Climbing over: jump while holding right, then keep going until past the block.
+## Climbing up: jump while holding right, and let go once over the middle of the block, to stand on top of it (off
+## the samurai's platform, so out of his sight).
 const CLIMB_HOLD_FRAMES := 20
+const BLOCK_TOP_X := 1990.0
+## Foes notice Hopmaru only ahead of them: hop down once the samurai walks toward the block and is this close to it,
+## so Hopmaru lands in front of him with room to spare. Let go of right past the block's edge to drop straight down.
+const HOP_DOWN_WHEN_SAMURAI_AT := 2160.0
+const DROP_AT_X := 2058.0
 const REVEALED_AT_X := 2050.0
 ## Frames the samurai gets to react once the player is in view.
 const SPOT_FRAMES := 60
 
-enum Phase { TO_CRATE, BEHIND_CRATE, APPROACH, HIDE, CLIMB, IN_VIEW }
+enum Phase { TO_CRATE, BEHIND_CRATE, APPROACH, HIDE, CLIMB, ON_BLOCK, HOP_DOWN, IN_VIEW }
 
 var _level: Level
 var _bot: RouteBot
@@ -65,6 +71,10 @@ func _physics_process(_delta: float) -> bool:
 			_hide()
 		Phase.CLIMB:
 			_climb()
+		Phase.ON_BLOCK:
+			_wait_on_block()
+		Phase.HOP_DOWN:
+			_hop_down()
 		Phase.IN_VIEW:
 			_watch_samurai_react()
 	return false
@@ -123,7 +133,26 @@ func _climb() -> void:
 	if _phase_frames == CLIMB_HOLD_FRAMES:
 		RouteBot.send(&"jump", false)
 	var player := _level.player
-	if player.global_position.x >= REVEALED_AT_X and player.is_on_floor():
+	if player.global_position.x >= BLOCK_TOP_X:
+		_release_moves()
+	if player.is_on_floor() and player.standing_on() == _level.get_node("StepBlock"):
+		_release_moves()
+		_enter(Phase.ON_BLOCK)
+
+
+func _wait_on_block() -> void:
+	var walking_toward_block: bool = (_samurai.get_node("Sprite") as AnimatedSprite2D).flip_h
+	if walking_toward_block and _samurai.global_position.x <= HOP_DOWN_WHEN_SAMURAI_AT:
+		RouteBot.send(&"move_right", true)
+		_enter(Phase.HOP_DOWN)
+
+
+func _hop_down() -> void:
+	var player := _level.player
+	if player.global_position.x >= DROP_AT_X:
+		_release_moves()
+	if player.global_position.x >= REVEALED_AT_X and player.is_on_floor() \
+			and player.standing_on() == _level.get_node("GroundC"):
 		_release_moves()
 		_enter(Phase.IN_VIEW)
 
