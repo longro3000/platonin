@@ -58,6 +58,13 @@ clearing the level.
   heart raises his max hearts by one for good, in every level, and the chapter map says whether the chapter's
   heart is found. Chapter 1's is in 1-4: walk right into the rampart's face from the street. Chapter 2's is in
   2-1: walk back left from the street into the house you dropped from.
+- **Hidden gates.** From chapter 2 on, 40-60% of each chapter's levels (boss levels aside) hide their goal gate in
+  a chamber behind a false wall, picked at random when the chapter was laid out. Unlike a secret heart's wall, a gate's
+  wall shows the hint: a few faint hairline cracks (`FalseWall.cracked`). Gates in plain sight sit on a different
+  floor or tier from the level before's, and every gate is guarded by at least two foes.
+- **Foe pace.** Each chapter sets how quickly its foes act (`Chapter.foe_pace`: 1.0, then 0.85 in chapter 2 and
+  0.75 in chapter 3). Wind-ups and cooldowns, and a rope ninja's dazed hang and rest, take that share of their own
+  time; health, damage and reach stay, so a sneak attack still fells a foe in one hit.
 - **On a boss level** a lost run makes the boss tougher instead of adding a foe: +10% health and 3% shorter
   wind-ups per lost run, up to 10 runs. The HUD and the map show it as "Gate Warden +30%", and Reset chapter
   calms him down again.
@@ -169,16 +176,17 @@ Every level instances the shared `scenes/backdrop.tscn` and `scenes/hud.tscn`.
 
 ## Chapter 2: Moonlit Castle Town
 
-Opens once chapter 1 is cleared (`resources/chapter_2.tres`). Every level before the boss stacks three tiers: tiled roofs
+Opens once chapter 1 is cleared (`resources/chapter_2.tres`). Its theme, like its boss's, is **moving and many-tiered
+platforms**: every level rides at least one moving platform. Every level before the boss stacks three tiers: tiled roofs
 (y 400-520), the street (y 760) and dark cellars under it (y 1080). Wall-jump shafts 112px wide join the tiers,
 and the way splits: dash jump a 140px street gap, or drop into the cellar and climb back out.
 
 | Level | Scene | Enemies | Hazards | What's new |
 |---|---|---|---|---|
-| 2-1 Tiled Rooftops | `scenes/levels/level_2_1.tscn` | 5 | spikes, crumbling roof plank | the first wall-jump shaft up to the roofs, a cellar drop and climb back out |
-| 2-2 Canal Cellars | `scenes/levels/level_2_2.tscn` | 5 | two cellar logs, a shoji screen, a crumbling canal bridge | logs swinging out of step, steps up to a guarded roof |
-| 2-3 Lantern Keep | `scenes/levels/level_2_3.tscn` | 7 | spikes on street, roof and cellar, two logs, two shoji screens, crumbling roof bridge | a shoji gate then a dash jump, the keep climb, a street or cellar finish |
-| 2-4 Drifting Eaves | `scenes/levels/level_2_4.tscn` | 7 (3 riding rafts) | spikes, two logs and a shoji in the street, a crumbling street bridge, a shoji before the goal | moving platforms with foes on them: a raft over a cellar canal (a lift climbs back out), a samurai's raft over a pit, then roof rafts carrying a samurai and an archer above the street |
+| 2-1 Tiled Rooftops | `scenes/levels/level_2_1.tscn` | 9 | spikes, crumbling roof plank, a cellar log | the first wall-jump shaft up to the roofs, a cellar raft and a climb back out; **hidden gate**: off the street's end into the vault cellar, then back left into its cracked wall |
+| 2-2 Canal Cellars | `scenes/levels/level_2_2.tscn` | 9 | two cellar logs, a shoji screen, a crumbling canal bridge, spikes | logs swinging out of step, steps up to a roof, a raft across to the watchtower; **hidden gate** in the tower's cracked face at roof height |
+| 2-3 Lantern Keep | `scenes/levels/level_2_3.tscn` | 10 | spikes on street, roof and cellar, two logs, two shoji screens, crumbling roof bridge | a shoji gate then a dash jump, the keep climb, a cellar raft, the gate at the cellar's far end guarded by three foes |
+| 2-4 Drifting Eaves | `scenes/levels/level_2_4.tscn` | 10 (3 riding rafts) | spikes, two logs and two shojis in the street, a crumbling street bridge | moving platforms with foes on them: a raft over a cellar canal (a lift climbs back out), a samurai's raft over a pit, roof rafts carrying a samurai and an archer, then a lift up to the gate on a high roof |
 | 2-5 Moon Over the Roofs | `scenes/levels/level_2_5.tscn` | boss | - | Tsukikage on three moving roofs over a walled street (see Boss fights) |
 
 ## Chapter 3: Misty Bamboo Forest
@@ -186,15 +194,16 @@ and the way splits: dash jump a 140px street gap, or drop into the cellar and cl
 Opens once chapter 2 is cleared (`resources/chapter_3.tres`). A bamboo forest at dawn (`scenes/bamboo_backdrop.tscn`:
 a pale sun, misty hills and two layers of bamboo); the sky brightens toward morning level after level. Every level
 has a mossy forest floor (y 760, `Platform.Style.MOSS`) cut by ravines, lashed bamboo walkways in the canopy (y 480,
-`Platform.Style.BAMBOO`) out of a jump's reach, **bending bamboo** to get up to them, and **rope ninjas**. Its boss
+`Platform.Style.BAMBOO`) out of a jump's reach, **bending bamboo** to get up to them, and **rope ninjas**. Its theme is
+**swinging**: every level swings a log (hung from a walkway's underside) among spikes or crumbling planks. Its boss
 level, 3-5, is still to be designed; for now 3-4 ends the chapter.
 
 | Level | Scene | Enemies | Rope ninjas | What's new |
 |---|---|---|---|---|
-| 3-1 Bamboo Path | `scenes/levels/level_3_1.tscn` | 4 | 2 | the first rope ninja over open ground, a bamboo up to a walkway over a ravine |
-| 3-2 Springing Stalks | `scenes/levels/level_3_2.tscn` | 5 | 2 | two bamboos in a row with an island between, a ninja swinging over a walkway, the secret heart |
-| 3-3 Canopy Walk | `scenes/levels/level_3_3.tscn` | 6 | 3 | a guarded walkway, spikes on the floor below, a ninja at the start |
-| 3-4 Misty Ravine | `scenes/levels/level_3_4.tscn` | 6 | 3 | a bamboo raft over the ravine, an archer guarding a ninja's walkway |
+| 3-1 Bamboo Path | `scenes/levels/level_3_1.tscn` | 7 | 2 | spikes, a log under a walkway, the first rope ninja over open ground, a bamboo up over a ravine; **hidden gate** in the foot of the mossy bank the walkway drops onto: on past the far foes, then back |
+| 3-2 Springing Stalks | `scenes/levels/level_3_2.tscn` | 7 | 2 | two bamboos in a row with an island between, crumbling planks over a ravine, a log, a third bamboo up to the gate's guarded walkway, the secret heart |
+| 3-3 Canopy Walk | `scenes/levels/level_3_3.tscn` | 8 | 3 | a guarded walkway, a log and spikes on the floor below, the gate up on a guarded mossy ledge |
+| 3-4 Misty Ravine | `scenes/levels/level_3_4.tscn` | 8 | 3 | a log, a bamboo raft over the ravine, an archer guarding a ninja's walkway, a last bamboo up to a walkway ending in a cliff; **hidden gate** in its cracked face |
 
 - **Bending bamboo** (`scenes/bending_bamboo.tscn`): a springy stalk 80px tall with a leafy, lashed top. Standing on
   the top bends it down 20px over 0.4s, then it **flings Hopmaru 260px up**, whether or not jump is held (a launch,
@@ -223,7 +232,9 @@ and the rope ninjas and foes never get fewer level after level.
 The levels are generated from compact specs (tier heights, shafts with a taller wall on the far side so a climb
 only comes out one way, hazards placed relative to floors), and `tests/integration/test_chapter_levels.gd` checks
 the rules: three tiers, a climbable shaft, at least two kinds of hazard per level, every hazard standing on (or
-hanging over) a floor, crumbling planks bridging floors at their height.
+hanging over) a floor, crumbling planks bridging floors at their height, a moving platform in every level, and gates
+guarded and on different floors level to level (`tests/integration/test_hidden_gates.gd` checks the hidden ones). The
+generators live in `tools/levels/` (`python3 tools/levels/make_chapter2.py`, run from the project root).
 
 ## Combat
 
