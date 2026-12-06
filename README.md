@@ -49,10 +49,10 @@ clearing the level.
   of spikes or a log's swing (their `danger_zone()`) or a spot where he had just been hit.
 - **Losing a run.** Running out of hearts, from blows or a fall, restarts the level fresh with full hearts and
   **one extra foe**. Extra foes are copies of the level's own foes standing 56px to the right of their
-  originals, in order, up to double the level's foes. They are saved, so they stay through R, leaving for the
-  map and clearing the level. The HUD shows "Extra foes: N / M", and the fresh level says the run was lost.
-- **Reset chapter.** On the chapter map, R (or the **Reset chapter (R)** button, shown while the chapter has extra
-  foes) sends away every extra foe in that chapter. Cleared levels and secret hearts stay.
+  originals, in order, up to double the level's foes. They last only while you keep retrying the level: each lost
+  run adds one and R keeps them, but **clearing the level** or **going back to the chapter map** sends them away,
+  so a rerun of a level starts at its own difficulty. They are never saved. The HUD shows "Extra foes: N / M", and
+  the fresh level says the run was lost.
 - **Secret hearts.** Each chapter hides one secret heart in a chamber behind a **false wall** that looks like the
   wall around it (`scenes/false_wall.tscn`). The wall isn't solid and fades while Hopmaru is inside. Taking the
   heart raises his max hearts by one for good, in every level, and the chapter map says whether the chapter's
@@ -66,8 +66,8 @@ clearing the level.
   0.75 in chapter 3). Wind-ups and cooldowns, and a rope ninja's dazed hang and rest, take that share of their own
   time; health, damage and reach stay, so a sneak attack still fells a foe in one hit.
 - **On a boss level** a lost run makes the boss tougher instead of adding a foe: +10% health and 3% shorter
-  wind-ups per lost run, up to 10 runs. The HUD and the map show it as "Gate Warden +30%", and Reset chapter
-  calms him down again.
+  wind-ups per lost run, up to 10 runs. The HUD shows it as "Gate Warden +30%"; clearing the level or going back
+  to the map calms him down again.
 
 ## Boss fights
 
@@ -101,7 +101,7 @@ Tuning is in `resources/gate_warden_tuning.tres`. The rules are in `scripts/ward
 and the scene is `scenes/gate_warden.tscn` (`scripts/gate_warden.gd`).
 
 **Reward: the Spear Charge.** Beating him teaches Hopmaru his spear charge (see Combat). It is saved the moment he
-falls, so leaving before the goal keeps it, and Reset chapter doesn't take it away. The first time, after the slow
+falls, so leaving before the goal keeps it. The first time, after the slow
 motion a skill card shows its name, how to use it and a looping demo of the skill (`scripts/skill_demo.gd`: Hopmaru
 charging through a dummy here), holding him still for 3s (`skill_card_time` on the BossArena). A boss's skill, name
 and how-to are `skill`, `skill_name` and `skill_how_to` in its `BossTuning`; every level teaches the skills already
@@ -153,7 +153,7 @@ replay. The road is lit gold up to the furthest cleared level and dashed beyond 
 - Reaching a level's torii gate shows "Level complete!" (or "Chapter complete!" on 1-6), saves the level as
   cleared, and after a short pause (`advance_delay`, 1.5s) returns to the map. There the newly opened stretch of
   road lights up and Hopmaru walks on to the next level.
-- Progress (cleared levels, found secret hearts and extra foes) is saved to `user://progress.cfg` the moment it
+- Progress (cleared levels, found secret hearts and learned skills) is saved to `user://progress.cfg` the moment it
   changes (`scripts/progress_store.gd`, the
   `Progress` autoload). Tests use their own save files, never this one.
 
@@ -356,7 +356,8 @@ screen shake, and a fade-out on defeat.
 - `tests/e2e/spear_charge.gd` — with the spear charge saved, Z then C on the ground must spear charge through both
   training dummies in 1-1, and Z then C in the air must still dash slash
 - `tests/e2e/lose_a_run.gd` — holds Right into 1-1's first pit: each fall must cost a heart and bring Hopmaru back
-  by the pit's edge; the last must restart the level with an extra foe, and R on the map must send it away
+  by the pit's edge; the last must restart the level with an extra foe that R keeps, the chapter map must send it
+  away, and 1-1 played again from the map must start with its own foes
 - `tests/e2e/find_secret.gd` — in 1-4, fights past the samurai with Right and C, walks into the rampart's false wall
   and takes the heart; the map must say it is found and 1-1 must then start with 6 hearts
 - `tests/e2e/route_bot.gd` — the shared bot: follows each level's route in `tests/e2e/routes.gd` (where to jump or
