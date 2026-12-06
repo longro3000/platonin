@@ -31,7 +31,7 @@ tint = Color(0.44, 0.45, 0.76, 1)
 [node name="CellarShade" type="ColorRect" parent="."]
 offset_left = 2700.0
 offset_top = 760.0
-offset_right = 4500.0
+offset_right = 5200.0
 offset_bottom = 1240.0
 mouse_filter = 2
 color = Color(0.08, 0.07, 0.14, 0.88)
@@ -90,33 +90,34 @@ size = Vector2(300, 80)
 position = Vector2(3690, 800)
 size = Vector2(1100, 80)
 
-[node name="StreetPillarE" parent="." instance=ExtResource("3_platform")]
-position = Vector2(4220, 720)
-size = Vector2(40, 80)
-style = 2
-
-[node name="ShaftWallEL" parent="." instance=ExtResource("3_platform")]
-position = Vector2(4220, 910)
-size = Vector2(40, 140)
-style = 2
-
 [node name="StreetE2" parent="." instance=ExtResource("3_platform")]
-position = Vector2(4426, 800)
-size = Vector2(148, 80)
+position = Vector2(4526, 800)
+size = Vector2(348, 80)
 
-[node name="ShaftWallER" parent="." instance=ExtResource("3_platform")]
-position = Vector2(4372, 910)
-size = Vector2(40, 140)
-style = 2
+[node name="StreetE3" parent="." instance=ExtResource("3_platform")]
+position = Vector2(5000, 800)
+size = Vector2(400, 80)
 
 [node name="CellarE" parent="." instance=ExtResource("3_platform")]
-position = Vector2(3600, 1160)
-size = Vector2(1800, 160)
+position = Vector2(3350, 1160)
+size = Vector2(1300, 160)
+
+[node name="CellarE2" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4700, 1160)
+size = Vector2(1000, 160)
 
 [node name="WallRight" parent="." instance=ExtResource("3_platform")]
-position = Vector2(4520, 600)
+position = Vector2(5220, 600)
 size = Vector2(40, 1400)
 style = 2
+
+[node name="RaftCellar" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4040, 1096)
+size = Vector2(80, 32)
+style = 1
+travel = Vector2(120, 0)
+travel_speed = 70.0
+end_pause = 0.8
 
 [node name="CrumbleRoof1" parent="." instance=ExtResource("18_crumble")]
 position = Vector2(2060, 408)
@@ -135,8 +136,8 @@ position = Vector2(1660, 400)
 [node name="LanternCourtyard" parent="." instance=ExtResource("5_lantern")]
 position = Vector2(2740, 760)
 
-[node name="LanternEnd" parent="." instance=ExtResource("5_lantern")]
-position = Vector2(4470, 760)
+[node name="LanternGate" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(5160, 1080)
 
 [node name="SamuraiStreet" parent="." instance=ExtResource("11_samurai")]
 position = Vector2(470, 744)
@@ -151,13 +152,19 @@ position = Vector2(2440, 384)
 position = Vector2(2900, 744)
 
 [node name="ArcherCellar" parent="." instance=ExtResource("12_archer")]
-position = Vector2(3900, 1064)
+position = Vector2(3880, 1064)
 
 [node name="SamuraiStreetE" parent="." instance=ExtResource("11_samurai")]
 position = Vector2(3640, 744)
 
 [node name="SamuraiStreetE2" parent="." instance=ExtResource("11_samurai")]
 position = Vector2(3900, 744)
+
+[node name="SamuraiGateA" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(4640, 1064)
+
+[node name="ArcherGate" parent="." instance=ExtResource("12_archer")]
+position = Vector2(5040, 1064)
 
 [node name="SpikesStreet" parent="." instance=ExtResource("17_spikes")]
 position = Vector2(250, 760)
@@ -168,7 +175,7 @@ position = Vector2(2620, 400)
 width = 64.0
 
 [node name="SpikesCellar" parent="." instance=ExtResource("17_spikes")]
-position = Vector2(4090, 1080)
+position = Vector2(4400, 1080)
 width = 64.0
 
 [node name="LogStreet" parent="." instance=ExtResource("19_log")]
@@ -190,7 +197,7 @@ position = Vector2(3640, 960)
 size = Vector2(32, 240)
 
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
-position = Vector2(4440, 704)
+position = Vector2(5120, 1024)
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 
@@ -198,7 +205,7 @@ position = Vector2(4440, 704)
 zoom = Vector2(1.5, 1.5)
 limit_left = -40
 limit_top = 80
-limit_right = 4540
+limit_right = 5240
 limit_bottom = 1240
 position_smoothing_enabled = true
 script = ExtResource("13_camera")

@@ -341,7 +341,7 @@ func test_spikes_and_shoji_stand_on_a_floor() -> void:
 
 
 func test_logs_hang_from_a_ceiling_to_a_standing_ninja_s_height() -> void:
-	for path in _without_boss(_chapter_two()):
+	for path in _without_boss(_chapter_two()) + _without_boss(_chapter_three()):
 		var level := _open(path)
 		for swing: SwingingLog in _children_of_type(level, SwingingLog):
 			var label := "%s: %s" % [path, swing.name]
@@ -356,7 +356,7 @@ func test_logs_hang_from_a_ceiling_to_a_standing_ninja_s_height() -> void:
 
 
 func test_crumbling_floors_bridge_a_gap_between_floors_at_their_height() -> void:
-	for path in _chapter_two().levels:
+	for path in _chapter_two().levels + _chapter_three().levels:
 		var level := _open(path)
 		var planks := _children_of_type(level, CrumblingFloor)
 		for plank: CrumblingFloor in planks:
@@ -492,3 +492,47 @@ func test_chapter_three_brings_more_rope_ninjas_and_never_fewer_enemies() -> voi
 		assert_gte(counts[i], counts[i - 1], "enemies %s" % [counts])
 		assert_gte(ninjas[i], ninjas[i - 1], "rope ninjas %s" % [ninjas])
 	assert_gt(ninjas[-1], ninjas[0], "the last level has more rope ninjas than the first: %s" % [ninjas])
+
+
+# --- gates and chapter themes, from chapter 2 on ---
+
+## A gate counts as guarded by foes posted within this far of it, sideways and up or down.
+const GUARD_REACH := Vector2(480.0, 260.0)
+const MIN_GUARDS := 2
+## Gates of back-to-back levels sit at least this far apart in height: on another floor or tier.
+const OTHER_FLOOR := 40.0
+
+
+func test_every_gate_is_guarded_by_several_foes() -> void:
+	for path in _without_boss(_chapter_two()) + _without_boss(_chapter_three()):
+		var level := _open(path)
+		var gate := level.goal.global_position
+		var guards := _enemies(level).filter(func(enemy: Enemy) -> bool:
+			var offset := (_post_of(enemy) - gate).abs()
+			return offset.x <= GUARD_REACH.x and offset.y <= GUARD_REACH.y)
+		assert_gte(guards.size(), MIN_GUARDS, "%s: gate guarded by %s" % [path, guards.map(
+			func(enemy: Enemy) -> String: return enemy.name)])
+
+
+func test_back_to_back_gates_sit_on_different_floors() -> void:
+	for chapter_levels in [_without_boss(_chapter_two()), _without_boss(_chapter_three())]:
+		var heights: Array[float] = []
+		for path in chapter_levels:
+			heights.append(_open(path).goal.global_position.y)
+		for i in range(1, heights.size()):
+			assert_gt(absf(heights[i] - heights[i - 1]), OTHER_FLOOR, "%s and the level before: gates at %s" % [
+				chapter_levels[i], heights])
+
+
+func test_every_chapter_two_level_has_moving_platforms() -> void:
+	for path in _without_boss(_chapter_two()):
+		var moving := _platforms(_open(path)).filter(func(p: Platform) -> bool: return p.travel != Vector2.ZERO)
+		assert_gt(moving.size(), 0, "%s: Tsukikage's chapter rides moving platforms" % path)
+
+
+func test_every_chapter_three_level_swings_logs_among_other_obstacles() -> void:
+	for path in _without_boss(_chapter_three()):
+		var level := _open(path)
+		assert_gt(_children_of_type(level, SwingingLog).size(), 0, "%s: a swinging log" % path)
+		var others := _children_of_type(level, Spikes).size() + _children_of_type(level, CrumblingFloor).size()
+		assert_gt(others, 0, "%s: spikes or crumbling planks too" % path)

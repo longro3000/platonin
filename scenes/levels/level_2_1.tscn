@@ -33,7 +33,7 @@ tint = Color(0.56, 0.58, 0.84, 1)
 [node name="CellarShade" type="ColorRect" parent="."]
 offset_left = 1800.0
 offset_top = 760.0
-offset_right = 3400.0
+offset_right = 4700.0
 offset_bottom = 1240.0
 mouse_filter = 2
 color = Color(0.08, 0.07, 0.14, 0.88)
@@ -106,8 +106,8 @@ size = Vector2(40, 140)
 style = 2
 
 [node name="StreetC2" parent="." instance=ExtResource("3_platform")]
-position = Vector2(3106, 800)
-size = Vector2(588, 80)
+position = Vector2(3256, 800)
+size = Vector2(888, 80)
 
 [node name="ShaftWallCR" parent="." instance=ExtResource("3_platform")]
 position = Vector2(2832, 910)
@@ -115,13 +115,47 @@ size = Vector2(40, 140)
 style = 2
 
 [node name="CellarA" parent="." instance=ExtResource("3_platform")]
-position = Vector2(2600, 1160)
-size = Vector2(1600, 160)
+position = Vector2(2120, 1160)
+size = Vector2(640, 160)
+
+[node name="CellarA2" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3000, 1160)
+size = Vector2(800, 160)
+
+[node name="CellarWallC" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3420, 1040)
+size = Vector2(40, 400)
+style = 2
+
+[node name="VaultD" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3530, 900)
+size = Vector2(180, 120)
+style = 2
+
+[node name="CellarB" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4070, 1160)
+size = Vector2(1260, 160)
+
+[node name="StreetD" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4170, 800)
+size = Vector2(660, 80)
+
+[node name="StreetD2" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4650, 800)
+size = Vector2(100, 80)
 
 [node name="WallRight" parent="." instance=ExtResource("3_platform")]
-position = Vector2(3420, 600)
+position = Vector2(4720, 600)
 size = Vector2(40, 1400)
 style = 2
+
+[node name="RaftCellar" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2480, 1096)
+size = Vector2(80, 32)
+style = 1
+travel = Vector2(80, 0)
+travel_speed = 70.0
+end_pause = 0.8
 
 [node name="CrumbleRoof" parent="." instance=ExtResource("18_crumble")]
 position = Vector2(1360, 428)
@@ -136,8 +170,11 @@ position = Vector2(960, 420)
 [node name="LanternCellar" parent="." instance=ExtResource("5_lantern")]
 position = Vector2(1900, 1080)
 
+[node name="LanternVault" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(3660, 1080)
+
 [node name="LanternEnd" parent="." instance=ExtResource("5_lantern")]
-position = Vector2(3290, 760)
+position = Vector2(4440, 760)
 
 [node name="SamuraiStreet" parent="." instance=ExtResource("11_samurai")]
 position = Vector2(620, 744)
@@ -149,18 +186,36 @@ position = Vector2(1150, 404)
 position = Vector2(1610, 404)
 
 [node name="SamuraiCellar" parent="." instance=ExtResource("11_samurai")]
-position = Vector2(2380, 1064)
+position = Vector2(2280, 1064)
 
 [node name="SamuraiEnd" parent="." instance=ExtResource("11_samurai")]
 position = Vector2(3150, 744)
+
+[node name="ArcherStreetC2" parent="." instance=ExtResource("12_archer")]
+position = Vector2(3460, 744)
+
+[node name="SamuraiVault" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(3780, 1064)
+
+[node name="ArcherVault" parent="." instance=ExtResource("12_archer")]
+position = Vector2(3940, 1064)
+
+[node name="ArcherStreetD" parent="." instance=ExtResource("12_archer")]
+position = Vector2(4380, 744)
 
 [node name="SpikesStreet" parent="." instance=ExtResource("17_spikes")]
 position = Vector2(300, 760)
 width = 64.0
 
-[node name="SpikesCellar" parent="." instance=ExtResource("17_spikes")]
-position = Vector2(2580, 1080)
+[node name="SpikesStreetD" parent="." instance=ExtResource("17_spikes")]
+position = Vector2(4200, 760)
 width = 64.0
+
+[node name="LogCellarB" parent="." instance=ExtResource("19_log")]
+position = Vector2(4300, 840)
+rope_length = 230.0
+swing_degrees = 40.0
+phase = 0.3
 
 [node name="SecretWall" parent="." instance=ExtResource("21_false_wall")]
 position = Vector2(1720, 728)
@@ -170,8 +225,14 @@ tile_offset = Vector2(220, 244)
 [node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]
 position = Vector2(1680, 734)
 
+[node name="GateVault" parent="." instance=ExtResource("21_false_wall")]
+position = Vector2(3530, 1020)
+size = Vector2(180, 120)
+tile_offset = Vector2(0, 120)
+cracked = true
+
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
-position = Vector2(3345, 704)
+position = Vector2(3500, 1024)
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 
@@ -179,7 +240,7 @@ position = Vector2(3345, 704)
 zoom = Vector2(1.5, 1.5)
 limit_left = -40
 limit_top = 80
-limit_right = 3440
+limit_right = 4740
 limit_bottom = 1240
 position_smoothing_enabled = true
 script = ExtResource("13_camera")

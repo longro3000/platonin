@@ -24,8 +24,9 @@ HEADER = '''[gd_scene load_steps=%d format=3]
 [ext_resource type="PackedScene" path="res://scenes/swinging_log.tscn" id="19_log"]
 [ext_resource type="PackedScene" path="res://scenes/shoji_wall.tscn" id="20_shoji"]
 '''
-SECRET_RESOURCES = '''[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="21_false_wall"]
-[ext_resource type="PackedScene" path="res://scenes/secret_heart.tscn" id="22_secret_heart"]
+FALSE_WALL_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="21_false_wall"]
+'''
+SECRET_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/secret_heart.tscn" id="22_secret_heart"]
 '''
 SCENES = {"samurai": "11_samurai", "archer": "12_archer", "crate": "15_crate", "barrel": "16_barrel", "lantern": "5_lantern"}
 TOP_Y = 80        # camera top
@@ -40,7 +41,8 @@ def vec(x, y):
     return "Vector2(%s, %s)" % (num(x), num(y))
 
 def level(spec):
-    header = HEADER + (SECRET_RESOURCES if "secret" in spec else "")
+    header = HEADER + (FALSE_WALL_RESOURCE if "secret" in spec or "gate_wall" in spec else "") \
+        + (SECRET_RESOURCE if "secret" in spec else "")
     out = [header % (header.count("[ext_resource") + 1)]
     out.append('[node name="%s" type="Node2D"]\nscript = ExtResource("1_level")\nkill_y = %s.0\nchapter = ExtResource("8_chapter")\nlevel_title = "%s"\n' % (spec["root"], KILL_Y, spec["title"]))
     out.append('[node name="Backdrop" parent="." instance=ExtResource("6_backdrop")]\nposition = Vector2(0, 260)\ntint = Color(%s, %s, %s, 1)\n' % spec["tint"])
@@ -96,6 +98,11 @@ def level(spec):
         name, left, right, top, bottom, offset = spec["secret"]["wall"]
         out.append('[node name="%s" parent="." instance=ExtResource("21_false_wall")]\nposition = %s\nsize = %s\ntile_offset = %s\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), vec(*offset)))
         out.append('[node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]\nposition = %s\n' % vec(*spec["secret"]["heart"]))
+    if "gate_wall" in spec:
+        # A hidden gate: a cracked false wall (the hint) over the chamber; the Goal comes after it, so it is drawn over
+        # the chamber's dark inside but under the wall's face until Hopmaru steps in.
+        name, left, right, top, bottom, offset = spec["gate_wall"]
+        out.append('[node name="%s" parent="." instance=ExtResource("21_false_wall")]\nposition = %s\nsize = %s\ntile_offset = %s\ncracked = true\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), vec(*offset)))
     gx, on = spec["goal"]
     out.append('[node name="Goal" parent="." instance=ExtResource("4_goal")]\nposition = %s\n' % vec(gx, tops[on] - 56))
     out.append('[node name="Player" parent="." instance=ExtResource("2_player")]\n')
@@ -111,10 +118,11 @@ def wall_r(x):
 # Tier tops: roofs 400-520, street 760, cellar 1080. Shafts are 112px between faces; a wall that stands taller than
 # the floor you climb onto sits on the far side, so the climb can only come out one way.
 LEVELS = {
+  # Roofs, a cellar raft, then the gate hidden in a cellar vault: drop through the street at the end and double back.
   "level_2_1.tscn": {
     "root": "TiledRooftops", "title": "Tiled Rooftops", "tint": ("0.56", "0.58", "0.84"), "spawn": (100, 720),
-    "width": 3400,
-    "shades": [("CellarShade", 1800, 3400, 840)],
+    "width": 4700,
+    "shades": [("CellarShade", 1800, 4700, 840)],
     "platforms": [WALL_L,
       ("StreetA", 0, 900, 760, 1240, GROUND),
       ("ShaftPillarA", 748, 788, 360, 680, STONE),
@@ -126,24 +134,38 @@ LEVELS = {
       ("StreetC1", 2290, 2700, 760, 840, GROUND),
       ("StreetPillarC", 2660, 2700, 680, 760, STONE),
       ("ShaftWallCL", 2660, 2700, 840, 980, STONE),
-      ("StreetC2", 2812, 3400, 760, 840, GROUND),
+      ("StreetC2", 2812, 3700, 760, 840, GROUND),
       ("ShaftWallCR", 2812, 2852, 840, 980, STONE),
-      ("CellarA", 1800, 3400, 1080, 1240, GROUND),
-      wall_r(3400)],
+      ("CellarA", 1800, 2440, 1080, 1240, GROUND),
+      ("CellarA2", 2600, 3400, 1080, 1240, GROUND),
+      # The vault: a wall between the cellars, and the gate's chamber under the street (3440..3620, 960..1080).
+      ("CellarWallC", 3400, 3440, 840, 1240, STONE),
+      ("VaultD", 3440, 3620, 840, 960, STONE),
+      ("CellarB", 3440, 4700, 1080, 1240, GROUND),
+      ("StreetD", 3840, 4500, 760, 840, GROUND),
+      ("StreetD2", 4600, 4700, 760, 840, GROUND),
+      wall_r(4700)],
+    "rafts": [("RaftCellar", 2440, 2520, 1080, (80, 0), 70, 0.8)],
     "crumbles": [("CrumbleRoof", 1300, 1420, 420)],
-    "spikes": [("SpikesStreet", 300, "StreetA", 64), ("SpikesCellar", 2580, "CellarA", 64)],
+    "spikes": [("SpikesStreet", 300, "StreetA", 64), ("SpikesStreetD", 4200, "StreetD", 64)],
+    "logs": [("LogCellarB", 4300, 840, "CellarB", 40, 0.3)],
     "things": [("lantern", "LanternStart", 160, "StreetA"), ("lantern", "LanternRoof", 960, "RoofA"),
-      ("lantern", "LanternCellar", 1900, "CellarA"), ("lantern", "LanternEnd", 3290, "StreetC2"),
+      ("lantern", "LanternCellar", 1900, "CellarA"), ("lantern", "LanternVault", 3660, "CellarB"),
+      ("lantern", "LanternEnd", 4440, "StreetD"),
       ("samurai", "SamuraiStreet", 620, "StreetA"),
       ("archer", "ArcherRoofA", 1150, "RoofA"), ("archer", "ArcherRoofB", 1610, "RoofB"),
-      ("samurai", "SamuraiCellar", 2380, "CellarA"),
-      ("samurai", "SamuraiEnd", 3150, "StreetC2")],
+      ("samurai", "SamuraiCellar", 2280, "CellarA"),
+      ("samurai", "SamuraiEnd", 3150, "StreetC2"), ("archer", "ArcherStreetC2", 3460, "StreetC2"),
+      ("samurai", "SamuraiVault", 3780, "CellarB"), ("archer", "ArcherVault", 3940, "CellarB"),
+      ("archer", "ArcherStreetD", 4380, "StreetD")],
     "secret": {"wall": ("SecretWall", 1640, 1800, 696, 760, (220, 244)), "heart": (1680, 734)},
-    "goal": (3345, "StreetC2"),
+    "gate_wall": ("GateVault", 3440, 3620, 960, 1080, (0, 120)),
+    "goal": (3500, "CellarB"),
   },
+  # Cellar logs, the canal bridge, then a raft across a second canal to a guarded roof; the gate hides in the tower.
   "level_2_2.tscn": {
     "root": "CanalCellars", "title": "Canal Cellars", "tint": ("0.5", "0.52", "0.8"), "spawn": (100, 720),
-    "width": 3600,
+    "width": 5000,
     "shades": [("CellarShade", 0, 1900, 840)],
     "platforms": [WALL_L,
       ("StreetA", 0, 700, 760, 840, GROUND),
@@ -157,23 +179,35 @@ LEVELS = {
       ("StreetD", 2760, 3100, 760, 1240, GROUND),
       ("StepD1", 3100, 3200, 680, 1240, STONE),
       ("StepD2", 3200, 3300, 600, 1240, STONE),
-      ("RoofD", 3300, 3600, 520, 552, WOOD), ("HouseD", 3300, 3600, 552, 1240, STONE),
-      wall_r(3600)],
+      ("RoofD", 3300, 3700, 520, 552, WOOD), ("HouseD", 3300, 3700, 552, 1240, STONE),
+      ("RoofE", 4100, 4480, 520, 552, WOOD), ("HouseE", 4100, 4480, 552, 1240, STONE),
+      # The watchtower: its roof-height face hides the gate's chamber (4480..4660, 400..520).
+      ("TowerTop", 4480, 5000, 300, 400, STONE), ("TowerFace", 4660, 5000, 400, 520, STONE),
+      ("TowerBase", 4480, 5000, 520, 1240, STONE),
+      wall_r(5000)],
+    "rafts": [("RaftE", 3720, 3860, 520, (220, 0), 80, 0.8)],
     "crumbles": [("CrumbleCanal1", 2400, 2520, 760), ("CrumbleCanal2", 2520, 2640, 760),
       ("CrumbleCanal3", 2640, 2760, 760)],
+    "spikes": [("SpikesStreetC", 2050, "StreetC", 64)],
     "logs": [("LogCellarA", 1180, 840, "CellarA", 40, 0), ("LogCellarB", 1400, 840, "CellarA", 40, 0.7)],
     "shojis": [("ShojiCellar", 1560, 840, 1080)],
     "things": [("lantern", "LanternStart", 160, "StreetA"), ("lantern", "LanternCellar", 60, "CellarA"),
-      ("lantern", "LanternStreetC", 1830, "StreetC"), ("lantern", "LanternRoof", 3560, "RoofD"),
-      ("samurai", "SamuraiStreet", 420, "StreetA"),
-      ("archer", "ArcherStreetC", 1960, "StreetC"), ("samurai", "SamuraiStreetC", 2200, "StreetC"),
-      ("samurai", "SamuraiStreetD", 2930, "StreetD"), ("archer", "ArcherRoof", 3420, "RoofD")],
-    "goal": (3550, "RoofD"),
+      ("lantern", "LanternStreetC", 1830, "StreetC"), ("lantern", "LanternRoof", 3340, "RoofD"),
+      ("lantern", "LanternTower", 4450, "RoofE"),
+      ("samurai", "SamuraiStreet", 420, "StreetA"), ("samurai", "SamuraiCellar", 820, "CellarA"),
+      ("archer", "ArcherStreetB", 1300, "StreetB"),
+      ("archer", "ArcherStreetC", 1960, "StreetC"), ("samurai", "SamuraiStreetC", 2240, "StreetC"),
+      ("samurai", "SamuraiStreetD", 2930, "StreetD"), ("archer", "ArcherRoof", 3500, "RoofD"),
+      ("samurai", "SamuraiTower", 4220, "RoofE"), ("archer", "ArcherTower", 4370, "RoofE")],
+    "gate_wall": ("GateTower", 4480, 4660, 400, 520, (0, 100)),
+    "goal": (4570, "RoofE"),
   },
+  # The keep climb, then a cellar raft at the end of the cellar branch, and the gate in plain sight at the cellar's
+  # far end, guarded; the street branch drops into the same cellar.
   "level_2_3.tscn": {
     "root": "LanternKeep", "title": "Lantern Keep", "tint": ("0.44", "0.45", "0.76"), "spawn": (100, 720),
-    "width": 4500,
-    "shades": [("CellarShade", 2700, 4500, 840)],
+    "width": 5200,
+    "shades": [("CellarShade", 2700, 5200, 840)],
     "platforms": [WALL_L,
       ("StreetA", 0, 820, 760, 1240, GROUND),
       ("StreetB", 960, 1612, 760, 1240, GROUND),
@@ -183,31 +217,34 @@ LEVELS = {
       ("RoofC", 2240, 2700, 400, 432, WOOD), ("HouseC", 2240, 2700, 432, 1240, STONE),
       ("CourtyardD", 2700, 3000, 760, 840, GROUND),
       ("StreetE1", 3140, 4240, 760, 840, GROUND),
-      ("StreetPillarE", 4200, 4240, 680, 760, STONE),
-      ("ShaftWallEL", 4200, 4240, 840, 980, STONE),
-      ("StreetE2", 4352, 4500, 760, 840, GROUND),
-      ("ShaftWallER", 4352, 4392, 840, 980, STONE),
-      ("CellarE", 2700, 4500, 1080, 1240, GROUND),
-      wall_r(4500)],
+      ("StreetE2", 4352, 4700, 760, 840, GROUND),
+      ("StreetE3", 4800, 5200, 760, 840, GROUND),
+      ("CellarE", 2700, 4000, 1080, 1240, GROUND),
+      ("CellarE2", 4200, 5200, 1080, 1240, GROUND),
+      wall_r(5200)],
+    "rafts": [("RaftCellar", 4000, 4080, 1080, (120, 0), 70, 0.8)],
     "crumbles": [("CrumbleRoof1", 2000, 2120, 400), ("CrumbleRoof2", 2120, 2240, 400)],
     "spikes": [("SpikesStreet", 250, "StreetA", 64), ("SpikesRoof", 2620, "RoofC", 64),
-      ("SpikesCellar", 4090, "CellarE", 64)],
+      ("SpikesCellar", 4400, "CellarE2", 64)],
     "logs": [("LogStreet", 1280, 592, "StreetB", 40, 0), ("LogCellar", 3360, 840, "CellarE", 45, 0)],
     "shojis": [("ShojiGate", 620, 632, 760), ("ShojiCellar", 3640, 840, 1080)],
     "things": [("lantern", "LanternStart", 140, "StreetA"), ("lantern", "LanternKeep", 1660, "KeepRoof"),
-      ("lantern", "LanternCourtyard", 2740, "CourtyardD"), ("lantern", "LanternEnd", 4470, "StreetE2"),
+      ("lantern", "LanternCourtyard", 2740, "CourtyardD"), ("lantern", "LanternGate", 5160, "CellarE2"),
       ("samurai", "SamuraiStreet", 470, "StreetA"),
       ("archer", "ArcherKeep", 1800, "KeepRoof"), ("samurai", "SamuraiRoofC", 2440, "RoofC"),
       ("samurai", "SamuraiCourtyard", 2900, "CourtyardD"),
-      ("archer", "ArcherCellar", 3900, "CellarE"),
-      ("samurai", "SamuraiStreetE", 3640, "StreetE1"), ("samurai", "SamuraiStreetE2", 3900, "StreetE1")],
-    "goal": (4440, "StreetE2"),
+      ("archer", "ArcherCellar", 3880, "CellarE"),
+      ("samurai", "SamuraiStreetE", 3640, "StreetE1"), ("samurai", "SamuraiStreetE2", 3900, "StreetE1"),
+      ("samurai", "SamuraiGateA", 4640, "CellarE2"),
+      ("archer", "ArcherGate", 5040, "CellarE2")],
+    "goal": (5120, "CellarE2"),
   },
   # Moving platforms, with foes riding them: a first raft alone over a cellar canal (a lift climbs back out), a
-  # samurai on a raft over a pit, then roof rafts carrying a samurai and an archer above a hazard-lined street.
+  # samurai on a raft over a pit, roof rafts carrying a samurai and an archer above a hazard-lined street, then a lift
+  # up beside the last house to the gate on its high roof, guarded.
   "level_2_4.tscn": {
     "root": "DriftingEaves", "title": "Drifting Eaves", "tint": ("0.4", "0.41", "0.72"), "spawn": (100, 720),
-    "width": 5000,
+    "width": 5800,
     "shades": [("CellarShade", 700, 1120, 840)],
     "platforms": [WALL_L,
       ("StreetA", 0, 700, 760, 1240, GROUND),
@@ -218,27 +255,30 @@ LEVELS = {
       ("RoofC", 2632, 2940, 420, 452, WOOD), ("HouseC", 2632, 2940, 452, 1240, STONE),
       ("StreetD1", 2940, 3800, 760, 1240, GROUND),
       ("RoofE", 3520, 3760, 420, 452, WOOD), ("HouseE", 3520, 3760, 452, 600, STONE),
-      ("StreetD2", 4040, 5000, 760, 1240, GROUND),
+      ("StreetD2", 4040, 5300, 760, 1240, GROUND),
       ("RoofG", 4320, 4560, 420, 452, WOOD), ("HouseG", 4320, 4560, 452, 600, STONE),
-      wall_r(5000)],
+      ("RoofH", 5300, 5800, 360, 392, WOOD), ("HouseH", 5300, 5800, 392, 1240, STONE),
+      wall_r(5800)],
     "rafts": [("RaftA", 720, 880, 760, (160, 0), 90, 0.6), ("LiftA", 1040, 1120, 1048, (0, -288), 90, 0.8),
       ("RaftB", 1520, 1800, 760, (200, 0), 80, 0.8),
-      ("RaftD", 2980, 3260, 440, (220, 0), 90, 0.8), ("RaftF", 3800, 4080, 440, (200, 0), 90, 0.8)],
+      ("RaftD", 2980, 3260, 440, (220, 0), 90, 0.8), ("RaftF", 3800, 4080, 440, (200, 0), 90, 0.8),
+      ("LiftH", 5220, 5300, 728, (0, -368), 90, 0.8)],
     "crumbles": [("CrumbleStreet1", 3800, 3920, 760), ("CrumbleStreet2", 3920, 4040, 760)],
     "spikes": [("SpikesStreet", 300, "StreetA", 64), ("SpikesCellar", 860, "CellarA", 64),
       ("SpikesStreetD", 3150, "StreetD1", 64), ("SpikesStreetD2", 4250, "StreetD2", 64)],
     "logs": [("LogStreetE", 3640, 600, "StreetD1", 40, 0), ("LogStreetG", 4440, 600, "StreetD2", 40, 0.5)],
     "shojis": [("ShojiStreetD", 3360, 632, 760), ("ShojiStreetG", 4890, 632, 760)],
     "things": [("lantern", "LanternStart", 140, "StreetA"), ("lantern", "LanternStreetB", 1160, "StreetB"),
-      ("lantern", "LanternRoofE", 3560, "RoofE"), ("lantern", "LanternEnd", 4975, "StreetD2"),
+      ("lantern", "LanternRoofE", 3560, "RoofE"), ("lantern", "LanternRoofH", 5760, "RoofH"),
       ("samurai", "SamuraiStreet", 500, "StreetA"),
       ("samurai", "SamuraiRaftB", 1660, "RaftB"),
       ("archer", "ArcherRoofC", 2800, "RoofC"),
       ("samurai", "SamuraiRaftD", 3120, "RaftD"),
       ("archer", "ArcherRaftF", 3940, "RaftF"),
       ("samurai", "SamuraiStreetD", 3520, "StreetD1"),
-      ("samurai", "SamuraiStreetD2", 4780, "StreetD2")],
-    "goal": (4950, "StreetD2"),
+      ("samurai", "SamuraiStreetD2", 4780, "StreetD2"), ("archer", "ArcherStreetD2", 5060, "StreetD2"),
+      ("samurai", "SamuraiRoofH", 5440, "RoofH"), ("archer", "ArcherRoofH", 5620, "RoofH")],
+    "goal": (5730, "RoofH"),
   },
 }
 

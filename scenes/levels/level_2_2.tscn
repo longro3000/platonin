@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://scenes/crumbling_floor.tscn" id="18_crumble"]
 [ext_resource type="PackedScene" path="res://scenes/swinging_log.tscn" id="19_log"]
 [ext_resource type="PackedScene" path="res://scenes/shoji_wall.tscn" id="20_shoji"]
+[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="21_false_wall"]
 
 [node name="CanalCellars" type="Node2D"]
 script = ExtResource("1_level")
@@ -95,19 +96,52 @@ size = Vector2(100, 640)
 style = 2
 
 [node name="RoofD" parent="." instance=ExtResource("3_platform")]
-position = Vector2(3450, 536)
-size = Vector2(300, 32)
+position = Vector2(3500, 536)
+size = Vector2(400, 32)
 style = 1
 
 [node name="HouseD" parent="." instance=ExtResource("3_platform")]
-position = Vector2(3450, 896)
-size = Vector2(300, 688)
+position = Vector2(3500, 896)
+size = Vector2(400, 688)
+style = 2
+
+[node name="RoofE" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4290, 536)
+size = Vector2(380, 32)
+style = 1
+
+[node name="HouseE" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4290, 896)
+size = Vector2(380, 688)
+style = 2
+
+[node name="TowerTop" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4740, 350)
+size = Vector2(520, 100)
+style = 2
+
+[node name="TowerFace" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4830, 460)
+size = Vector2(340, 120)
+style = 2
+
+[node name="TowerBase" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4740, 880)
+size = Vector2(520, 720)
 style = 2
 
 [node name="WallRight" parent="." instance=ExtResource("3_platform")]
-position = Vector2(3620, 600)
+position = Vector2(5020, 600)
 size = Vector2(40, 1400)
 style = 2
+
+[node name="RaftE" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3790, 536)
+size = Vector2(140, 32)
+style = 1
+travel = Vector2(220, 0)
+travel_speed = 80.0
+end_pause = 0.8
 
 [node name="CrumbleCanal1" parent="." instance=ExtResource("18_crumble")]
 position = Vector2(2460, 768)
@@ -131,22 +165,41 @@ position = Vector2(60, 1080)
 position = Vector2(1830, 760)
 
 [node name="LanternRoof" parent="." instance=ExtResource("5_lantern")]
-position = Vector2(3560, 520)
+position = Vector2(3340, 520)
+
+[node name="LanternTower" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(4450, 520)
 
 [node name="SamuraiStreet" parent="." instance=ExtResource("11_samurai")]
 position = Vector2(420, 744)
+
+[node name="SamuraiCellar" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(820, 1064)
+
+[node name="ArcherStreetB" parent="." instance=ExtResource("12_archer")]
+position = Vector2(1300, 744)
 
 [node name="ArcherStreetC" parent="." instance=ExtResource("12_archer")]
 position = Vector2(1960, 744)
 
 [node name="SamuraiStreetC" parent="." instance=ExtResource("11_samurai")]
-position = Vector2(2200, 744)
+position = Vector2(2240, 744)
 
 [node name="SamuraiStreetD" parent="." instance=ExtResource("11_samurai")]
 position = Vector2(2930, 744)
 
 [node name="ArcherRoof" parent="." instance=ExtResource("12_archer")]
-position = Vector2(3420, 504)
+position = Vector2(3500, 504)
+
+[node name="SamuraiTower" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(4220, 504)
+
+[node name="ArcherTower" parent="." instance=ExtResource("12_archer")]
+position = Vector2(4370, 504)
+
+[node name="SpikesStreetC" parent="." instance=ExtResource("17_spikes")]
+position = Vector2(2050, 760)
+width = 64.0
 
 [node name="LogCellarA" parent="." instance=ExtResource("19_log")]
 position = Vector2(1180, 840)
@@ -163,8 +216,14 @@ phase = 0.7
 position = Vector2(1560, 960)
 size = Vector2(32, 240)
 
+[node name="GateTower" parent="." instance=ExtResource("21_false_wall")]
+position = Vector2(4570, 460)
+size = Vector2(180, 120)
+tile_offset = Vector2(0, 100)
+cracked = true
+
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
-position = Vector2(3550, 464)
+position = Vector2(4570, 464)
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 
@@ -172,7 +231,7 @@ position = Vector2(3550, 464)
 zoom = Vector2(1.5, 1.5)
 limit_left = -40
 limit_top = 80
-limit_right = 3640
+limit_right = 5040
 limit_bottom = 1240
 position_smoothing_enabled = true
 script = ExtResource("13_camera")

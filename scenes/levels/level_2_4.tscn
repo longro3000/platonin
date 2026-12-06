@@ -90,8 +90,8 @@ size = Vector2(240, 148)
 style = 2
 
 [node name="StreetD2" parent="." instance=ExtResource("3_platform")]
-position = Vector2(4520, 1000)
-size = Vector2(960, 480)
+position = Vector2(4670, 1000)
+size = Vector2(1260, 480)
 
 [node name="RoofG" parent="." instance=ExtResource("3_platform")]
 position = Vector2(4440, 436)
@@ -103,8 +103,18 @@ position = Vector2(4440, 526)
 size = Vector2(240, 148)
 style = 2
 
+[node name="RoofH" parent="." instance=ExtResource("3_platform")]
+position = Vector2(5550, 376)
+size = Vector2(500, 32)
+style = 1
+
+[node name="HouseH" parent="." instance=ExtResource("3_platform")]
+position = Vector2(5550, 816)
+size = Vector2(500, 848)
+style = 2
+
 [node name="WallRight" parent="." instance=ExtResource("3_platform")]
-position = Vector2(5020, 600)
+position = Vector2(5820, 600)
 size = Vector2(40, 1400)
 style = 2
 
@@ -148,6 +158,14 @@ travel = Vector2(200, 0)
 travel_speed = 90.0
 end_pause = 0.8
 
+[node name="LiftH" parent="." instance=ExtResource("3_platform")]
+position = Vector2(5260, 744)
+size = Vector2(80, 32)
+style = 1
+travel = Vector2(0, -368)
+travel_speed = 90.0
+end_pause = 0.8
+
 [node name="CrumbleStreet1" parent="." instance=ExtResource("18_crumble")]
 position = Vector2(3860, 768)
 width = 120.0
@@ -165,8 +183,8 @@ position = Vector2(1160, 760)
 [node name="LanternRoofE" parent="." instance=ExtResource("5_lantern")]
 position = Vector2(3560, 420)
 
-[node name="LanternEnd" parent="." instance=ExtResource("5_lantern")]
-position = Vector2(4975, 760)
+[node name="LanternRoofH" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(5760, 360)
 
 [node name="SamuraiStreet" parent="." instance=ExtResource("11_samurai")]
 position = Vector2(500, 744)
@@ -188,6 +206,15 @@ position = Vector2(3520, 744)
 
 [node name="SamuraiStreetD2" parent="." instance=ExtResource("11_samurai")]
 position = Vector2(4780, 744)
+
+[node name="ArcherStreetD2" parent="." instance=ExtResource("12_archer")]
+position = Vector2(5060, 744)
+
+[node name="SamuraiRoofH" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(5440, 344)
+
+[node name="ArcherRoofH" parent="." instance=ExtResource("12_archer")]
+position = Vector2(5620, 344)
 
 [node name="SpikesStreet" parent="." instance=ExtResource("17_spikes")]
 position = Vector2(300, 760)
@@ -225,7 +252,7 @@ position = Vector2(4890, 696)
 size = Vector2(32, 128)
 
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
-position = Vector2(4950, 704)
+position = Vector2(5730, 304)
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 
@@ -233,7 +260,7 @@ position = Vector2(4950, 704)
 zoom = Vector2(1.5, 1.5)
 limit_left = -40
 limit_top = 80
-limit_right = 5040
+limit_right = 5840
 limit_bottom = 1240
 position_smoothing_enabled = true
 script = ExtResource("13_camera")

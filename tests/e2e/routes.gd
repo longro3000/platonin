@@ -17,6 +17,9 @@ extends RefCounted
 ## springs: bending bamboo in route order, {"bamboo": "BambooName", "land": "FloorName"}: jump up onto the bamboo's
 ##   top, wait for its fling, then steer right onto the "land" floor once above it. Rope ninjas need no route: the bot
 ##   waits out each swing short of his anchor and slashes him while he hangs dazed.
+## turns: in route order, {"on": "FloorName", "x": ..., "dir": -1 or 1}: once standing on that floor past x (the way the
+##   bot is heading), it heads dir from then on, to double back to a gate. Jumps, dashes and climbs listed after a turn
+##   trigger once the bot passes their x the new way. Rope ninjas, bamboo and crates are only met heading right.
 ## dummies: training dummy attacks, {"x": ..., "action": &"throw" or &"slash"}, made while running past x.
 const ROUTES := {
 	"res://scenes/main.tscn": {
@@ -61,8 +64,12 @@ const ROUTES := {
 	},
 	"res://scenes/levels/level_1_6.tscn": {},  # the boss arena: WardenBot fights the Gate Warden, then the bot runs on
 	"res://scenes/levels/level_2_1.tscn": {
-		"jumps": [{"x": 240.0, "on": "StreetA"}, {"x": 2520.0, "on": "CellarA"}],
-		"climbs": [{"on": "StreetA", "x": 800.0, "first": 1}, {"on": "CellarA", "x": 2720.0, "first": 1}],
+		"jumps": [{"x": 240.0, "on": "StreetA"}],
+		"rides": [{"platform": "RaftCellar", "from": "CellarA", "wait_x": 2380.0}],
+		"climbs": [{"on": "StreetA", "x": 800.0, "first": 1}, {"on": "CellarA2", "x": 2720.0, "first": 1}],
+		# Off the end of the street into the vault cellar, then back left into the cracked wall to the gate.
+		"turns": [{"on": "CellarB", "x": 3700.0, "dir": -1}],
+		"off_route": ["ArcherStreetD"],  # the dead-end street past the vault
 	},
 	"res://scenes/levels/level_2_2.tscn": {
 		# The "when" values are the middle of the widest safe window, worked out by simulating the swing and the dash.
@@ -71,17 +78,21 @@ const ROUTES := {
 			{"x": 1490.0, "on": "CellarA"},  # through LogCellarB's reach and the shoji screen
 		],
 		"climbs": [{"on": "CellarA", "x": 1660.0, "first": 1}],
+		"jumps": [{"x": 1975.0, "on": "StreetC"}],
+		"rides": [{"platform": "RaftE", "from": "RoofD", "wait_x": 3600.0}],
+		"off_route": ["ArcherStreetB"],  # the street above the cellar logs
 	},
 	"res://scenes/levels/level_2_3.tscn": {
 		"jumps": [{"x": 190.0, "on": "StreetA"}, {"x": 760.0, "on": "StreetA", "dash": true},
-			{"x": 2560.0, "on": "RoofC"}, {"x": 4030.0, "on": "CellarE"}],
+			{"x": 2560.0, "on": "RoofC"}, {"x": 4320.0, "on": "CellarE2"}],
+		"rides": [{"platform": "RaftCellar", "from": "CellarE", "wait_x": 3940.0}],
 		"dashes": [
 			{"x": 540.0, "on": "StreetA"},  # the shoji gate
 			{"x": 1120.0, "on": "StreetB", "log": "LogStreet", "when": 0.632},
 			{"x": 3180.0, "on": "CellarE", "log": "LogCellar", "when": 0.59},
 			{"x": 3560.0, "on": "CellarE"},  # the cellar shoji
 		],
-		"climbs": [{"on": "StreetB", "x": 1515.0, "first": 1}, {"on": "CellarE", "x": 4255.0, "first": 1}],
+		"climbs": [{"on": "StreetB", "x": 1515.0, "first": 1}],
 		"off_route": ["SamuraiStreetE", "SamuraiStreetE2"],  # the street branch; the bot takes the cellar
 	},
 	"res://scenes/levels/level_2_5.tscn": {},  # the boss arena: StalkerBot fights Tsukikage, then the bot runs on
@@ -94,25 +105,35 @@ const ROUTES := {
 			{"platform": "RaftB", "from": "StreetB", "wait_x": 1460.0},
 			{"platform": "RaftD", "from": "RoofC", "wait_x": 2900.0},
 			{"platform": "RaftF", "from": "RoofE", "wait_x": 3720.0},
+			{"platform": "LiftH", "from": "StreetD2", "wait_x": 5150.0},  # up to the gate's roof
 		],
 		"climbs": [{"on": "StreetC", "x": 2530.0, "first": 1}],
 		"dashes": [{"x": 4820.0, "on": "StreetD2"}],  # the shoji screen before the goal
 		"off_route": ["SamuraiStreetD"],  # the street under the roof rafts
 	},
+	# Each log's "when" is the middle of its widest safe window, worked out by simulating the swing and the dash.
 	"res://scenes/levels/level_3_1.tscn": {
+		"jumps": [{"x": 230.0, "on": "FloorA"}],
+		"dashes": [{"x": 890.0, "on": "FloorA", "log": "LogFloorA", "when": 0.583}],
 		"springs": [{"bamboo": "BambooA", "land": "CanopyA"}],
+		# On past the far foes, then back left into the bank's cracked face to the gate.
+		"turns": [{"on": "FloorB", "x": 4400.0, "dir": -1}],
 	},
 	"res://scenes/levels/level_3_2.tscn": {
-		"springs": [{"bamboo": "BambooA", "land": "CanopyA"}, {"bamboo": "BambooB", "land": "CanopyB"}],
+		"springs": [{"bamboo": "BambooA", "land": "CanopyA"}, {"bamboo": "BambooB", "land": "CanopyB"},
+			{"bamboo": "BambooC", "land": "CanopyC"}],
+		"dashes": [{"x": 3240.0, "on": "FloorC", "log": "LogFloorC", "when": 0.583}],
 	},
 	"res://scenes/levels/level_3_3.tscn": {
-		"jumps": [{"x": 2330.0, "on": "FloorB"}],
+		"jumps": [{"x": 2680.0, "on": "FloorB"}],
+		"dashes": [{"x": 2190.0, "on": "FloorB", "log": "LogFloorB", "when": 0.583}],
 		"springs": [{"bamboo": "BambooA", "land": "CanopyA"}, {"bamboo": "BambooC", "land": "CanopyC"}],
 	},
 	"res://scenes/levels/level_3_4.tscn": {
-		"jumps": [{"x": 230.0, "on": "FloorA"}, {"x": 2330.0, "on": "FloorB"}],
-		"rides": [{"platform": "RaftA", "from": "FloorA", "wait_x": 960.0}],
-		"springs": [{"bamboo": "BambooB", "land": "CanopyB"}],
+		"jumps": [{"x": 230.0, "on": "FloorA"}, {"x": 2630.0, "on": "FloorB"}],
+		"dashes": [{"x": 690.0, "on": "FloorA", "log": "LogFloorA", "when": 0.583}],
+		"rides": [{"platform": "RaftA", "from": "FloorA", "wait_x": 1260.0}],
+		"springs": [{"bamboo": "BambooB", "land": "CanopyB"}, {"bamboo": "BambooD", "land": "CanopyD"}],
 	},
 }
 

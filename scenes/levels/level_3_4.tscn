@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
@@ -15,6 +15,8 @@
 [ext_resource type="PackedScene" path="res://scenes/bending_bamboo.tscn" id="15_bamboo"]
 [ext_resource type="PackedScene" path="res://scenes/spikes.tscn" id="17_spikes"]
 [ext_resource type="PackedScene" path="res://scenes/crate.tscn" id="18_crate"]
+[ext_resource type="PackedScene" path="res://scenes/swinging_log.tscn" id="19_log"]
+[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="21_false_wall"]
 
 [node name="MistyRavine" type="Node2D"]
 script = ExtResource("1_level")
@@ -27,17 +29,17 @@ position = Vector2(0, 200)
 tint = Color(0.96, 0.97, 0.92, 1)
 
 [node name="RavineA" type="ColorRect" parent="."]
-offset_left = 1000.0
+offset_left = 1300.0
 offset_top = 760.0
-offset_right = 1760.0
+offset_right = 2060.0
 offset_bottom = 1000.0
 mouse_filter = 2
 color = Color(0.1, 0.17, 0.13, 0.94)
 
 [node name="RavineC" type="ColorRect" parent="."]
-offset_left = 2800.0
+offset_left = 3100.0
 offset_top = 760.0
-offset_right = 3540.0
+offset_right = 3840.0
 offset_bottom = 1000.0
 mouse_filter = 2
 color = Color(0.1, 0.17, 0.13, 0.94)
@@ -51,32 +53,57 @@ size = Vector2(40, 1100)
 style = 2
 
 [node name="FloorA" parent="." instance=ExtResource("3_platform")]
-position = Vector2(500, 880)
-size = Vector2(1000, 240)
+position = Vector2(650, 880)
+size = Vector2(1300, 240)
 style = 3
 
+[node name="CanopyLog" parent="." instance=ExtResource("3_platform")]
+position = Vector2(900, 496)
+size = Vector2(300, 32)
+style = 4
+
 [node name="FloorB" parent="." instance=ExtResource("3_platform")]
-position = Vector2(2280, 880)
+position = Vector2(2580, 880)
 size = Vector2(1040, 240)
 style = 3
 
 [node name="CanopyB" parent="." instance=ExtResource("3_platform")]
-position = Vector2(3130, 496)
+position = Vector2(3430, 496)
 size = Vector2(740, 32)
 style = 4
 
 [node name="FloorC" parent="." instance=ExtResource("3_platform")]
-position = Vector2(4170, 880)
-size = Vector2(1260, 240)
+position = Vector2(4620, 880)
+size = Vector2(1560, 240)
+style = 3
+
+[node name="CanopyD" parent="." instance=ExtResource("3_platform")]
+position = Vector2(5200, 496)
+size = Vector2(400, 32)
+style = 4
+
+[node name="CliffTop" parent="." instance=ExtResource("3_platform")]
+position = Vector2(5600, 340)
+size = Vector2(400, 80)
+style = 3
+
+[node name="CliffFace" parent="." instance=ExtResource("3_platform")]
+position = Vector2(5690, 430)
+size = Vector2(220, 100)
+style = 3
+
+[node name="CliffBase" parent="." instance=ExtResource("3_platform")]
+position = Vector2(5600, 740)
+size = Vector2(400, 520)
 style = 3
 
 [node name="WallRight" parent="." instance=ExtResource("3_platform")]
-position = Vector2(4820, 450)
+position = Vector2(5820, 450)
 size = Vector2(40, 1100)
 style = 2
 
 [node name="RaftA" parent="." instance=ExtResource("3_platform")]
-position = Vector2(1080, 776)
+position = Vector2(1380, 776)
 size = Vector2(160, 32)
 style = 4
 travel = Vector2(580, 0)
@@ -84,43 +111,65 @@ travel_speed = 120.0
 end_pause = 0.8
 
 [node name="BambooB" parent="." instance=ExtResource("15_bamboo")]
-position = Vector2(2700, 760)
+position = Vector2(3000, 760)
+height = 80.0
+
+[node name="BambooD" parent="." instance=ExtResource("15_bamboo")]
+position = Vector2(4940, 760)
 height = 80.0
 
 [node name="LanternStart" parent="." instance=ExtResource("5_lantern")]
 position = Vector2(160, 760)
 
-[node name="LanternEnd" parent="." instance=ExtResource("5_lantern")]
-position = Vector2(4760, 760)
+[node name="LanternGate" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(5040, 480)
 
 [node name="SamuraiFloorA" parent="." instance=ExtResource("11_samurai")]
-position = Vector2(500, 744)
+position = Vector2(550, 744)
 
 [node name="NinjaFloorB" parent="." instance=ExtResource("14_ninja")]
-position = Vector2(2100, 574)
+position = Vector2(2400, 574)
 
 [node name="ArcherCanopyB" parent="." instance=ExtResource("12_archer")]
-position = Vector2(2950, 464)
+position = Vector2(3250, 464)
 
 [node name="NinjaCanopyB" parent="." instance=ExtResource("14_ninja")]
-position = Vector2(3300, 294)
+position = Vector2(3600, 294)
 
 [node name="SamuraiFloorC" parent="." instance=ExtResource("11_samurai")]
-position = Vector2(3900, 744)
+position = Vector2(4200, 744)
 
 [node name="NinjaFloorC" parent="." instance=ExtResource("14_ninja")]
-position = Vector2(4300, 574)
+position = Vector2(4600, 574)
+
+[node name="SamuraiGate" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(5120, 464)
+
+[node name="ArcherGate" parent="." instance=ExtResource("12_archer")]
+position = Vector2(5280, 464)
 
 [node name="SpikesFloorA" parent="." instance=ExtResource("17_spikes")]
 position = Vector2(300, 760)
 width = 64.0
 
 [node name="SpikesFloorB" parent="." instance=ExtResource("17_spikes")]
-position = Vector2(2400, 760)
+position = Vector2(2700, 760)
 width = 64.0
 
+[node name="LogFloorA" parent="." instance=ExtResource("19_log")]
+position = Vector2(900, 512)
+rope_length = 238.0
+swing_degrees = 40.0
+
+[node name="GateCliff" parent="." instance=ExtResource("21_false_wall")]
+position = Vector2(5490, 430)
+size = Vector2(180, 100)
+style = 3
+tile_offset = Vector2(0, 80)
+cracked = true
+
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
-position = Vector2(4700, 704)
+position = Vector2(5490, 424)
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 
@@ -128,7 +177,7 @@ position = Vector2(4700, 704)
 zoom = Vector2(1.5, 1.5)
 limit_left = -40
 limit_top = 140
-limit_right = 4840
+limit_right = 5840
 limit_bottom = 900
 position_smoothing_enabled = true
 script = ExtResource("13_camera")
