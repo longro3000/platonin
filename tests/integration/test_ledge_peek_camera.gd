@@ -1,0 +1,54 @@
+# ABOUTME: Integration tests for the level camera's ledge peek in real levels: it looks down past a ledge Hopmaru faces
+# ABOUTME: until the floor below is in view, up at a walkway ahead, stays put on open floor, and still shakes on top.
+extends GutTest
+
+## Long enough for the peek to ease almost all the way to its target.
+const SETTLE := 1.2
+
+var level: Level
+
+
+func after_each() -> void:
+	if is_instance_valid(level):
+		level.free()
+
+
+## Opens a level without its foes and hazards (they would knock Hopmaru about), with him standing at x on a floor
+## whose top is at floor_top.
+func _stand_in(path: String, x: float, floor_top: float) -> ShakeCamera:
+	level = load(path).instantiate()
+	add_child(level)
+	for node in level.get_children():
+		if node is Enemy or node is SwingingLog or node is Spikes:
+			node.free()
+	level.player.global_position = Vector2(x, floor_top - 16.0)
+	await wait_seconds(SETTLE)
+	return level.player.get_node("Camera2D")
+
+
+func test_at_a_street_s_end_over_the_cellar_it_looks_down() -> void:
+	# 2-1: StreetB ends at x 2150, 320px over CellarA.
+	var camera := await _stand_in("res://scenes/levels/level_2_1.tscn", 2110.0, 760.0)
+	assert_true(level.player.is_on_floor())
+	assert_gt(camera.peek_offset, 100.0)
+	assert_almost_eq(camera.offset.y, camera.peek_offset, 0.01)
+
+
+func test_on_open_floor_it_stays_on_hopmaru() -> void:
+	var camera := await _stand_in("res://scenes/levels/level_2_1.tscn", 500.0, 760.0)
+	assert_almost_eq(camera.peek_offset, 0.0, 1.0)
+
+
+func test_before_a_walkway_overhead_it_looks_up() -> void:
+	# 3-1: CanopyLog (top 480) spans x 950..1250 over FloorA (760).
+	var camera := await _stand_in("res://scenes/levels/level_3_1.tscn", 850.0, 760.0)
+	assert_lt(camera.peek_offset, -60.0)
+
+
+func test_it_still_shakes_on_top_of_a_peek() -> void:
+	var camera := await _stand_in("res://scenes/levels/level_2_1.tscn", 2110.0, 760.0)
+	camera.shake(1.0)
+	await wait_process_frames(2)
+	assert_ne(camera.offset, Vector2(0.0, camera.peek_offset), "the shake moves the camera off the peek")
+	await wait_seconds(1.0)
+	assert_almost_eq(camera.offset.y, camera.peek_offset, 0.01, "and settles back onto it")
