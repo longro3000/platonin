@@ -34,8 +34,6 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var chapter: Chapter = campaign.chapters[(int(args[0]) if not args.is_empty() else 1) - 1]
 	_boss_path = chapter.boss_level
-	_called = chapter.boss.called
-	_skill = chapter.boss.skill
 	for i in RAGE:
 		_progress.add_extra_foe(_boss_path, 10)
 	_level = load(_boss_path).instantiate()
@@ -51,6 +49,9 @@ func _physics_process(_delta: float) -> bool:
 		return true
 	_frame += 1
 	if _frame == 1:
+		var tuning: BossTuning = _level.boss_arena.boss().tuning
+		_called = tuning.called
+		_skill = tuning.skill
 		_watch_boss(_level.boss_arena.boss())
 	if _frame > MAX_FRAMES:
 		_fail("timed out at x=%.0f, boss hp %s" % [_level.player.global_position.x, _boss_hp()])

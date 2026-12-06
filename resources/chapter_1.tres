@@ -1,7 +1,6 @@
-[gd_resource type="Resource" script_class="Chapter" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="Chapter" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/chapter.gd" id="1_chapter"]
-[ext_resource type="Resource" path="res://resources/gate_warden_tuning.tres" id="2_warden"]
 
 [resource]
 script = ExtResource("1_chapter")
@@ -10,4 +9,3 @@ title = "Dusk Over the Village"
 levels = PackedStringArray("res://scenes/main.tscn", "res://scenes/levels/level_1_2.tscn", "res://scenes/levels/level_1_3.tscn", "res://scenes/levels/level_1_4.tscn", "res://scenes/levels/level_1_5.tscn", "res://scenes/levels/level_1_6.tscn")
 map_stops = PackedVector2Array(120, 590, 330, 556, 540, 600, 750, 548, 960, 584, 1160, 560)
 boss_level = "res://scenes/levels/level_1_6.tscn"
-boss = ExtResource("2_warden")

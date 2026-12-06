@@ -344,11 +344,7 @@ func test_after_clearing_chapter_two_s_first_level_hopmaru_walks_on_within_it() 
 	assert_eq(map.selected, 1)
 
 
-# --- secret hearts and extra foes ---
-
-func _reset_button() -> Button:
-	return map.get_node("UI/ResetChapterButton")
-
+# --- secret hearts and rerun difficulty ---
 
 func test_the_chapter_says_whether_its_secret_heart_is_found() -> void:
 	await _open_map()
@@ -359,61 +355,22 @@ func test_the_chapter_says_whether_its_secret_heart_is_found() -> void:
 	assert_string_contains(map.get_node("UI/ProgressLabel").text, "Secret heart: found")
 
 
-func test_a_level_shows_how_many_extra_foes_it_holds() -> void:
+func test_opening_the_map_sends_every_level_s_extra_foes_away() -> void:
+	_clear_levels(2)
 	Progress.add_extra_foe(chapter.levels[0], 5)
-	await _open_map()
-	assert_string_contains(map.get_node("UI/InfoLabel").text, "+1 extra foe")
-	map.free()
-	Progress.add_extra_foe(chapter.levels[0], 5)
-	await _open_map()
-	assert_string_contains(map.get_node("UI/InfoLabel").text, "+2 extra foes")
-
-
-func test_reset_chapter_shows_only_while_the_chapter_has_extra_foes() -> void:
-	await _open_map()
-	assert_false(_reset_button().visible)
-	map.free()
-	Progress.add_extra_foe(chapter.levels[0], 5)
-	await _open_map()
-	assert_true(_reset_button().visible)
-	assert_string_contains(_reset_button().text, "(R)")
-
-
-func _penalise_both_chapters() -> void:
-	_clear_chapter_one()
-	Progress.add_extra_foe(chapter.levels[0], 5)
-	Progress.add_extra_foe(chapter.levels[4], 5)
 	Progress.add_extra_foe(chapter.levels[_last()], 10)
 	Progress.add_extra_foe(chapter_two.levels[0], 5)
-
-
-func test_r_sends_away_the_shown_chapter_s_extra_foes_and_keeps_the_rest() -> void:
-	_penalise_both_chapters()
-	await _open_map(chapter.levels[_last()])
-	await _press(&"reset")
-	assert_eq(Progress.progress.chapter_extra_foes(chapter), 0)
-	assert_eq(Progress.progress.extra_foes(chapter_two.levels[0]), 1, "other chapters keep theirs")
-	assert_eq(Progress.progress.cleared_count(chapter), chapter.levels.size(), "cleared levels stay cleared")
-	assert_eq(Progress.progress.extra_foes(chapter.levels[_last()]), 0, "the boss calms down too")
-	assert_false(_reset_button().visible)
-	assert_false(map.get_node("UI/InfoLabel").text.contains("+"))
-
-
-func test_the_reset_chapter_button_does_the_same() -> void:
-	_penalise_both_chapters()
-	await _open_map(chapter.levels[_last()])
-	await _click(_reset_button().get_global_rect().get_center())
-	assert_eq(Progress.progress.chapter_extra_foes(chapter), 0)
-	assert_false(_reset_button().visible)
-	assert_null(started, "the click does not start a level")
-
-
-func test_r_does_nothing_when_there_is_nothing_to_reset() -> void:
-	_clear_levels(2)
 	await _open_map()
-	await _press(&"reset")
-	assert_eq(Progress.progress.cleared_count(chapter), 2)
-	assert_null(started)
+	assert_eq(Progress.progress.extra_foes(chapter.levels[0]), 0)
+	assert_eq(Progress.progress.extra_foes(chapter.levels[_last()]), 0, "the boss calms down too")
+	assert_eq(Progress.progress.extra_foes(chapter_two.levels[0]), 0)
+	assert_eq(Progress.progress.cleared_count(chapter), 2, "cleared levels stay cleared")
+	assert_false(map.get_node("UI/InfoLabel").text.contains("extra foe"))
+
+
+func test_the_map_has_no_reset_chapter_button() -> void:
+	await _open_map()
+	assert_false(map.has_node("UI/ResetChapterButton"), "nothing to reset: the map itself sends extra foes away")
 
 
 # --- boss level ---
@@ -423,14 +380,3 @@ func test_the_boss_level_has_a_bigger_stop() -> void:
 	for i in map.stops().size():
 		assert_eq(map.stops()[i].is_boss(), i == _last(), "stop %d" % i)
 	assert_gt(map.stops()[_last()].marker_scale(), map.stops()[1].marker_scale(), "both unselected")
-
-
-func test_the_boss_level_shows_how_much_tougher_lost_runs_made_him() -> void:
-	_clear_levels(_last())
-	for i in 3:
-		Progress.add_extra_foe(chapter.levels[_last()], 10)
-	await _open_map()
-	var info: String = map.get_node("UI/InfoLabel").text
-	assert_string_contains(info, "1-6")
-	assert_string_contains(info, "Gate Warden +30%")
-	assert_false(info.contains("extra foe"))

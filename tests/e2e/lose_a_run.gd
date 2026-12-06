@@ -1,12 +1,12 @@
 # ABOUTME: End-to-end test for pits and lost runs with real key presses: holding Right into 1-1's first pit costs a heart
-# ABOUTME: per fall; the last one restarts the level with an extra foe, which R on the chapter map sends away again.
+# ABOUTME: per fall; the last restarts the level with an extra foe that R keeps and the chapter map sends away again.
 extends SceneTree
 
 const MAIN_PATH := "res://scenes/main.tscn"
 const E2E_SAVE := "user://e2e_progress.cfg"
 const MAX_FRAMES := 2400
 
-enum Step { FALLING, RESTARTED, ON_MAP, RESET, DONE }
+enum Step { FALLING, RESTARTED, RESETTING, RESET_LEVEL, ON_MAP, REPLAYING }
 
 var _progress: ProgressStore
 var _level: Level
@@ -43,10 +43,12 @@ func _physics_process(_delta: float) -> bool:
 			_fall_again()
 		Step.RESTARTED:
 			_check_fresh_level()
+		Step.RESET_LEVEL:
+			_check_reset_level()
 		Step.ON_MAP:
-			_reset_on_map()
-		Step.RESET:
-			_check_reset()
+			_check_map()
+		Step.REPLAYING:
+			_check_replay()
 	return false
 
 
@@ -72,6 +74,11 @@ func _on_fell() -> void:
 
 func _on_restarted(fresh: Level) -> void:
 	_key(KEY_RIGHT, false)
+	if _step == Step.RESETTING:  # R on the restarted level
+		_level = fresh
+		_go(Step.RESET_LEVEL)
+		return
+	fresh.restarted.connect(_on_restarted)
 	if _falls != _hearts_at_start - 1:
 		_fail("the run was lost after %d falls, expected the last of %d hearts" % [_falls + 1, _hearts_at_start])
 		return
@@ -90,30 +97,43 @@ func _check_fresh_level() -> void:
 		_fail("the restarted level does not show its extra foe")
 		return
 	print("E2E lost the run: 1-1 restarted with %d foes (was %d)" % [foes, _original_foes])
+	_tap(KEY_R)
+	_go(Step.RESETTING)
+
+
+## R restarts the level but keeps the rerun's extra foe; then M leaves for the map.
+func _check_reset_level() -> void:
+	if _step_frame < 10:
+		return
+	var foes := _enemies(_level)
+	if foes != _original_foes + 1:
+		_fail("R restarted 1-1 with %d foes, expected the rerun's %d" % [foes, _original_foes + 1])
+		return
 	_level.left_for_map.connect(func(map: ChapterMap) -> void: _map = map)
 	_tap(KEY_M)
 	_go(Step.ON_MAP)
 
 
-func _reset_on_map() -> void:
+## Back on the map the rerun is over: the extra foe is gone, and playing 1-1 again starts it with its own foes.
+func _check_map() -> void:
 	if _map == null or not _map.is_listening():
 		return
-	var button: Button = _map.get_node("UI/ResetChapterButton")
-	var info: String = _map.get_node("UI/InfoLabel").text
-	if not button.visible or not info.contains("+1 extra foe"):
-		_fail("the map does not show the extra foe (button %s, info '%s')" % [button.visible, info])
+	if _progress.progress.extra_foes(MAIN_PATH) != 0:
+		_fail("the map kept 1-1's extra foe")
 		return
-	_tap(KEY_R)
-	_go(Step.RESET)
+	_map.level_started.connect(func(level: Level) -> void: _level = level)
+	_tap(KEY_ENTER)
+	_go(Step.REPLAYING)
 
 
-func _check_reset() -> void:
-	if _step_frame < 5:
+func _check_replay() -> void:
+	if _step_frame < 10 or _level == null or not _level.is_inside_tree():
 		return
-	if _progress.progress.extra_foes(MAIN_PATH) != 0 or _map.get_node("UI/ResetChapterButton").visible:
-		_fail("R on the map did not send the extra foe away")
+	var foes := _enemies(_level)
+	if foes != _original_foes:
+		_fail("1-1 played again from the map has %d foes, expected its own %d" % [foes, _original_foes])
 		return
-	print("E2E PASS: %d falls cost %d hearts, the lost run added a foe, and R on the map sent it away" % [
+	print("E2E PASS: %d falls cost %d hearts, the lost run added a foe that R kept, and the map sent it away" % [
 		_falls + 1, _hearts_at_start])
 	_finished = true
 	quit(0)

@@ -11,8 +11,6 @@ extends Resource
 @export var map_stops: PackedVector2Array = PackedVector2Array()
 ## The level where the chapter's boss waits (its last), or "" for a chapter without one yet.
 @export_file("*.tscn") var boss_level: String = ""
-## The boss of boss_level, so the chapter map can say how much tougher lost runs have made him.
-@export var boss: BossTuning
 ## Multiplied into the chapter map's sky and scenery, so each chapter's map has its own time of day.
 @export var map_tint: Color = Color.WHITE
 ## The scenery behind the chapter's levels and its chapter map.
