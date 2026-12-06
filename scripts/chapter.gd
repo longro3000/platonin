@@ -17,6 +17,8 @@ extends Resource
 @export var map_tint: Color = Color.WHITE
 ## The scenery behind the chapter's levels and its chapter map.
 @export_file("*.tscn") var backdrop: String = "res://scenes/backdrop.tscn"
+## How long its foes take to wind up, recover and rest, as a share of their own timing: below 1 is quicker.
+@export var foe_pace: float = 1.0
 
 
 ## Position of the level in the chapter (0-based), or -1 when it is not part of it.

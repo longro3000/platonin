@@ -58,6 +58,7 @@ func _ready() -> void:
 	player.respawn_at(spawn_point.global_position)
 	_safe_ground = SafeGround.new(spawn_point.global_position)
 	_bring_extra_foes()
+	_pace_foes()
 	if boss_arena:
 		_prepare_boss_fight()
 	notice_label.visible = false
@@ -159,6 +160,14 @@ func _bring_extra_foes() -> void:
 		originals[i].add_sibling(copy)
 	foes_label.visible = extra > 0
 	foes_label.text = "Extra foes: %d / %d" % [extra, _original_foes]
+
+
+## Later chapters' foes act quicker: each takes its chapter's foe_pace.
+func _pace_foes() -> void:
+	if chapter == null or chapter.foe_pace == 1.0:
+		return
+	for enemy in _enemies():
+		enemy.set_pace(chapter.foe_pace)
 
 
 ## On a boss level a lost run makes the boss tougher, up to his max_rage, instead of adding foes.

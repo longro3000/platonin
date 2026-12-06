@@ -21,3 +21,11 @@ extends EnemyTuning
 @export var climb_time: float = 0.7
 ## Seconds on the perch before he can swing again.
 @export var rest_time: float = 1.0
+
+
+## Also shortens his dazed hang (the window to strike him) and his rest between swings; the swing keeps its speed.
+func paced(pace: float) -> EnemyTuning:
+	var copy: RopeNinjaTuning = super.paced(pace)
+	copy.hang_time *= pace
+	copy.rest_time *= pace
+	return copy

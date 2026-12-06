@@ -44,6 +44,12 @@ func _physics_process(delta: float) -> void:
 	_sprite.play(&"hurt" if _hurt_timer > 0.0 else ninja.pose())
 
 
+## Paces his rope brain too: his dazed hang and rest shrink with the wind-up.
+func set_pace(pace: float) -> void:
+	super.set_pace(pace)
+	ninja.tuning = tuning as RopeNinjaTuning
+
+
 ## Unaware only while perched, before he has noticed Hopmaru ahead of him.
 func is_unaware() -> bool:
 	return ninja.is_unaware()

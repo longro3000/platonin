@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_chapter")
 number = 2
+foe_pace = 0.85
 title = "Moonlit Castle Town"
 levels = PackedStringArray("res://scenes/levels/level_2_1.tscn", "res://scenes/levels/level_2_2.tscn", "res://scenes/levels/level_2_3.tscn", "res://scenes/levels/level_2_4.tscn", "res://scenes/levels/level_2_5.tscn")
 map_stops = PackedVector2Array(160, 580, 400, 548, 640, 594, 880, 556, 1120, 560)

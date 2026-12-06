@@ -165,6 +165,37 @@ func _without_boss(of: Chapter) -> PackedStringArray:
 	return paths
 
 
+func test_later_chapters_pace_their_foes_faster() -> void:
+	var paces: Array[float] = []
+	for path in ALL_CHAPTERS:
+		paces.append((load(path) as Chapter).foe_pace)
+	assert_eq(paces[0], 1.0, "chapter 1 foes keep their own timing")
+	for i in range(1, paces.size()):
+		assert_lt(paces[i], paces[i - 1], "chapter %d is quicker than chapter %d" % [i + 1, i])
+		assert_gt(paces[i], 0.5, "but never twice as fast")
+
+
+func test_a_level_paces_its_foes_by_its_chapter() -> void:
+	for path in _levels_of([CHAPTER_TWO_PATH, CHAPTER_THREE_PATH]):
+		var level := _open(path)
+		var pace := level.chapter.foe_pace
+		for enemy in _enemies(level):
+			var base: EnemyTuning = load(_base_tuning_path(enemy))
+			assert_almost_eq(enemy.brain.tuning.windup_time, base.windup_time * pace, 0.0001, "%s %s" % [path, enemy.name])
+			if enemy is RopeNinja:
+				assert_almost_eq((enemy as RopeNinja).ninja.tuning.hang_time,
+					(base as RopeNinjaTuning).hang_time * pace, 0.0001, "%s %s" % [path, enemy.name])
+		level.free()
+
+
+func _base_tuning_path(enemy: Enemy) -> String:
+	if enemy is RopeNinja:
+		return "res://resources/rope_ninja_tuning.tres"
+	if enemy.tuning.attack_kind == EnemyTuning.AttackKind.RANGED:
+		return "res://resources/archer_tuning.tres"
+	return "res://resources/samurai_tuning.tres"
+
+
 func test_later_levels_never_have_fewer_enemies() -> void:
 	var counts: Array[int] = []
 	for path in _without_boss(chapter):

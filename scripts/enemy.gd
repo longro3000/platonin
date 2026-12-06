@@ -79,6 +79,12 @@ func _physics_process(delta: float) -> void:
 	_sprite.play(_pick_pose())
 
 
+## Swaps in a copy of its tuning paced by its chapter (see EnemyTuning.paced), for its brain as well.
+func set_pace(pace: float) -> void:
+	tuning = tuning.paced(pace)
+	brain.tuning = tuning
+
+
 ## True while it hasn't noticed Hopmaru (see EnemyBrain.observe): his melee hits land as sneak attacks.
 func is_unaware() -> bool:
 	return not brain.aware

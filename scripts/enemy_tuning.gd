@@ -39,3 +39,12 @@ enum AttackKind { MELEE, RANGED }
 @export var chase_speed: float = 140.0
 ## Ranged only: while reloading, back away from a player closer than this (0 = never back away).
 @export var keep_away: float = 0.0
+
+
+## A copy whose wind-ups and cooldowns take pace times as long (below 1 is quicker), for a later chapter's tougher foes.
+## Health, damage and reach stay the same, so hits and sneak attacks fell them as before.
+func paced(pace: float) -> EnemyTuning:
+	var copy: EnemyTuning = duplicate()
+	copy.windup_time *= pace
+	copy.cooldown *= pace
+	return copy
