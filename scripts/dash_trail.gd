@@ -1,5 +1,5 @@
-# ABOUTME: Hopmaru's dash effects: two pale blur copies smeared right behind him, and dark shadows of his current frame
-# ABOUTME: dropped along the way that stay where they fell and fade out. Child of the Player; reads its Sprite.
+# ABOUTME: Hopmaru's dash effects, while dashing or dash jumping: two pale blur copies smeared right behind him, and dark
+# ABOUTME: shadows of his current frame dropped along the way that stay where they fell and fade out. Child of the Player.
 class_name DashTrail
 extends Node2D
 
@@ -40,7 +40,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var dashing := _player.is_dashing()
+	# A dash jump trails all the way through the air, like the dash it came from.
+	var dashing := _player.is_dashing() or _player.is_dash_jumping()
 	_update_blurs(dashing)
 	if _timing.tick(delta, dashing):
 		_drop_shadow()

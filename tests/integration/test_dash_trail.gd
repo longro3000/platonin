@@ -1,5 +1,5 @@
-# ABOUTME: Integration tests for the dash trail on the real player: dashing smears two pale blur copies right behind
-# ABOUTME: Hopmaru and drops dark shadows of his current frame that stay where they fell and fade away.
+# ABOUTME: Integration tests for the dash trail on the real player: dashing, and a dash jump all the way through the air,
+# ABOUTME: smear two pale blur copies behind Hopmaru and drop dark shadows of his frame that stay put and fade away.
 extends GutTest
 
 const PlayerScene := preload("res://scenes/player.tscn")
@@ -21,7 +21,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	for action in ["move_left", "move_right", "dash"]:
+	for action in ["move_left", "move_right", "dash", "jump"]:
 		Input.action_release(action)
 	for ghost in _shadows():
 		ghost.free()
@@ -128,3 +128,60 @@ func test_trail_uses_a_silhouette_shader() -> void:
 	var shadow: Sprite2D = _shadows()[0]
 	assert_true(shadow.material is ShaderMaterial)
 	assert_eq((shadow.material as ShaderMaterial).shader.resource_path, "res://shaders/dash_ghost.gdshader")
+
+
+# --- dash jumps: the trail follows him through the air until he lands ---
+
+## Shadows dropped from now over the given seconds (each shadow outlives a short wait, so new ones show as growth).
+func _shadows_dropped_over(seconds: float) -> int:
+	var before := _shadows().map(func(n: Node) -> int: return n.get_instance_id())
+	await wait_seconds(seconds)
+	return _shadows().filter(func(n: Node) -> bool: return n.get_instance_id() not in before).size()
+
+
+func test_a_jump_then_a_quick_dash_trails_through_the_air() -> void:
+	Input.action_press("move_right")
+	Input.action_press("jump")
+	await wait_physics_frames(1)
+	await _tap(&"dash")
+	await wait_seconds(0.25)
+	assert_false(player.is_on_floor(), "still in the air")
+	assert_false(player.is_dashing(), "no dash of its own: a dash jump")
+	assert_gt(await _shadows_dropped_over(0.12), 1, "shadows keep dropping mid-air")
+	for blur: Sprite2D in _blurs():
+		assert_true(blur.visible)
+
+
+func test_a_dash_then_a_quick_jump_trails_through_the_air() -> void:
+	Input.action_press("move_right")
+	await _tap(&"dash")
+	Input.action_press("jump")
+	await wait_seconds(0.35)
+	assert_false(player.is_on_floor())
+	assert_false(player.is_dashing(), "the ground dash ended at take-off")
+	assert_gt(await _shadows_dropped_over(0.12), 1)
+	for blur: Sprite2D in _blurs():
+		assert_true(blur.visible)
+
+
+func test_the_dash_jump_trail_stops_on_landing() -> void:
+	Input.action_press("move_right")
+	await _tap(&"dash")
+	Input.action_press("jump")
+	await wait_seconds(1.3)
+	assert_true(player.is_on_floor())
+	assert_eq(await _shadows_dropped_over(0.12), 0)
+	for blur: Sprite2D in _blurs():
+		assert_false(blur.visible)
+
+
+func test_a_plain_jump_late_in_a_dash_leaves_no_trail_in_the_air() -> void:
+	Input.action_press("move_right")
+	await _tap(&"dash")
+	await wait_seconds(0.17)  # past the dash jump window
+	Input.action_press("jump")
+	await wait_seconds(0.25)
+	assert_false(player.is_on_floor())
+	assert_eq(await _shadows_dropped_over(0.12), 0)
+	for blur: Sprite2D in _blurs():
+		assert_false(blur.visible)
