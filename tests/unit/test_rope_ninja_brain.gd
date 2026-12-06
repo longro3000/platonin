@@ -174,3 +174,47 @@ func test_time_left_counts_down_the_state() -> void:
 	assert_almost_eq(brain.time_left(), tuning.windup_time, DT)
 	_run(0.2, under)
 	assert_almost_eq(brain.time_left(), tuning.windup_time - 0.2, DT)
+
+
+# --- awareness: perched, he only notices Hopmaru ahead of his perch; behind it he can be caught unaware ---
+
+func test_perched_he_is_unaware() -> void:
+	assert_true(brain.is_unaware())
+
+
+func test_he_never_notices_hopmaru_behind_his_perch() -> void:
+	var perch := _perch()
+	assert_eq(_run(1.0, Vector2(perch.x + 20.0, perch.y)), [], "just behind him, on his height")
+	assert_true(brain.is_unaware())
+
+
+func test_he_notices_hopmaru_just_ahead_of_his_perch() -> void:
+	var perch := _perch()
+	assert_eq(_run(DT, Vector2(perch.x - 20.0, perch.y)), [&"windup"])
+	assert_false(brain.is_unaware())
+
+
+func test_once_he_has_noticed_hopmaru_he_is_aware_until_he_perches_again() -> void:
+	_run(DT, under)
+	for state in [RopeNinjaBrain.State.WINDUP, RopeNinjaBrain.State.SWING, RopeNinjaBrain.State.HANG,
+			RopeNinjaBrain.State.CLIMB, RopeNinjaBrain.State.REST]:
+		assert_eq(brain.state, state)
+		assert_false(brain.is_unaware(), "aware while %s" % RopeNinjaBrain.State.keys()[state])
+		_run(brain.time_left() + DT, far)
+	assert_eq(brain.state, RopeNinjaBrain.State.PERCHED)
+	assert_true(brain.is_unaware())
+
+
+func test_a_hit_on_his_perch_sets_him_winding_up() -> void:
+	brain.alert()
+	assert_eq(brain.state, RopeNinjaBrain.State.WINDUP)
+	assert_eq(brain.time_left(), tuning.windup_time)
+
+
+func test_a_hit_mid_fight_changes_nothing() -> void:
+	_run(DT, under)
+	_run(tuning.windup_time + DT, far)
+	var left := brain.time_left()
+	brain.alert()
+	assert_eq(brain.state, RopeNinjaBrain.State.SWING)
+	assert_eq(brain.time_left(), left)

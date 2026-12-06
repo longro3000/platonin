@@ -56,11 +56,25 @@ func _next() -> StringName:
 	return &""
 
 
+## He notices Hopmaru below the anchor, within range, and only ahead of his perch (the way he swings); Hopmaru
+## behind the perch goes unnoticed.
 func _in_trigger(to_player: Vector2) -> bool:
 	if to_player == Vector2.INF:
 		return false
-	return absf(to_player.x) <= tuning.trigger_range and to_player.y > 0.0 \
+	var ahead := (to_player.x - _on_rope(_perch_angle()).x) * facing() > 0.0
+	return ahead and absf(to_player.x) <= tuning.trigger_range and to_player.y > 0.0 \
 		and to_player.y <= tuning.rope_length + tuning.trigger_depth
+
+
+## True while he waits on his perch, not having noticed Hopmaru: melee hits then land as sneak attacks.
+func is_unaware() -> bool:
+	return state == State.PERCHED
+
+
+## A hit on his perch alerts him: he winds up at once. Mid-fight it changes nothing.
+func alert() -> void:
+	if state == State.PERCHED:
+		_enter(State.WINDUP, tuning.windup_time)
 
 
 ## Where he is relative to the anchor.

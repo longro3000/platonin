@@ -16,8 +16,11 @@ enum AttackKind { MELEE, RANGED }
 @export var vertical_reach: float = 40.0
 ## Horizontal distance within which the enemy notices the player, then faces and approaches them.
 @export var sight_range: float = 400.0
-## Vertical distance within which the enemy notices the player.
+## Vertical distance within which an aware enemy keeps track of the player.
 @export var sight_height: float = 120.0
+## Vertical distance from its eyes within which an unaware enemy notices the player in front of it. Hopmaru above
+## that (dropping in, or jumping high) or behind it goes unnoticed, and his melee hits land as sneak attacks.
+@export var eye_line: float = 48.0
 ## Telegraph: seconds between noticing the player and striking.
 @export var windup_time: float = 0.5
 ## Seconds the melee hitbox stays live after striking.

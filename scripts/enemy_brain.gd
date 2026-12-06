@@ -1,5 +1,5 @@
-# ABOUTME: Pure enemy logic: the attack cycle (idle -> telegraphed wind-up -> strike -> recover), plus
-# ABOUTME: patrolling, chasing, backing away and facing. No scene dependencies, so it is unit tested frame by frame.
+# ABOUTME: Pure enemy logic: the attack cycle (idle -> telegraphed wind-up -> strike -> recover), patrolling, chasing,
+# ABOUTME: backing away, facing, and awareness (noticing only ahead). No scene dependencies, so it is unit tested.
 class_name EnemyBrain
 extends RefCounted
 
@@ -15,6 +15,8 @@ var _timer: float = 0.0
 var _patrol_dir: float = -1.0
 ## Whether the player was in sight on the previous move_speed call.
 var _saw_player: bool = false
+## True once it has noticed the player (or been hit), until it loses him. Unaware, it only notices him ahead of it.
+var aware: bool = false
 
 
 func _init(enemy_tuning: EnemyTuning) -> void:
@@ -46,6 +48,36 @@ func tick(delta: float, to_player: Vector2) -> StringName:
 
 func in_reach(to_player: Vector2) -> bool:
 	return absf(to_player.x) <= tuning.attack_range and absf(to_player.y) <= tuning.vertical_reach
+
+
+## Filters what the enemy could see this frame (the player's offset on its platform with nothing in between, or
+## Vector2.INF) through its awareness, given the way it faces (1.0 right, -1.0 left). Unaware, it notices him only
+## ahead of it, on its eye line, within sight range; aware, it tracks him any way it faces until he is out of sight.
+## Returns the offset it acts on, or Vector2.INF when it doesn't know where he is.
+func observe(visible: Vector2, facing: float) -> Vector2:
+	if visible == Vector2.INF:
+		aware = false
+		return Vector2.INF
+	if aware:
+		if sees(visible):
+			return visible
+		aware = false
+		return Vector2.INF
+	if notices(visible, facing):
+		aware = true
+		return visible
+	return Vector2.INF
+
+
+## True when an unaware enemy facing that way would notice the player at this offset.
+func notices(to_player: Vector2, facing: float) -> bool:
+	return to_player.x * facing >= 0.0 and absf(to_player.x) <= tuning.sight_range \
+		and absf(to_player.y) <= tuning.eye_line
+
+
+## Being hit makes it aware of the player.
+func alert() -> void:
+	aware = true
 
 
 ## A hit staggers an unarmored enemy out of its wind-up.

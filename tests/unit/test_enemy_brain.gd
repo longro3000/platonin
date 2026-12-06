@@ -1,5 +1,5 @@
 # ABOUTME: Unit tests for EnemyBrain, the attack cycle shared by samurai and archers.
-# ABOUTME: Covers range checks, wind-up, strike timing, cooldown, stagger, facing, patrol, chase and retreat.
+# ABOUTME: Covers range checks, wind-up, strike timing, cooldown, stagger, facing, patrol, chase, retreat and awareness.
 extends GutTest
 
 const DT := 1.0 / 60.0
@@ -24,6 +24,7 @@ func before_each() -> void:
 	tuning.patrol_distance = 60.0
 	tuning.chase_speed = 140.0
 	tuning.keep_away = 0.0
+	tuning.eye_line = 48.0
 	brain = EnemyBrain.new(tuning)
 
 
@@ -225,3 +226,60 @@ func test_updates_its_post_each_time_it_loses_the_player() -> void:
 	brain.move_speed(Vector2(200, 0), 400.0)
 	brain.move_speed(Vector2.INF, 450.0)
 	assert_eq(brain.home_x, 450.0)
+
+
+# --- awareness: an unaware enemy notices Hopmaru only in front, on its eye line; aware, it tracks him all around ---
+
+func test_starts_unaware() -> void:
+	assert_false(brain.aware)
+
+
+func test_notices_hopmaru_in_front_on_its_eye_line() -> void:
+	assert_eq(brain.observe(Vector2(-150, 0), -1.0), Vector2(-150, 0), "seen to the left while facing left")
+	assert_true(brain.aware)
+
+
+func test_does_not_notice_hopmaru_behind_it() -> void:
+	assert_eq(brain.observe(Vector2(60, 0), -1.0), Vector2.INF)
+	assert_false(brain.aware)
+
+
+func test_does_not_notice_hopmaru_above_its_eye_line() -> void:
+	assert_eq(brain.observe(Vector2(-60, -tuning.eye_line - 1.0), -1.0), Vector2.INF)
+	assert_false(brain.aware)
+
+
+func test_does_not_notice_hopmaru_beyond_its_sight() -> void:
+	assert_eq(brain.observe(Vector2(-tuning.sight_range - 1.0, 0), -1.0), Vector2.INF)
+	assert_false(brain.aware)
+
+
+func test_never_notices_what_it_cannot_see() -> void:
+	assert_eq(brain.observe(Vector2.INF, -1.0), Vector2.INF)
+	assert_false(brain.aware)
+
+
+func test_once_aware_it_tracks_hopmaru_behind_and_above() -> void:
+	brain.observe(Vector2(-150, 0), -1.0)
+	assert_eq(brain.observe(Vector2(40, 0), -1.0), Vector2(40, 0), "behind it")
+	assert_eq(brain.observe(Vector2(-20, -100), -1.0), Vector2(-20, -100), "jumping over it")
+	assert_true(brain.aware)
+
+
+func test_losing_hopmaru_makes_it_unaware_again() -> void:
+	brain.observe(Vector2(-150, 0), -1.0)
+	assert_eq(brain.observe(Vector2.INF, -1.0), Vector2.INF, "he left its platform or went behind cover")
+	assert_false(brain.aware)
+	assert_eq(brain.observe(Vector2(60, 0), -1.0), Vector2.INF, "and behind it he is unseen again")
+
+
+func test_hopmaru_out_of_its_sight_range_makes_it_unaware() -> void:
+	brain.observe(Vector2(-150, 0), -1.0)
+	brain.observe(Vector2(-tuning.sight_range - 10.0, 0), -1.0)
+	assert_false(brain.aware)
+
+
+func test_a_hit_alerts_it() -> void:
+	brain.alert()
+	assert_true(brain.aware)
+	assert_eq(brain.observe(Vector2(40, 0), -1.0), Vector2(40, 0), "now it tracks him even behind it")
