@@ -31,6 +31,9 @@ godot --headless --fixed-fps 60 -s res://tests/e2e/touch_enemy.gd
 echo "== End-to-end line of sight =="
 godot --headless --fixed-fps 60 -s res://tests/e2e/hide_behind_cover.gd
 
+echo "== End-to-end sneak attack =="
+godot --headless --fixed-fps 60 -s res://tests/e2e/sneak_attack.gd
+
 echo "== End-to-end controls =="
 godot --headless --fixed-fps 60 -s res://tests/e2e/controls.gd
 
