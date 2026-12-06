@@ -73,8 +73,8 @@ the boss, an entry gate, an exit gate and an intro camera:
 ### The Gate Warden (1-6 Dusk Gate)
 
 An armored gatekeeper three times Hopmaru's height with 24 HP. Hits on his front do half damage (rounded up), and
-hits on his back or while he is stunned do full damage. Every attack, and touching him, costs one heart. A dash passes
-through his body and his charge. He walks at Hopmaru for about a second, then telegraphs one of:
+hits on his back or while he is stunned do full damage. Each of his attacks costs one heart; touching him is harmless.
+A dash passes through his charge. He walks at Hopmaru for about a second, then telegraphs one of:
 
 | Move | Wind-up | What it does | Answer |
 |---|---|---|---|
@@ -102,8 +102,8 @@ his own pure brain and a `BossTuning` subclass for his moves, so `BossArena` and
 
 "Shadow of the Moonlit Roofs": a hooded ninja with a chain and kama, 20 HP, full damage from any side. He perches
 on one of three moving roofs 180-260px above the street, with a fixed eave 90px up at each end of the arena for
-climbing to them. Every attack, and touching him, costs one heart; a dash slips through his tiles, stars, chain and
-body. After a short perch he winds up the next move in turn:
+climbing to them. Each of his attacks costs one heart; touching him is harmless. A dash slips through his tiles, stars and
+chain. After a short perch he winds up the next move in turn:
 
 | Move | Wind-up | What it does | Answer |
 |---|---|---|---|
@@ -248,11 +248,11 @@ hanging over) a floor, crumbling planks bridging floors at their height.
 - **Training dummies:** 3 HP, walk-through targets placed on the route.
 - **Hopmaru's health:** 5 hearts (HUD, top left). A hit knocks him back, stuns him briefly, then
   gives ~1s of blinking invulnerability. At 0 hearts the run is lost (see Hearts, pits and lost runs).
-- **Solid enemies:** living enemies block Hopmaru's path, and **touching one costs a heart**
-  (`contact_damage`) and knocks him away from it, landing on an enemy's head included. After any hit he
-  can walk through enemies for 0.5s (`pass_through_time`) and stays passable while still inside one, so
-  he is never shoved out; if he is still inside when the 1s invulnerability ends, the touch hurts again.
-  Enemy bodies never stop arrows or shurikens, and a defeated enemy is harmless and stops blocking at once.
+- **Only attacks hurt:** touching a foe or a boss, bumping into it or landing on its head, never costs a heart.
+  Only their attacks do (a samurai's slash, an arrow, a rope ninja's swing, every boss move).
+- **Solid enemies:** living enemies block Hopmaru's path. After any hit he can walk through enemies for 0.5s
+  (`pass_through_time`) and stays passable while still inside one, so he is never shoved out. Enemy bodies never
+  stop arrows or shurikens, and a defeated enemy stops blocking at once.
 - **Sneak attacks:** a melee hit (katana slash, air spin, dash slash, spear charge, dive strike or its burst) on a
   foe that **hasn't noticed Hopmaru** does **double damage**, shown as a larger gold number with "!!" ("4!!"), gold
   sparks and a harder shake. Slash a samurai from behind or spin down onto him from above and he falls in one hit.
@@ -286,7 +286,7 @@ frame (its synced `global_position` only catches up after the physics step).
 
 **The rope ninja** (`scenes/rope_ninja.tscn`, chapter 3) is placed at his rope's anchor; the bottom of his
 170px rope is a standing ninja's height over the floor. Once Hopmaru comes within range below, a "!" wind-up, then
-he swings across. Only the swing is dangerous, and **a dash slips through it**; touching him otherwise is harmless.
+he swings across. Only the swing is dangerous, and **a dash slips through it**; touching him is harmless, as with every foe.
 Wait out the swing at the edge of its reach, then cut him down while he hangs dazed (two slashes, or one dive strike
 plus anything). The rules are in `scripts/rope_ninja_brain.gd` (pure, unit tested); he is an `Enemy`, so lost runs
 add extra rope ninjas like any other foe.
@@ -328,10 +328,11 @@ screen shake, and a fade-out on defeat.
   defeating every enemy (each must have walked from its post), riding the moving ledge and the lift, smashing
   the gate crate, never standing inside
   a solid enemy, and passing through enemies only for as long as his hits allow
-- `tests/e2e/touch_enemy.gd` — runs at an archer with its bow put away: touching it must cost a heart,
-  then the pass-through window must carry Hopmaru past it
+- `tests/e2e/touch_enemy.gd` — runs at an archer with its bow put away and presses against it for a second: the
+  archer must block him, and touching it must cost no hearts
 - `tests/e2e/hide_behind_cover.gd` — hides behind the crate (the archer must not draw), then left of the
-  step block (the samurai must keep patrolling), then climbs into view (the samurai must spot him)
+  step block (the samurai must keep patrolling), then waits on top of the block and hops down in front of the samurai
+  as he walks toward it (he must spot him; foes only notice what is ahead of them)
 - `tests/e2e/sneak_attack.gd` — plays 1-1 to the step block, waits until the gate samurai walks away, climbs over
   behind him and slashes once: he must not notice, and the slash must be a "4!!" sneak attack that fells him
 - `tests/e2e/controls.gd` — presses the physical keys: X must throw a shuriken, C must slash on the ground and spin
