@@ -8,7 +8,7 @@ const MAP_PATH := "res://scenes/chapter_map.tscn"
 const CAMPAIGN_PATH := "res://resources/campaign.tres"
 const E2E_SAVE := "user://e2e_progress.cfg"
 ## Frames allowed per level, counted from when it loads.
-const MAX_LEVEL_FRAMES := 3000
+const MAX_LEVEL_FRAMES := 4000
 ## A boss level takes longer: the intro, then the whole fight.
 const MAX_BOSS_LEVEL_FRAMES := 7200
 ## Frames allowed on the map for the road to light up and Hopmaru to walk to the next stop.

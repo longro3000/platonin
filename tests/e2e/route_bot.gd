@@ -26,6 +26,9 @@ const MELEE_ENGAGE := 110.0
 const SLASH_REACH := 50.0
 ## Closer than this, the katana would swing past the samurai, so back off first.
 const TOO_CLOSE := 16.0
+## While a samurai winds up or strikes, stay this far beyond his attack reach so the blow misses; step back in to
+## slash once he is recovering.
+const DODGE_MARGIN := 24.0
 ## Frames between attacks; longer than the katana and shuriken cooldowns.
 const ATTACK_GAP_FRAMES := 24
 const TAP_FRAMES := 2
@@ -74,6 +77,9 @@ var _climb_dir := 1
 ## Index of the route's bamboo spring in progress (or next up), and whether the bot has been flung by it.
 var _spring := 0
 var _flung := false
+## Which way the bot walks when nothing else steers it (1 right, -1 left), and the next route turn to make.
+var _heading := 1
+var _next_turn := 0
 
 
 func _init(start_level: Level) -> void:
@@ -101,6 +107,8 @@ func restart_on(fresh: Level) -> void:
 	_climbing = false
 	_spring = 0
 	_flung = false
+	_heading = 1
+	_next_turn = 0
 
 
 ## Call once per physics frame.
@@ -112,6 +120,10 @@ func step() -> void:
 		_boss_bot = _boss_bot_for(level)
 	if _boss_bot.fighting():
 		_fight_boss()
+		return
+	var under := level.player.standing_on()
+	if fights and under and under.get_parent() is Enemy:
+		_set_move(-_heading)  # landed on a foe's head: step back off it to fight it from its floor
 		return
 	var enemy := _nearest_enemy_in_reach() if fights else null
 	if enemy:
@@ -129,7 +141,8 @@ func step() -> void:
 		return
 	if _drive_dashes():
 		return
-	_set_move(1)
+	_drive_turns()
+	_set_move(_heading)
 	_drive_jump()
 	_hop_obstacle()
 	_drive_dummies()
@@ -212,7 +225,7 @@ func _drive_climbs() -> bool:
 			_climb += 1
 			return false
 		_climbing = false
-		if player.standing_on() != shaft_floor or player.global_position.x < climb.x:
+		if player.standing_on() != shaft_floor or not _past(climb.x):
 			return false
 		_climbing = true
 		_climb_dir = climb.get("first", 1)
@@ -329,14 +342,14 @@ func _drive_dashes() -> bool:
 		return false
 	var dash: Dictionary = dashes[_next_dash]
 	var player := level.player
-	if not player.is_on_floor() or player.global_position.x < dash.x:
+	if not player.is_on_floor() or not _past(dash.x):
 		return false
 	if dash.has("on") and player.standing_on() != level.get_node(dash.on):
 		return false
 	if dash.has("log") and not _log_at(level.get_node(dash.log), dash.when):
 		_set_move(0)
 		return true
-	_set_move(1)
+	_set_move(_heading)
 	_tap(&"dash")
 	_next_dash += 1
 	return true
@@ -422,6 +435,10 @@ func _fight(enemy: Enemy) -> void:
 	var dx := enemy.global_position.x - player.global_position.x
 	var toward := 1 if dx >= 0.0 else -1
 	var melee := enemy.tuning.attack_kind == EnemyTuning.AttackKind.MELEE
+	if melee and enemy.brain.state in [EnemyBrain.State.WINDUP, EnemyBrain.State.ATTACK]:
+		# Bait and punish: back out of his reach until the blow has passed.
+		_set_move(-toward if absf(dx) < enemy.tuning.attack_range + DODGE_MARGIN else 0)
+		return
 	if melee and absf(dx) < TOO_CLOSE:
 		_set_move(-toward)
 		return
@@ -479,7 +496,7 @@ func _drive_jump() -> void:
 		return
 	if jump is Dictionary and jump.has("on") and player.standing_on() != level.get_node(jump.on):
 		return
-	if player.global_position.x >= at_x and player.is_on_floor():
+	if _past(at_x) and player.is_on_floor():
 		if jump is Dictionary and jump.get("dash", false):
 			_tap(&"dash")
 			_dash_jump_pending = true
@@ -502,6 +519,24 @@ func _drive_dummies() -> void:
 	if level.player.global_position.x >= attack.x:
 		_next_dummy += 1
 		_tap(attack.action)
+
+
+## Turns the bot's heading around where the route says: once standing on the turn's floor past its x (the way the bot
+## is heading), it heads the turn's "dir" from then on.
+func _drive_turns() -> void:
+	var turns: Array = _route.get("turns", [])
+	if _next_turn >= turns.size():
+		return
+	var turn: Dictionary = turns[_next_turn]
+	var player := level.player
+	if player.is_on_floor() and player.standing_on() == level.get_node(turn.on) and _past(turn.x):
+		_heading = turn.dir
+		_next_turn += 1
+
+
+## True once the player is at or beyond x, the way the bot is heading.
+func _past(x: float) -> bool:
+	return (level.player.global_position.x - x) * _heading >= 0.0
 
 
 ## -1 holds left, 1 holds right, 0 lets go of both.
