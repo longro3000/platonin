@@ -21,15 +21,20 @@ dive strike is learned, holding Down/S while pressing C/J in the air plunges str
   so a plain running jump covers about 130px and falls short of the chapter's 140px pits.
 - **Dash (Z):** a burst along the ground at 420px/s for 0.25s, the way he is steering (or facing). Steering
   back cancels it. 0.15s cooldown between dashes.
-- **Dash jump:** jumping mid-dash (or running off a ledge mid-dash) keeps dash speed in the air until landing,
-  covering about 280px: the way across wide pits. Let go of the direction to slow down in the air.
-- **Air dash:** once per jump, Z flies level (no gravity) at dash speed for 0.2s. Landing gives it back.
+- **Dash jump:** press dash and jump **together**, in either order, within 0.1s of each other
+  (`dash_jump_window`): he keeps dash speed in the air until landing, covering about 280px, the way across wide
+  pits. Running off a ledge mid-dash does the same. Let go of the direction to slow down in the air. A dash jump
+  keeps the air dash for later.
+- **Pressed further apart they are two moves:** jump later in a dash and the dash ends in a plain jump (his speed
+  eases down to air speed); dash a moment after jumping and it is an air dash.
+- **Air dash:** once per jump, Z flies level (no gravity) at dash speed for 0.2s. Landing gives it back. Since a
+  dash within 0.1s of a jump is a dash jump, an air dash (and the dash slash) starts at least about 60px up.
 - **Wall slide and wall jump:** pressing into a wall in the air slows the fall to 140px/s (his `wall_slide`
   pose). Jumping there (or up to 0.1s after letting go) kicks off it: 280px/s away from the wall and up at
   600px/s, with steering ignored for 0.16s so the kick isn't cancelled, and the air dash comes back. Bouncing
   between two walls about 112px apart climbs them, about 90px per wall jump. Only level geometry counts as a wall.
 - Numbers live in `resources/player_tuning.tres` (Dash and Wall groups).
-- **Dash trail:** while dashing, two pale blue blur copies smear right behind Hopmaru, and indigo shadows of his
+- **Dash trail:** while dashing, and through a whole dash jump until landing, two pale blue blur copies smear right behind Hopmaru, and indigo shadows of his
   current frame drop every 0.035s, stay where they fell and fade out over 0.22s (`scripts/dash_trail.gd`,
   colors and timing exported on the Player's `DashTrail` node; silhouettes via `shaders/dash_ghost.gdshader`).
 R (or the **Reset (R)** button, top right) restarts the level from scratch: enemies, dummies,
