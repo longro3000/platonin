@@ -1,5 +1,5 @@
 # ABOUTME: Integration tests for the Gate Warden scene in a small walled arena with the real player: waiting for the
-# ABOUTME: fight, the charge and its wall stun, armor, the roar, the slam's shockwaves, the sweep, contact and defeat.
+# ABOUTME: fight, the charge and its wall stun, armor, the roar, the slam's shockwaves, the sweep, harmless touch and defeat.
 extends GutTest
 
 const PlayerScene := preload("res://scenes/player.tscn")
@@ -126,7 +126,6 @@ func test_a_charge_is_low_enough_to_jump_over_and_dashes_pass_through_it() -> vo
 	var charge := _hitbox("ChargeHitbox")
 	assert_lt(_top_above_floor(charge), JUMP_CLEARANCE - 20.0)
 	assert_true(charge.dash_dodges)
-	assert_true(_hitbox("Contact").dash_dodges)
 
 
 func test_dashing_through_his_charge_is_safe() -> void:
@@ -172,16 +171,17 @@ func test_stunned_he_takes_full_damage_from_the_front() -> void:
 	assert_eq(boss.health.hp, hp - 2)
 
 
-func test_touching_him_costs_a_heart_but_not_while_he_is_stunned() -> void:
+func test_touching_him_is_harmless() -> void:
 	boss.start_fight()
 	await _wait_for(WardenBrain.State.STUNNED, 6.0)
 	player.respawn_at(boss.global_position + Vector2(0, GateWarden.HALF_HEIGHT - 16))
 	await wait_physics_frames(10)
-	assert_eq(player.health.hp, player.health.max_hp - 1, "only the charge's heart")
+	assert_eq(player.health.hp, player.health.max_hp - 1, "only the charge's heart while he is stunned")
 	await _wait_for(WardenBrain.State.APPROACH, 3.0)
 	player.respawn_at(boss.global_position + Vector2(0, GateWarden.HALF_HEIGHT - 16))
-	await wait_physics_frames(3)
-	assert_lt(player.health.hp, player.health.max_hp - 1)
+	await wait_physics_frames(10)
+	assert_eq(player.health.hp, player.health.max_hp - 1, "walking into Hopmaru costs nothing")
+	assert_null(boss.get_node_or_null("Contact"), "no touch hazard at all")
 
 
 func test_half_health_makes_him_roar_into_phase_two() -> void:

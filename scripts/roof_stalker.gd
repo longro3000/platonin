@@ -29,7 +29,6 @@ var _burst_left: float = 0.0
 
 @onready var _visual: Node2D = $Visual
 @onready var _sprite: AnimatedSprite2D = $Visual/Sprite
-@onready var _contact: Hazard = $Contact
 @onready var _burst: Hazard = $Burst
 @onready var _chain: Hazard = $Chain
 @onready var _chain_line: Line2D = $ChainLine
@@ -162,7 +161,6 @@ func _update_hitboxes() -> void:
 	if not is_node_ready():
 		return
 	var state := brain.state
-	_set_live(_contact, state != StalkerBrain.State.WAITING and state != StalkerBrain.State.DEFEATED)
 	_set_live(_burst, _burst_left > 0.0 and state != StalkerBrain.State.DEFEATED)
 	_set_live(_roof_slash, brain.is_roof_slashing())
 	var sweeping := brain.is_chain_sweeping()

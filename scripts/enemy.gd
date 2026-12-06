@@ -45,7 +45,6 @@ var _shove_dir: float = 0.0
 @onready var _attack_pivot: Node2D = $AttackPivot
 @onready var _hitbox: Area2D = get_node_or_null("AttackPivot/AttackHitbox")
 @onready var _slash_arc: AnimatedSprite2D = get_node_or_null("AttackPivot/SlashArc")
-@onready var _contact: Area2D = $ContactHitbox
 @onready var _half_size: Vector2 = ($CollisionShape2D.shape as RectangleShape2D).size / 2.0
 
 
@@ -76,7 +75,6 @@ func _physics_process(delta: float) -> void:
 	if _hitbox and _hitbox.monitoring != brain.is_attacking():
 		_hitbox.set_deferred("monitoring", brain.is_attacking())
 	_alert.visible = brain.state == EnemyBrain.State.WINDUP
-	_hurt_on_contact()
 	_hurt_timer = maxf(_hurt_timer - delta, 0.0)
 	_sprite.play(_pick_pose())
 
@@ -132,16 +130,6 @@ func _strike() -> void:
 		get_parent().add_child(arrow)
 
 
-## Touching a living enemy hurts, pushing the player away. Checked every frame (not just on entry), so a player
-## still inside the enemy when their invulnerability ends is hurt again; Health ignores hits during i-frames.
-func _hurt_on_contact() -> void:
-	if tuning.contact_damage <= 0:
-		return
-	for area in _contact.get_overlapping_areas():
-		if area.has_method("take_hit"):
-			area.take_hit(tuning.contact_damage, Combat.away_from(global_position.x, area.global_position.x, -_facing))
-
-
 func _on_hitbox_area_entered(area: Area2D) -> void:
 	if area in _swing_hits or not area.has_method("take_hit"):
 		return
@@ -154,7 +142,6 @@ func _defeat(from_direction: float) -> void:
 	var body_shape := get_node_or_null("Body/CollisionShape2D")
 	if body_shape:
 		body_shape.set_deferred("disabled", true)
-	_contact.set_deferred("monitoring", false)
 	if _hitbox:
 		_hitbox.set_deferred("monitoring", false)
 	_alert.hide()

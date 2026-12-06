@@ -6,7 +6,6 @@
 script = ExtResource("1_tuning")
 max_hp = 4
 damage = 1
-contact_damage = 0
 windup_time = 0.5
 rope_length = 170.0
 swing_degrees = 65.0

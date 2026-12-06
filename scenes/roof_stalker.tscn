@@ -185,13 +185,6 @@ script = ExtResource("4_hurtbox")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
 shape = SubResource("Shape_body")
 
-[node name="Contact" type="Area2D" parent="."]
-script = ExtResource("5_hazard")
-dash_dodges = true
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Contact"]
-shape = SubResource("Shape_body")
-
 [node name="RoofSlash" type="Area2D" parent="."]
 monitoring = false
 script = ExtResource("5_hazard")

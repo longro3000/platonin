@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/enemy.gd" id="1_enemy"]
 [ext_resource type="Resource" path="res://resources/archer_tuning.tres" id="2_tuning"]
@@ -8,9 +8,6 @@
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(28, 32)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_contact"]
-size = Vector2(40, 40)
 
 [sub_resource type="AtlasTexture" id="Atlas_idle"]
 atlas = ExtResource("3_sheet")
@@ -81,14 +78,6 @@ sync_to_physics = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Body"]
 shape = SubResource("RectangleShape2D_body")
-
-[node name="ContactHitbox" type="Area2D" parent="."]
-collision_layer = 0
-collision_mask = 8
-monitorable = false
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactHitbox"]
-shape = SubResource("RectangleShape2D_contact")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="."]
 material = ExtResource("4_flash")

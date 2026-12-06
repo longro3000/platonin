@@ -1,5 +1,5 @@
 # ABOUTME: Chapter 1's boss, the Gate Warden: runs WardenBrain, moves with real physics, and switches its hitboxes on and
-# ABOUTME: off with each move (contact, charge, sweep, landing); the slam rolls shockwaves. A BossArena starts the fight.
+# ABOUTME: off with each move (charge, sweep, landing); touching him is harmless. A BossArena starts the fight.
 class_name GateWarden
 extends Boss
 
@@ -30,7 +30,6 @@ var _ignores_player: bool = false
 @onready var _visual: Node2D = $Visual
 @onready var _sprite: AnimatedSprite2D = $Visual/Sprite
 @onready var _attack_pivot: Node2D = $AttackPivot
-@onready var _contact: Hazard = $Contact
 @onready var _charge_hitbox: Hazard = $AttackPivot/ChargeHitbox
 @onready var _sweep_hitbox: Hazard = $AttackPivot/SweepHitbox
 @onready var _landing_hitbox: Hazard = $LandingHitbox
@@ -159,8 +158,6 @@ func _update_hitboxes() -> void:
 	if not is_node_ready():
 		return
 	var state := brain.state
-	_set_live(_contact, state in [WardenBrain.State.APPROACH, WardenBrain.State.WINDUP, WardenBrain.State.LEAP,
-		WardenBrain.State.SLAM_RECOVER, WardenBrain.State.SWEEP, WardenBrain.State.RECOVER])
 	_set_live(_charge_hitbox, state == WardenBrain.State.CHARGE)
 	_set_live(_sweep_hitbox, state == WardenBrain.State.SWEEP)
 	_set_live(_landing_hitbox, _landing_hit_left > 0.0 and state != WardenBrain.State.DEFEATED)

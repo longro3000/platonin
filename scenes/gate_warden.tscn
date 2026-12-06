@@ -1,4 +1,4 @@
-[gd_scene load_steps=29 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scripts/gate_warden.gd" id="1_boss"]
 [ext_resource type="Resource" path="res://resources/gate_warden_tuning.tres" id="2_tuning"]
@@ -141,9 +141,6 @@ size = Vector2(56, 88)
 [sub_resource type="RectangleShape2D" id="Shape_hurt"]
 size = Vector2(56, 88)
 
-[sub_resource type="RectangleShape2D" id="Shape_contact"]
-size = Vector2(56, 88)
-
 [sub_resource type="RectangleShape2D" id="Shape_charge"]
 size = Vector2(80, 56)
 
@@ -178,13 +175,6 @@ script = ExtResource("4_hurtbox")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
 shape = SubResource("Shape_hurt")
-
-[node name="Contact" type="Area2D" parent="."]
-script = ExtResource("5_hazard")
-dash_dodges = true
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Contact"]
-shape = SubResource("Shape_contact")
 
 [node name="LandingHitbox" type="Area2D" parent="."]
 monitoring = false

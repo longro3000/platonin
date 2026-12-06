@@ -1,5 +1,5 @@
 # ABOUTME: Integration tests for Tsukikage the Roof Stalker's scene in a small arena with roofs and the real player:
-# ABOUTME: perching and riding roofs, the dive and its punish, tiles, fan, chain, roof slash, contact, phase two, defeat.
+# ABOUTME: perching and riding roofs, the dive and its punish, tiles, fan, chain, roof slash, harmless touch, phase two, defeat.
 extends GutTest
 
 const PlayerScene := preload("res://scenes/player.tscn")
@@ -252,12 +252,13 @@ func test_landing_on_his_roof_gets_a_roof_slash() -> void:
 	assert_eq(player.health.hp, player.health.max_hp - 1)
 
 
-func test_touching_him_costs_a_heart() -> void:
+func test_touching_him_is_harmless() -> void:
 	await _arena({"perch_time": 3.0})
 	boss.start_fight()
 	player.global_position = boss.global_position + Vector2(0, RoofStalker.HALF_HEIGHT - 16)
-	await wait_physics_frames(4)
-	assert_eq(player.health.hp, player.health.max_hp - 1)
+	await wait_physics_frames(10)
+	assert_eq(player.health.hp, player.health.max_hp)
+	assert_null(boss.get_node_or_null("Contact"), "no touch hazard at all")
 
 
 # --- phase two and defeat ---
