@@ -317,7 +317,7 @@ func _on_spin_area_entered(area: Area2D) -> void:
 	if area in _slash_hits or not area.has_method("take_hit"):
 		return
 	_slash_hits.append(area)
-	area.take_hit(combat.spin_damage, Combat.away_from(global_position.x, area.global_position.x, facing()))
+	Combat.melee_hit(area, combat.spin_damage, Combat.away_from(global_position.x, area.global_position.x, facing()))
 
 
 func _start_dash_slash() -> void:
@@ -354,7 +354,7 @@ func _update_spear_charge() -> void:
 		if area in _spear_hits or not area.has_method("take_hit"):
 			continue
 		_spear_hits.append(area)
-		area.take_hit(combat.spear_charge_damage, facing())
+		Combat.melee_hit(area, combat.spear_charge_damage, facing())
 		if area.has_method("shove"):
 			area.shove(-facing(), combat.spear_charge_shove)
 
@@ -377,7 +377,7 @@ func _update_dive_strike() -> void:
 			if area in _dive_hits or not area.has_method("take_hit"):
 				continue
 			_dive_hits.append(area)
-			area.take_hit(combat.dive_strike_damage, facing())
+			Combat.melee_hit(area, combat.dive_strike_damage, facing())
 	if is_on_floor():
 		_land_dive_strike()
 
@@ -400,7 +400,7 @@ func _land_dive_strike() -> void:
 		if area == null or area in _dive_hits or not area.has_method("take_hit"):
 			continue
 		_dive_hits.append(area)
-		area.take_hit(combat.dive_burst_damage, Combat.away_from(feet.x, area.global_position.x, facing()))
+		Combat.melee_hit(area, combat.dive_burst_damage, Combat.away_from(feet.x, area.global_position.x, facing()))
 	HitEffects.sparks(get_parent(), feet, 0.0, Color(0.85, 0.9, 1.0), 14)
 	HitEffects.shake(get_tree(), 0.35)
 	dive_landed.emit()
@@ -434,7 +434,7 @@ func _update_dash_slash() -> void:
 		if area in _dash_slash_hits or not area.has_method("take_hit"):
 			continue
 		_dash_slash_hits.append(area)
-		area.take_hit(combat.dash_slash_damage, facing())
+		Combat.melee_hit(area, combat.dash_slash_damage, facing())
 
 
 ## Sizes the dash slash hitbox to reach dash_slash_reach ahead of Hopmaru's center.
@@ -463,7 +463,7 @@ func _on_katana_area_entered(area: Area2D) -> void:
 	if area in _slash_hits or not area.has_method("take_hit"):
 		return
 	_slash_hits.append(area)
-	area.take_hit(combat.slash_damage, facing())
+	Combat.melee_hit(area, combat.slash_damage, facing())
 
 
 func _update_sprite() -> void:

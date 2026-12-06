@@ -1,5 +1,5 @@
-# ABOUTME: An enemy (samurai or archer) that patrols, spots the player on its platform, closes in, then slashes or shoots.
-# ABOUTME: Its solid Body blocks the player and touching it hurts; it never walks off ledges, rides moving platforms.
+# ABOUTME: An enemy (samurai or archer) that patrols, notices the player only ahead of it, closes in, then strikes.
+# ABOUTME: Melee hits while it's unaware are double-damage sneak attacks; it keeps to ledges and rides platforms.
 class_name Enemy
 extends Area2D
 
@@ -16,6 +16,10 @@ const LEDGE_PROBE_DEPTH := 6.0
 const WALL_PROBE_REACH := 2.0
 ## Pixels per second an enemy slides when shoved (by a spear charge).
 const SHOVE_SPEED := 400.0
+## A melee hit on an enemy that hasn't noticed Hopmaru (a sneak attack) does this many times the damage.
+const SNEAK_ATTACK_MULTIPLIER := 2
+const SNEAK_SPARKS := 22
+const SNEAK_SHAKE := 0.45
 
 @export var tuning: EnemyTuning
 
@@ -77,18 +81,43 @@ func _physics_process(delta: float) -> void:
 	_sprite.play(_pick_pose())
 
 
-func take_hit(damage: int, from_direction: float = 0.0) -> void:
+## True while it hasn't noticed Hopmaru (see EnemyBrain.observe): his melee hits land as sneak attacks.
+func is_unaware() -> bool:
+	return not brain.aware
+
+
+## Hopmaru's melee attacks strike here (Combat.melee_hit). On an unaware enemy they are sneak attacks for double
+## damage; any hit it survives makes it aware of him.
+func take_melee_hit(damage: int, from_direction: float = 0.0) -> void:
+	if is_unaware():
+		take_hit(damage * SNEAK_ATTACK_MULTIPLIER, from_direction, true)
+	else:
+		take_hit(damage, from_direction)
+
+
+func take_hit(damage: int, from_direction: float = 0.0, sneak: bool = false) -> void:
 	if not health.apply_damage(damage):
 		return
 	HitEffects.flash(_sprite)
-	HitEffects.damage_number(get_parent(), global_position, damage, HitEffects.ENEMY_HURT_COLOR)
-	HitEffects.sparks(get_parent(), global_position, from_direction, Color(1, 0.9, 0.6))
-	HitEffects.shake(get_tree(), 0.2)
+	HitEffects.damage_number(get_parent(), global_position, damage, HitEffects.ENEMY_HURT_COLOR, sneak)
+	if sneak:
+		HitEffects.sparks(get_parent(), global_position, from_direction, HitEffects.SNEAK_COLOR, SNEAK_SPARKS)
+	else:
+		HitEffects.sparks(get_parent(), global_position, from_direction, Color(1, 0.9, 0.6))
+	HitEffects.shake(get_tree(), SNEAK_SHAKE if sneak else 0.2)
 	if health.is_dead():
 		_defeat(from_direction)
 		return
+	_notice_hit(from_direction)
 	brain.interrupt()
 	_hurt_timer = HURT_POSE_TIME
+
+
+## A hit it survives makes it aware of Hopmaru and turns it toward where the hit came from.
+func _notice_hit(from_direction: float) -> void:
+	brain.alert()
+	if from_direction != 0.0:
+		_facing = -signf(from_direction)
 
 
 func _strike() -> void:
@@ -223,12 +252,13 @@ func _pick_pose() -> StringName:
 	return &"walk" if pose == &"idle" and _move_x != 0.0 else pose
 
 
-## The player's offset from this enemy, or Vector2.INF when the enemy cannot see them.
+## The player's offset from this enemy, or Vector2.INF when the enemy doesn't know where they are: out of view, or
+## not yet noticed (an unaware enemy notices only what is ahead of it, see EnemyBrain.observe).
 func _vector_to_player() -> Vector2:
 	var player := get_tree().get_first_node_in_group("player") as Player
 	if player == null or not _can_see(player):
-		return Vector2.INF
-	return player.global_position - global_position
+		return brain.observe(Vector2.INF, _facing)
+	return brain.observe(player.global_position - global_position, _facing)
 
 
 ## Enemies spot the player only on their own platform, with no solid object (wall, block) in between.

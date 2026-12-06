@@ -23,3 +23,14 @@ func test_sparks_burst_and_clean_up() -> void:
 	assert_true((sparks[0] as CPUParticles2D).emitting)
 	await wait_seconds(1.0)
 	assert_eq(get_tree().get_nodes_in_group("hit_sparks").size(), 0)
+
+
+func test_a_sneak_attack_number_is_gold_larger_and_marked() -> void:
+	var parent := Node2D.new()
+	add_child_autofree(parent)
+	HitEffects.damage_number(parent, Vector2(100, 100), 4, HitEffects.ENEMY_HURT_COLOR, true)
+	var number: DamageNumber = get_tree().get_nodes_in_group("damage_numbers")[0]
+	assert_eq(number.text, "4!!")
+	assert_eq(number.modulate, HitEffects.SNEAK_COLOR)
+	assert_gt(number.scale.x, 1.0)
+	number.free()

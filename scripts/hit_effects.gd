@@ -7,6 +7,8 @@ const DamageNumberScene := preload("res://scenes/damage_number.tscn")
 
 const PLAYER_HURT_COLOR := Color(1.0, 0.35, 0.35)
 const ENEMY_HURT_COLOR := Color(1.0, 0.95, 0.7)
+## Sneak attacks (melee hits on a foe that hasn't noticed Hopmaru) show gold numbers and sparks.
+const SNEAK_COLOR := Color(1.0, 0.78, 0.15)
 const SPARK_LIFETIME := 0.35
 
 
@@ -22,11 +24,12 @@ static func flash(sprite: CanvasItem, duration: float = 0.15) -> void:
 	tween.tween_property(material, "shader_parameter/flash", 0.0, duration).from(1.0)
 
 
-static func damage_number(parent: Node, world_position: Vector2, amount: int, color: Color) -> void:
+## A floating number; a sneak attack's is gold, larger and marked "!!" whatever color is given.
+static func damage_number(parent: Node, world_position: Vector2, amount: int, color: Color, sneak: bool = false) -> void:
 	var label: DamageNumber = DamageNumberScene.instantiate()
-	label.setup(amount, color)
+	label.setup(amount, SNEAK_COLOR if sneak else color, sneak)
 	parent.add_child(label)
-	label.global_position = world_position + Vector2(-label.size.x / 2.0, -36.0)
+	label.global_position = world_position + Vector2(-label.size.x * label.scale.x / 2.0, -36.0)
 
 
 ## A one-shot burst of pixel sparks flying away from the hit (direction 1.0 = right, -1.0 = left).

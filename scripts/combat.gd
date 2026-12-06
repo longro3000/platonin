@@ -1,5 +1,5 @@
-# ABOUTME: Shared combat constants: physics layers for attacks and the method name targets implement.
-# ABOUTME: Anything with take_hit(damage: int, from_direction: float) on a target layer can be struck.
+# ABOUTME: Shared combat constants and helpers: physics layers, and take_hit(damage, from_direction) on any target.
+# ABOUTME: Hopmaru's melee strikes go through melee_hit, so foes with take_melee_hit can take them as sneak attacks.
 class_name Combat
 extends RefCounted
 
@@ -19,3 +19,12 @@ static func away_from(source_x: float, target_x: float, fallback: float) -> floa
 	if target_x == source_x:
 		return fallback
 	return signf(target_x - source_x)
+
+
+## Strikes target with one of Hopmaru's melee attacks. Foes that can be caught unaware (take_melee_hit) decide
+## whether it lands as a sneak attack; everything else takes a plain take_hit. Shuriken never come through here.
+static func melee_hit(target: Area2D, damage: int, from_direction: float) -> void:
+	if target.has_method("take_melee_hit"):
+		target.take_melee_hit(damage, from_direction)
+	else:
+		target.take_hit(damage, from_direction)

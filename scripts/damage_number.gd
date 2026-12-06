@@ -5,11 +5,16 @@ extends Label
 
 const RISE := 28.0
 const LIFETIME := 0.7
+## How much larger a sneak attack's number pops up.
+const SNEAK_SCALE := 1.5
 
 
-func setup(amount: int, color: Color) -> void:
-	text = str(amount)
+## A sneak attack's number reads "4!!" and pops up larger.
+func setup(amount: int, color: Color, sneak: bool = false) -> void:
+	text = "%d!!" % amount if sneak else str(amount)
 	modulate = color
+	if sneak:
+		scale = Vector2.ONE * SNEAK_SCALE
 
 
 func _ready() -> void:

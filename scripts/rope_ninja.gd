@@ -44,6 +44,16 @@ func _physics_process(delta: float) -> void:
 	_sprite.play(&"hurt" if _hurt_timer > 0.0 else ninja.pose())
 
 
+## Unaware only while perched, before he has noticed Hopmaru ahead of him.
+func is_unaware() -> bool:
+	return ninja.is_unaware()
+
+
+## A hit he survives on his perch sets him winding up his swing.
+func _notice_hit(_from_direction: float) -> void:
+	ninja.alert()
+
+
 ## Where his rope hangs from, in world space.
 func anchor() -> Vector2:
 	return _anchor
