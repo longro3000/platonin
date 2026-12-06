@@ -118,7 +118,7 @@ func test_losing_a_run_restarts_the_level_fresh() -> void:
 	assert_almost_eq(next.player.global_position.x, next.spawn_point.global_position.x, 1.0)
 
 
-func test_losing_a_run_adds_one_extra_foe_and_saves_it() -> void:
+func test_losing_a_run_adds_one_extra_foe() -> void:
 	var next := await _lose_run(level)
 	assert_eq(_enemies(next).size(), ORIGINAL_FOES + 1)
 	assert_eq(Progress.progress.extra_foes(MAIN_PATH), 1)
@@ -141,12 +141,23 @@ func test_restarting_with_r_keeps_the_extra_foes() -> void:
 	assert_eq(Progress.progress.extra_foes(MAIN_PATH), 1, "a restart is not a lost run")
 
 
-func test_saved_extra_foes_are_there_when_the_level_opens() -> void:
+func test_extra_foes_from_earlier_runs_are_there_when_the_level_reopens() -> void:
 	level.free()
 	Progress.add_extra_foe(MAIN_PATH, ORIGINAL_FOES)
 	Progress.add_extra_foe(MAIN_PATH, ORIGINAL_FOES)
 	level = await _open()
 	assert_eq(_enemies(level).size(), ORIGINAL_FOES * 2)
+
+
+func test_clearing_the_level_sends_its_extra_foes_away() -> void:
+	var next := await _lose_run(level)
+	next.player.global_position = next.goal.global_position
+	await wait_physics_frames(3)
+	assert_true(next.is_complete)
+	assert_eq(Progress.progress.extra_foes(MAIN_PATH), 0)
+	var rerun := await _open()
+	assert_eq(_enemies(rerun).size(), ORIGINAL_FOES, "a rerun of a cleared level starts at its own difficulty")
+	rerun.free()
 
 
 func test_extra_foes_copy_their_originals_and_stand_beside_them() -> void:

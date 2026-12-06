@@ -1,5 +1,5 @@
-# ABOUTME: Level rules: spawning, pits (a heart, then back on safe ground), lost runs (a fresh level with one more foe,
-# ABOUTME: or a tougher boss; saved), secret hearts, a boss arena, the goal, R to reset and the map. Keeps the HUD in sync.
+# ABOUTME: Level rules: spawning, pits (a heart, then back on safe ground), lost runs (one more foe or a tougher boss
+# ABOUTME: till cleared or back on the map), secret hearts, a boss arena, the goal, R to reset and the map; syncs the HUD.
 class_name Level
 extends Node2D
 

@@ -1,5 +1,5 @@
-# ABOUTME: Integration tests for ProgressStore, which keeps cleared levels, secret hearts, extra foes and skills in a save file:
-# ABOUTME: saving on every change, loading it back, starting empty when the file is missing or unreadable, and wiping it.
+# ABOUTME: Integration tests for ProgressStore, which keeps cleared levels, secret hearts and skills in a save file (saving on
+# ABOUTME: every change, loading it back, starting empty when it's missing or unreadable, wiping it) and extra foes in memory.
 extends GutTest
 
 const PATH := "user://test_progress_store.cfg"
@@ -71,23 +71,22 @@ func test_a_found_secret_heart_is_saved_right_away() -> void:
 	assert_true(_store().progress.is_secret_found(A))
 
 
-func test_extra_foes_are_saved_right_away() -> void:
+func test_extra_foes_last_while_retrying_but_are_never_saved() -> void:
 	var store := _store()
+	store.mark_cleared(B)
 	store.add_extra_foe(A, 2)
 	store.add_extra_foe(A, 2)
-	assert_eq(_store().progress.extra_foes(A), 2)
+	assert_eq(store.progress.extra_foes(A), 2)
+	assert_eq(_store().progress.extra_foes(A), 0, "a restarted game starts every level at its own difficulty")
 
 
-func test_clearing_a_chapter_s_extra_foes_is_saved_right_away() -> void:
-	var chapter := Chapter.new()
-	chapter.levels = PackedStringArray([A])
+func test_forgetting_extra_foes_sends_them_all_away() -> void:
 	var store := _store()
 	store.add_extra_foe(A, 2)
 	store.add_extra_foe(B, 2)
-	store.clear_extra_foes(chapter)
-	var reloaded := _store()
-	assert_eq(reloaded.progress.extra_foes(A), 0)
-	assert_eq(reloaded.progress.extra_foes(B), 1)
+	store.forget_extra_foes()
+	assert_eq(store.progress.extra_foes(A), 0)
+	assert_eq(store.progress.extra_foes(B), 0)
 
 
 func test_a_learned_skill_is_saved_right_away() -> void:

@@ -115,7 +115,6 @@ func test_secret_hearts_add_up_across_chapters() -> void:
 
 func test_no_extra_foes_at_first() -> void:
 	assert_eq(progress.extra_foes(A), 0)
-	assert_eq(progress.chapter_extra_foes(chapter), 0)
 
 
 func test_each_lost_run_adds_one_extra_foe() -> void:
@@ -136,41 +135,62 @@ func test_a_level_without_foes_never_gains_any() -> void:
 	assert_eq(progress.extra_foes(A), 0)
 
 
-func test_chapter_extra_foes_add_up_its_levels() -> void:
+func test_clearing_a_level_resets_its_extra_foes() -> void:
 	progress.add_extra_foe(A, 3)
-	progress.add_extra_foe(C, 3)
-	progress.add_extra_foe("res://scenes/other_chapter.tscn", 3)
-	assert_eq(progress.chapter_extra_foes(chapter), 2)
-
-
-func test_clearing_extra_foes_only_touches_that_chapter() -> void:
-	var other := "res://scenes/other_chapter.tscn"
-	progress.add_extra_foe(A, 3)
-	progress.add_extra_foe(other, 3)
-	progress.clear_extra_foes(chapter)
-	assert_eq(progress.extra_foes(A), 0)
-	assert_eq(progress.extra_foes(other), 1)
-
-
-func test_clearing_a_level_keeps_its_extra_foes() -> void:
 	progress.add_extra_foe(A, 3)
 	progress.mark_cleared(A)
+	assert_eq(progress.extra_foes(A), 0)
+
+
+func test_clearing_a_level_leaves_other_levels_extra_foes() -> void:
+	progress.add_extra_foe(A, 3)
+	progress.add_extra_foe(B, 3)
+	progress.mark_cleared(A)
+	assert_eq(progress.extra_foes(B), 1)
+
+
+func test_a_level_cleared_before_still_gains_extra_foes_on_a_rerun() -> void:
+	progress.mark_cleared(A)
+	progress.add_extra_foe(A, 3)
 	assert_eq(progress.extra_foes(A), 1)
 
 
-func test_secrets_and_extra_foes_round_trip_through_a_config_file() -> void:
+func test_forgetting_extra_foes_resets_every_level_and_keeps_the_rest() -> void:
+	progress.mark_cleared(A)
+	progress.mark_secret_found(B)
+	progress.learn_skill(&"spear_charge")
+	progress.add_extra_foe(B, 3)
+	progress.add_extra_foe("res://scenes/other_chapter.tscn", 3)
+	progress.forget_extra_foes()
+	assert_eq(progress.extra_foes(B), 0)
+	assert_eq(progress.extra_foes("res://scenes/other_chapter.tscn"), 0)
+	assert_true(progress.is_cleared(A))
+	assert_true(progress.is_secret_found(B))
+	assert_true(progress.knows_skill(&"spear_charge"))
+
+
+func test_secrets_round_trip_through_a_config_file_but_extra_foes_are_never_saved() -> void:
 	progress.mark_cleared(A)
 	progress.mark_secret_found(B)
 	progress.add_extra_foe(C, 4)
-	progress.add_extra_foe(C, 4)
 	var config := ConfigFile.new()
 	progress.write_to(config)
+	assert_false(config.has_section_key(ChapterProgress.SECTION, "extra_foes"), "extra foes stay out of the save")
 	var loaded := ChapterProgress.new()
 	loaded.read_from(config)
 	assert_true(loaded.is_cleared(A))
 	assert_true(loaded.is_secret_found(B))
 	assert_eq(loaded.secret_hearts(), 1)
-	assert_eq(loaded.extra_foes(C), 2)
+	assert_eq(loaded.extra_foes(C), 0)
+
+
+func test_extra_foes_in_an_older_save_are_ignored() -> void:
+	var config := ConfigFile.new()
+	config.set_value("progress", "cleared", PackedStringArray([A]))
+	config.set_value("progress", "extra_foes", {C: 3})
+	progress.read_from(config)
+	assert_true(progress.is_cleared(A))
+	assert_eq(progress.extra_foes(C), 0)
 
 
 func test_reading_a_save_from_before_secrets_and_foes_starts_them_empty() -> void:
@@ -206,11 +226,3 @@ func test_skills_round_trip_through_a_config_file() -> void:
 	var loaded := ChapterProgress.new()
 	loaded.read_from(config)
 	assert_true(loaded.knows_skill(&"spear_charge"))
-
-
-func test_resetting_a_chapter_keeps_its_skills() -> void:
-	progress.learn_skill(&"spear_charge")
-	progress.add_extra_foe(A, 3)
-	progress.clear_extra_foes(chapter)
-	assert_true(progress.knows_skill(&"spear_charge"))
-

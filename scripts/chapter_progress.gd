@@ -1,26 +1,28 @@
-# ABOUTME: Which levels the player has cleared, secret hearts found, extra foes each lost level holds and skills learned
-# ABOUTME: from bosses, plus the unlock rules: a chapter opens once the one before is cleared. Saves into a ConfigFile.
+# ABOUTME: Which levels the player has cleared, secret hearts found, skills learned from bosses (saved into a ConfigFile)
+# ABOUTME: and extra foes from lost runs (never saved), plus the unlock rules: a chapter opens once the one before is cleared.
 class_name ChapterProgress
 extends RefCounted
 
 const SECTION := "progress"
 const KEY := "cleared"
 const SECRETS_KEY := "secret_hearts"
-const EXTRA_FOES_KEY := "extra_foes"
 const SKILLS_KEY := "skills"
 
 ## Cleared level scene path -> true. Keyed by path so reordering a chapter keeps what was cleared.
 var _cleared: Dictionary = {}
 ## Scene path of a level whose secret heart was picked up -> true.
 var _secrets: Dictionary = {}
-## Level scene path -> extra foes it spawns, one more for each run lost there.
+## Level scene path -> extra foes it spawns, one more for each run lost there since it was last cleared or the chapter
+## map was opened. Only kept while retrying, so never saved.
 var _extra_foes: Dictionary = {}
 ## Skills learned from beaten bosses, in the order learned.
 var _skills: Array[StringName] = []
 
 
+## Clearing a level also sends its extra foes away: a rerun of it starts at its own difficulty.
 func mark_cleared(scene_path: String) -> void:
 	_cleared[scene_path] = true
+	_extra_foes.erase(scene_path)
 
 
 func is_cleared(scene_path: String) -> bool:
@@ -103,17 +105,9 @@ func add_extra_foe(scene_path: String, cap: int) -> void:
 		_extra_foes[scene_path] = count
 
 
-func chapter_extra_foes(chapter: Chapter) -> int:
-	var total := 0
-	for path in chapter.levels:
-		total += extra_foes(path)
-	return total
-
-
-## Sends every extra foe in the chapter away; cleared levels and secret hearts stay.
-func clear_extra_foes(chapter: Chapter) -> void:
-	for path in chapter.levels:
-		_extra_foes.erase(path)
+## Sends every level's extra foes away (back on the chapter map); cleared levels, secret hearts and skills stay.
+func forget_extra_foes() -> void:
+	_extra_foes.clear()
 
 
 func learn_skill(skill: StringName) -> void:
@@ -132,7 +126,6 @@ func skills() -> Array[StringName]:
 func write_to(config: ConfigFile) -> void:
 	config.set_value(SECTION, KEY, PackedStringArray(_cleared.keys()))
 	config.set_value(SECTION, SECRETS_KEY, PackedStringArray(_secrets.keys()))
-	config.set_value(SECTION, EXTRA_FOES_KEY, _extra_foes.duplicate())
 	config.set_value(SECTION, SKILLS_KEY, PackedStringArray(_skills))
 
 
@@ -141,11 +134,6 @@ func read_from(config: ConfigFile) -> void:
 	_cleared = _path_set(config.get_value(SECTION, KEY, PackedStringArray()))
 	_secrets = _path_set(config.get_value(SECTION, SECRETS_KEY, PackedStringArray()))
 	_extra_foes.clear()
-	var foes: Variant = config.get_value(SECTION, EXTRA_FOES_KEY, {})
-	if foes is Dictionary:
-		for path in foes:
-			if path is String and foes[path] is int and foes[path] > 0:
-				_extra_foes[path] = foes[path]
 	_skills.clear()
 	var skills_saved: Variant = config.get_value(SECTION, SKILLS_KEY, PackedStringArray())
 	if skills_saved is PackedStringArray:
