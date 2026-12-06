@@ -15,6 +15,11 @@ Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher; press it a
 Z/L to dash. C/J swings the katana, X/K throws a shuriken. Both attack in the direction Hopmaru faces. Once the
 dive strike is learned, holding Down/S while pressing C/J in the air plunges straight down.
 
+**Ledge peek.** Standing near a ledge he faces, the camera eases down (up to 160px) until the floor below is in
+view, or all the way over a pit with nothing below. Standing under or just before a platform whose top is out of
+view, it eases up instead. In the air it eases back onto Hopmaru. The rules are in `scripts/ledge_peek.gd` (pure,
+unit tested), and the level camera (`scripts/shake_camera.gd`) measures the world and adds its shake on top.
+
 ## Movement
 
 - **Running jumps are short:** in the air Hopmaru tops out at 180px/s (`air_speed`), slower than his 300px/s run,
@@ -358,6 +363,8 @@ screen shake, and a fade-out on defeat.
 - `tests/e2e/lose_a_run.gd` — holds Right into 1-1's first pit: each fall must cost a heart and bring Hopmaru back
   by the pit's edge; the last must restart the level with an extra foe that R keeps, the chapter map must send it
   away, and 1-1 played again from the map must start with its own foes
+- `tests/e2e/ledge_peek.gd` — RouteBot plays 2-1 down to the street, stops near its end over the cellar, and the
+  camera must ease down until the cellar floor is in view
 - `tests/e2e/find_secret.gd` — in 1-4, fights past the samurai with Right and C, walks into the rampart's false wall
   and takes the heart; the map must say it is found and 1-1 must then start with 6 hearts
 - `tests/e2e/route_bot.gd` — the shared bot: follows each level's route in `tests/e2e/routes.gd` (where to jump or
