@@ -253,6 +253,14 @@ hanging over) a floor, crumbling planks bridging floors at their height.
   can walk through enemies for 0.5s (`pass_through_time`) and stays passable while still inside one, so
   he is never shoved out; if he is still inside when the 1s invulnerability ends, the touch hurts again.
   Enemy bodies never stop arrows or shurikens, and a defeated enemy is harmless and stops blocking at once.
+- **Sneak attacks:** a melee hit (katana slash, air spin, dash slash, spear charge, dive strike or its burst) on a
+  foe that **hasn't noticed Hopmaru** does **double damage**, shown as a larger gold number with "!!" ("4!!"), gold
+  sparks and a harder shake. Slash a samurai from behind or spin down onto him from above and he falls in one hit.
+  Any hit a foe survives makes it aware of him and turns it to face the hit; shuriken never sneak attack, but they
+  alert it too. Mobs only: bosses, training dummies and crates always take plain damage. A rope ninja is unaware
+  while perched, and notices Hopmaru only ahead of his perch (the side he swings to), so drop in behind him.
+  Sneak attacks go through `Combat.melee_hit`, which calls `take_melee_hit` on foes that have it
+  (`Enemy.SNEAK_ATTACK_MULTIPLIER`).
 - Numbers live in `resources/combat_tuning.tres`. Anything on physics layer 3 with a
   `take_hit(damage: int, from_direction: float)` method can be struck (see `scripts/combat.gd`).
 
@@ -261,7 +269,9 @@ hanging over) a floor, crumbling planks bridging floors at their height.
 Both patrol a short beat around their post and show a **"!" wind-up** before every attack.
 They only **spot Hopmaru on their own platform**, within their sight range, with **nothing solid in
 between**: hide behind a wall or block (e.g. left of the step block on the samurai's ground) and they
-won't see you. Other enemies don't block the view. Mid-jump, Hopmaru still counts as on the platform he
+won't see you. Other enemies don't block the view. And they only **notice him ahead of them**, on their eye
+line (within 48px of their height, `eye_line`): behind an enemy, or above it mid-jump, he goes unnoticed. Once
+it has noticed him it tracks him all around, as long as he stays in sight; once it loses him it is unaware again. Mid-jump, Hopmaru still counts as on the platform he
 jumped from. When an enemy loses sight of him, it patrols around **the spot where it lost him** instead
 of returning to its post. They stop at ledges and walls. They are solid: they block Hopmaru and stop walking when they bump into him.
 An enemy posted on a **moving platform rides it**, patrolling around a post that travels with the platform; it
@@ -272,7 +282,7 @@ frame (its synced `global_position` only catches up after the physics step).
 |---|---|---|---|---|---|---|
 | Samurai | 4 | 640px | Chases at 150px/s until within slashing range | Melee katana slash (red arc), 0.5s wind-up | Armored: keeps swinging | `resources/samurai_tuning.tres` |
 | Archer | 2 | 480px | Walks into arrow range; backs away while reloading if Hopmaru is within 140px | Straight-line arrow, 400px range, 0.6s draw | Staggered out of the draw | `resources/archer_tuning.tres` |
-| Rope ninja | 4 | Hopmaru below, within 220px of his anchor | Hangs from a rope in the bamboo canopy, perched 65 degrees up to the right | Swings down through the bottom and back up the far side (1.5 passes, 1.2s), 0.5s wind-up | Hangs dazed and harmless at the bottom for 1.2s, then climbs back up (0.7s) and rests (1s) | `resources/rope_ninja_tuning.tres` |
+| Rope ninja | 4 | Hopmaru below and ahead of his perch, within 220px of his anchor | Hangs from a rope in the bamboo canopy, perched 65 degrees up to the right | Swings down through the bottom and back up the far side (1.5 passes, 1.2s), 0.5s wind-up | Hangs dazed and harmless at the bottom for 1.2s, then climbs back up (0.7s) and rests (1s) | `resources/rope_ninja_tuning.tres` |
 
 **The rope ninja** (`scenes/rope_ninja.tscn`, chapter 3) is placed at his rope's anchor; the bottom of his
 170px rope is a standing ninja's height over the floor. Once Hopmaru comes within range below, a "!" wind-up, then
@@ -322,6 +332,8 @@ screen shake, and a fade-out on defeat.
   then the pass-through window must carry Hopmaru past it
 - `tests/e2e/hide_behind_cover.gd` — hides behind the crate (the archer must not draw), then left of the
   step block (the samurai must keep patrolling), then climbs into view (the samurai must spot him)
+- `tests/e2e/sneak_attack.gd` — plays 1-1 to the step block, waits until the gate samurai walks away, climbs over
+  behind him and slashes once: he must not notice, and the slash must be a "4!!" sneak attack that fells him
 - `tests/e2e/controls.gd` — presses the physical keys: X must throw a shuriken, C must slash on the ground and spin
   after jumping with Space, Z must dash, and Z then C must be a plain slash (no dash combo before the Gate Warden)
 - `tests/e2e/spear_charge.gd` — with the spear charge saved, Z then C on the ground must spear charge through both
