@@ -89,6 +89,7 @@ func _physics_process(delta: float) -> void:
 
 	var input_dir := 0.0 if stunned else Input.get_axis("move_left", "move_right")
 	var was_dashing := _motion.is_dashing()
+	var was_carrying := _motion.carries_dash()
 	var wall := wall_side()
 	velocity = _motion.step(
 		velocity,
@@ -101,7 +102,9 @@ func _physics_process(delta: float) -> void:
 		facing(),
 		wall
 	)
-	if _motion.is_dashing() and not was_dashing:
+	# A dash pressed just after a jump turns the jump into a dash jump without a dash of its own: still a dash.
+	var dash_jumped := _motion.carries_dash() and not was_carrying and not was_dashing
+	if (_motion.is_dashing() and not was_dashing) or dash_jumped:
 		dashed.emit()
 	if _combat.is_dive_striking():
 		velocity = Vector2(0.0, combat.dive_strike_speed)
@@ -179,6 +182,11 @@ func standing_on() -> Node:
 ## True during a ground or air dash.
 func is_dashing() -> bool:
 	return _motion.is_dashing()
+
+
+## True from a dash jump (or running off a ledge mid-dash) until landing: he flies on at dash speed.
+func is_dash_jumping() -> bool:
+	return _motion.carries_dash()
 
 
 ## The side of a level wall Hopmaru touched in his last move while airborne: 1.0 right, -1.0 left, 0.0 none.

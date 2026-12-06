@@ -55,7 +55,7 @@ func _tap(action: StringName) -> void:
 func _air_dash_slash() -> void:
 	player.learn_skill(&"spear_charge")
 	_send(&"jump", true)
-	await wait_physics_frames(4)
+	await wait_seconds(0.13)  # just past the dash jump window, so the dash is an air dash, still low enough to hit
 	await _tap(&"dash")
 	await _tap(&"slash")
 	_send(&"jump", false)
@@ -121,6 +121,41 @@ func test_dash_jump_clears_a_pit_wider_than_any_in_the_chapter() -> void:
 	assert_eq(await _run_and_jump(250.0, true), far)
 
 
+func test_a_jump_then_a_quick_dash_is_a_dash_jump_over_the_wide_pit() -> void:
+	_floor(-400, 300)
+	var far := _floor(500, 1200)  # 200px pit
+	await _spawn(0.0)
+	watch_signals(player)
+	_send(&"move_right", true)
+	while player.global_position.x < 250.0:
+		await wait_physics_frames(1)
+	_send(&"jump", true)
+	await wait_physics_frames(1)
+	await _tap(&"dash")
+	assert_signal_emitted(player, "dashed", "it counts as a dash")
+	await wait_seconds(1.2)
+	_send(&"jump", false)
+	_send(&"move_right", false)
+	assert_eq(player.standing_on() if player.global_position.y < 200.0 else null, far)
+
+
+func test_a_jump_late_in_a_dash_is_a_plain_jump_that_falls_short() -> void:
+	_floor(-400, 300)
+	var far := _floor(500, 1200)  # 200px pit
+	await _spawn(0.0)
+	_send(&"move_right", true)
+	while player.global_position.x < 150.0:
+		await wait_physics_frames(1)
+	await _tap(&"dash")
+	await wait_seconds(0.17)  # well past the dash jump window, still dashing
+	assert_true(player.is_dashing())
+	_send(&"jump", true)
+	await wait_seconds(1.2)
+	_send(&"jump", false)
+	_send(&"move_right", false)
+	assert_ne(player.standing_on() if player.global_position.y < 200.0 else null, far)
+
+
 func test_air_dash_flies_level_once_per_jump() -> void:
 	_floor(-400, 2000)
 	await _spawn(0.0)
@@ -150,7 +185,7 @@ func test_dash_slash_strikes_a_target_ahead_twice() -> void:
 	_floor(-400, 2000)
 	await _spawn(0.0)
 	var dummy: TrainingDummy = DummyScene.instantiate()
-	dummy.position = Vector2(120, STAND_Y - 12)
+	dummy.position = Vector2(120, STAND_Y - 64)  # level with the air dash, which comes past the dash jump window
 	add_child_autofree(dummy)
 	var dash_slashes := [0]
 	player.dash_slashed.connect(func() -> void: dash_slashes[0] += 1)

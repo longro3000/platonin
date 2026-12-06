@@ -211,7 +211,7 @@ func test_dash_slash_tears_shoji() -> void:
 	await _spawn(-60.0)
 	player.learn_skill(&"spear_charge")  # the dash slash, Z then C in the air, comes with it
 	_send(&"jump", true)
-	await wait_physics_frames(4)
+	await wait_seconds(0.13)  # just past the dash jump window, so the dash is an air dash
 	await _tap(&"dash")
 	await _tap(&"slash")
 	_send(&"jump", false)

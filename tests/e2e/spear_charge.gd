@@ -57,13 +57,14 @@ func _physics_process(_delta: float) -> bool:
 			else:
 				# In the air it stays a dash slash.
 				_press(KEY_SPACE, true)
-		96:
+		100:
+			# Past the dash jump window (Z within 0.1s of jumping would be a dash jump), so Z is an air dash.
 			_press(KEY_SPACE, false)
 			_press(KEY_Z, true)
-		98:
+		102:
 			_press(KEY_Z, false)
 			_press(KEY_C, true)
-		100:
+		104:
 			_press(KEY_C, false)
 			if _dash_slashes != 1 or _charges != 1:
 				_fail("Z then C in the air should dash slash (charges %d, dash slashes %d)" % [_charges, _dash_slashes])

@@ -20,6 +20,7 @@ dash_speed = 420.0
 dash_time = 0.25
 air_dash_time = 0.2
 dash_cooldown = 0.15
+dash_jump_window = 0.1
 wall_slide_speed = 140.0
 wall_jump_push = 280.0
 wall_jump_velocity = -600.0

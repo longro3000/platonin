@@ -326,6 +326,110 @@ func test_plain_jump_does_not_carry_dash_speed() -> void:
 	assert_false(motion.carries_dash())
 
 
+# --- dash jump combo window: dash and jump pressed close together, in either order ---
+
+## A ground dash, then frames more of it on the floor, then a jump press. Returns the velocity after the jump.
+func _dash_then_jump(frames_between: int) -> Vector2:
+	var v := _dash(Vector2(tuning.run_speed, 0.0), 1.0, true)
+	for i in frames_between - 1:
+		v = _step(v, 1.0, false, true, true)
+	return motion.step(v, 1.0, true, true, true, DT)
+
+
+## A jump from the floor at run speed, then frames in the air, then a dash press. Returns the velocity after it.
+func _jump_then_dash(frames_between: int) -> Vector2:
+	var v := motion.step(Vector2(tuning.run_speed, 0.0), 1.0, true, true, true, DT)
+	for i in frames_between - 1:
+		v = _step(v, 1.0, false, true, false)
+	return motion.step(v, 1.0, false, true, false, DT, true, 1.0)
+
+
+func test_the_shipped_combo_window_is_a_few_frames() -> void:
+	var shipped: MovementTuning = load("res://resources/player_tuning.tres")
+	assert_between(shipped.dash_jump_window, 0.08, 0.15)
+
+
+func test_pressing_dash_and_jump_together_is_a_dash_jump() -> void:
+	var v := motion.step(Vector2(tuning.run_speed, 0.0), 1.0, true, true, true, DT, true, 1.0)
+	assert_eq(v.y, tuning.jump_velocity)
+	assert_true(motion.carries_dash())
+
+
+func test_a_jump_soon_after_a_dash_is_a_dash_jump() -> void:
+	var v := _dash_then_jump(3)
+	assert_eq(v.y, tuning.jump_velocity)
+	assert_true(motion.carries_dash())
+
+
+func test_a_jump_late_in_a_dash_is_a_plain_jump() -> void:
+	var v := _dash_then_jump(10)
+	assert_eq(v.y, tuning.jump_velocity, "he still jumps")
+	assert_false(motion.carries_dash(), "but keeps no dash speed in the air")
+	assert_false(motion.is_dashing())
+	for i in 40:
+		v = _step(v, 1.0, false, true, false)
+	assert_almost_eq(v.x, tuning.air_speed, 0.001, "slowing to air speed like any jump")
+
+
+func test_a_dash_soon_after_a_jump_is_a_dash_jump() -> void:
+	var v := _jump_then_dash(3)
+	assert_true(motion.carries_dash())
+	assert_false(motion.is_air_dashing(), "no level air dash")
+	assert_eq(v.x, tuning.dash_speed, "off at dash speed at once")
+	assert_lt(v.y, 0.0, "still rising")
+	for i in 20:
+		v = _step(v, 1.0, false, true, false)
+	assert_almost_eq(v.x, tuning.dash_speed, 0.001)
+
+
+func test_a_dash_jump_from_either_order_keeps_the_air_dash() -> void:
+	var v := _jump_then_dash(3)
+	v = _step(v, 1.0, false, true, false)
+	for i in 12:
+		v = _step(v, 1.0, false, true, false)
+	_dash(v, 1.0, false)
+	assert_true(motion.is_air_dashing())
+
+
+func test_a_dash_steered_the_other_way_soon_after_a_jump_dash_jumps_that_way() -> void:
+	var v := motion.step(Vector2(tuning.run_speed, 0.0), 1.0, true, true, true, DT)
+	v = _step(v, -1.0, false, true, false)
+	v = motion.step(v, -1.0, false, true, false, DT, true, 1.0)
+	assert_true(motion.carries_dash())
+	assert_eq(v.x, -tuning.dash_speed)
+
+
+func test_a_dash_late_after_a_jump_is_an_air_dash() -> void:
+	var v := _jump_then_dash(10)
+	assert_true(motion.is_air_dashing())
+	assert_false(motion.carries_dash())
+	assert_eq(v.y, 0.0, "flies level")
+
+
+func test_a_jump_dash_combo_reaches_as_far_as_a_dash_jump() -> void:
+	var dash_first := _jump_reach(true)
+	motion = PlatformerMotion.new(tuning)
+	var v := motion.step(Vector2(tuning.run_speed, 0.0), 1.0, true, true, true, DT)
+	var x := v.x * DT
+	var y := v.y * DT
+	v = motion.step(v, 1.0, false, true, false, DT, true, 1.0)
+	x += v.x * DT
+	y += v.y * DT
+	while y < 0.0:
+		v = motion.step(v, 1.0, false, true, false, DT)
+		x += v.x * DT
+		y += v.y * DT
+	assert_almost_eq(x, dash_first, 10.0)
+
+
+func test_a_dash_after_a_wall_jump_is_always_an_air_dash() -> void:
+	_on_wall(Vector2(0, 100), 1.0, false, 1.0)
+	_on_wall(Vector2(0, 100), 1.0, true, 1.0)
+	_dash(Vector2(-200, -500), -1.0, false)
+	assert_true(motion.is_air_dashing())
+	assert_false(motion.carries_dash())
+
+
 # --- wall slide and wall jump ---
 
 ## One airborne frame touching a wall on wall_dir's side (1 = wall to the right, -1 = to the left).
@@ -437,7 +541,8 @@ func test_touching_a_wall_on_the_floor_jumps_normally() -> void:
 
 func test_wall_jump_gives_the_air_dash_back() -> void:
 	var v := motion.step(Vector2(0.0, 0.0), 0.0, true, true, true, DT)
-	v = _step(v, 0.0, false, true, false)
+	for i in 10:  # past the dash jump window, so the dash below is an air dash
+		v = _step(v, 0.0, false, true, false)
 	_dash(v, 1.0, false)
 	for i in 30:  # past the air dash and its cooldown
 		v = _step(v, 1.0, false, true, false)

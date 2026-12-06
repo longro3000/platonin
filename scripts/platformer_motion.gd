@@ -1,5 +1,5 @@
-# ABOUTME: Pure platformer movement rules: run, gravity, variable jump, coyote time, jump buffer, dashes, wall jumps, launches.
-# ABOUTME: Has no scene dependencies so it can be unit tested frame by frame.
+# ABOUTME: Pure platformer movement rules: run, gravity, variable jump, coyote time, jump buffer, dashes, dash jumps
+# ABOUTME: (dash and jump pressed close together), wall jumps and launches. No scene dependencies, so it is unit tested.
 class_name PlatformerMotion
 extends RefCounted
 
@@ -13,8 +13,12 @@ var _dash_dir: float = 1.0
 var _dash_in_air: bool = false
 var _dash_cooldown: float = 0.0
 var _air_dash_used: bool = false
-## True from jumping (or running off a ledge) out of a ground dash until landing: the air top speed is dash speed.
+## True from a dash jump (or running off a ledge mid ground dash) until landing: the air top speed is dash speed.
 var _carry_dash: bool = false
+## Seconds left in which a jump press turns the ground dash just started into a dash jump.
+var _dash_combo_left: float = 0.0
+## Seconds left in which a dash press turns the floor jump just made into a dash jump.
+var _jump_combo_left: float = 0.0
 ## Seconds left in which a wall jump is allowed, and which side that wall is on (1 right, -1 left).
 var _wall_timer: float = 0.0
 var _wall_side: float = 0.0
@@ -43,15 +47,21 @@ func step(velocity: Vector2, input_dir: float, jump_pressed: bool, jump_held: bo
 	if on_floor:
 		_carry_dash = false
 		_air_dash_used = false
+		_jump_combo_left = 0.0
 		if _dash_in_air:
 			_end_dash()
+	var dash_jumped := false
 	if dash_pressed:
-		_try_start_dash(input_dir, facing, on_floor)
+		if not on_floor and _jump_combo_left > 0.0 and _dash_cooldown <= 0.0:
+			_dash_jump_after_jump(input_dir, facing)
+			dash_jumped = true
+		else:
+			_try_start_dash(input_dir, facing, on_floor)
 	if is_dashing() and input_dir == -_dash_dir:
 		_end_dash()
 
 	var next := velocity
-	if is_dashing():
+	if is_dashing() or dash_jumped:
 		next.x = _dash_dir * tuning.dash_speed
 	elif _wall_lock <= 0.0:
 		next.x = _horizontal(velocity.x, input_dir, on_floor, delta)
@@ -61,8 +71,11 @@ func step(velocity: Vector2, input_dir: float, jump_pressed: bool, jump_held: bo
 		_jump_buffer_timer = 0.0
 		_coyote_timer = 0.0
 		if is_dashing() and not _dash_in_air:
-			_carry_dash = true
+			# Jumping soon after the dash began is a dash jump; later, the dash just ends and it's a plain jump.
+			_carry_dash = _dash_combo_left > 0.0
 			_end_dash()
+		else:
+			_jump_combo_left = tuning.dash_jump_window
 	elif _jump_buffer_timer > 0.0 and _wall_timer > 0.0 and not on_floor:
 		next = _wall_jump()
 	elif is_air_dashing():
@@ -87,6 +100,7 @@ func launch() -> void:
 	_launched = true
 	_coyote_timer = 0.0
 	_jump_buffer_timer = 0.0
+	_jump_combo_left = 0.0
 
 
 ## Upward speed (pixels per second) that rises height pixels under plain gravity.
@@ -125,6 +139,17 @@ func _try_start_dash(input_dir: float, facing: float, on_floor: bool) -> void:
 	if _dash_in_air:
 		_air_dash_used = true
 		_carry_dash = false
+	else:
+		_dash_combo_left = tuning.dash_jump_window
+
+
+## A dash pressed soon after a floor jump: instead of an air dash, the jump becomes a dash jump, off at dash speed
+## the way he steers (or faces). Like a dash jump begun with the dash, it keeps the air dash for later.
+func _dash_jump_after_jump(input_dir: float, facing: float) -> void:
+	_dash_dir = signf(input_dir) if input_dir != 0.0 else facing
+	_carry_dash = true
+	_jump_combo_left = 0.0
+	_dash_cooldown = tuning.dash_cooldown
 
 
 func _tick_dash(on_floor: bool, delta: float) -> void:
@@ -149,6 +174,7 @@ func _end_dash() -> void:
 ## Kicks off the wall last touched: away from it and up, with steering locked briefly. Gives the air dash back.
 func _wall_jump() -> Vector2:
 	_jump_buffer_timer = 0.0
+	_jump_combo_left = 0.0
 	_wall_timer = 0.0
 	_wall_lock = tuning.wall_jump_lock_time
 	_air_dash_used = false
@@ -181,6 +207,8 @@ func _update_timers(jump_pressed: bool, on_floor: bool, delta: float) -> void:
 		_jump_buffer_timer = tuning.jump_buffer_time
 	else:
 		_jump_buffer_timer -= delta
+	_dash_combo_left -= delta
+	_jump_combo_left -= delta
 
 
 func _horizontal(vx: float, input_dir: float, on_floor: bool, delta: float) -> float:

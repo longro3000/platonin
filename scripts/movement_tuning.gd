@@ -38,6 +38,9 @@ extends Resource
 @export var air_dash_time: float = 0.2
 ## Seconds after a dash ends before the next can start.
 @export var dash_cooldown: float = 0.15
+## Seconds within which dash and jump, pressed in either order, make one dash jump (a long jump at dash speed).
+## Pressed further apart they are two moves: a short dash then a plain jump, or a short jump then an air dash.
+@export var dash_jump_window: float = 0.1
 
 @export_group("Wall")
 ## Top fall speed while pressing into a wall in the air.
