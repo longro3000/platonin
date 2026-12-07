@@ -1,0 +1,250 @@
+[gd_scene load_steps=32 format=3]
+
+[ext_resource type="Script" path="res://scripts/canopy_hook.gd" id="1_boss"]
+[ext_resource type="Resource" path="res://resources/kagari_tuning.tres" id="2_tuning"]
+[ext_resource type="Texture2D" path="res://assets/sprites/kagari.png" id="3_sheet"]
+[ext_resource type="Script" path="res://scripts/strike_hurtbox.gd" id="4_hurtbox"]
+[ext_resource type="Script" path="res://scripts/hazard.gd" id="5_hazard"]
+[ext_resource type="Material" path="res://resources/hit_flash_material.tres" id="6_flash"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hook_ring.png" id="7_ring"]
+[ext_resource type="Texture2D" path="res://assets/sprites/slash_arc.png" id="8_arc"]
+
+[sub_resource type="AtlasTexture" id="Atlas_idle_0"]
+atlas = ExtResource("3_sheet")
+region = Rect2(0, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_idle_1"]
+atlas = ExtResource("3_sheet")
+region = Rect2(24, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_cling"]
+atlas = ExtResource("3_sheet")
+region = Rect2(48, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_windup"]
+atlas = ExtResource("3_sheet")
+region = Rect2(72, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_throw"]
+atlas = ExtResource("3_sheet")
+region = Rect2(96, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_swing"]
+atlas = ExtResource("3_sheet")
+region = Rect2(120, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_charge"]
+atlas = ExtResource("3_sheet")
+region = Rect2(144, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_stunned"]
+atlas = ExtResource("3_sheet")
+region = Rect2(168, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_lunge"]
+atlas = ExtResource("3_sheet")
+region = Rect2(192, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_rising"]
+atlas = ExtResource("3_sheet")
+region = Rect2(216, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_roar"]
+atlas = ExtResource("3_sheet")
+region = Rect2(240, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_hurt"]
+atlas = ExtResource("3_sheet")
+region = Rect2(264, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_defeated"]
+atlas = ExtResource("3_sheet")
+region = Rect2(288, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_arc_0"]
+atlas = ExtResource("8_arc")
+region = Rect2(0, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_arc_1"]
+atlas = ExtResource("8_arc")
+region = Rect2(24, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_arc_2"]
+atlas = ExtResource("8_arc")
+region = Rect2(48, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_hook"]
+atlas = ExtResource("7_ring")
+region = Rect2(32, 0, 16, 16)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_kagari"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_idle_0")}, {"duration": 1.0, "texture": SubResource("Atlas_idle_1")}],
+"loop": true,
+"name": &"idle",
+"speed": 3.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_cling")}],
+"loop": false,
+"name": &"cling",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_windup")}],
+"loop": false,
+"name": &"windup",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_throw")}],
+"loop": false,
+"name": &"throw",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_swing")}],
+"loop": false,
+"name": &"swing",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_charge")}],
+"loop": false,
+"name": &"charge",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_stunned")}],
+"loop": false,
+"name": &"stunned",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_lunge")}],
+"loop": false,
+"name": &"lunge",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_rising")}],
+"loop": false,
+"name": &"rising",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_roar")}],
+"loop": false,
+"name": &"roar",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_hurt")}],
+"loop": false,
+"name": &"hurt",
+"speed": 1.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_defeated")}],
+"loop": false,
+"name": &"defeated",
+"speed": 1.0
+}]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_arc"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_arc_0")}, {"duration": 1.0, "texture": SubResource("Atlas_arc_1")}, {"duration": 1.0, "texture": SubResource("Atlas_arc_2")}],
+"loop": false,
+"name": &"swing",
+"speed": 15.0
+}]
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(30, 40)
+
+[sub_resource type="RectangleShape2D" id="Shape_swing_body"]
+size = Vector2(28, 36)
+
+[sub_resource type="RectangleShape2D" id="Shape_blade"]
+size = Vector2(70, 28)
+
+[sub_resource type="RectangleShape2D" id="Shape_rising"]
+size = Vector2(60, 60)
+
+[node name="CanopyHook" type="CharacterBody2D"]
+collision_layer = 0
+collision_mask = 0
+script = ExtResource("1_boss")
+tuning = ExtResource("2_tuning")
+
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Visual"]
+material = ExtResource("6_flash")
+position = Vector2(0, -4)
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_kagari")
+animation = &"cling"
+
+[node name="SlashArc" type="AnimatedSprite2D" parent="Visual"]
+visible = false
+position = Vector2(40, 6)
+scale = Vector2(2.5, 1.5)
+sprite_frames = SubResource("SpriteFrames_arc")
+animation = &"swing"
+
+[node name="RisingArc" type="AnimatedSprite2D" parent="Visual"]
+visible = false
+position = Vector2(6, -40)
+rotation = -1.5708
+scale = Vector2(2.5, 2.0)
+sprite_frames = SubResource("SpriteFrames_arc")
+animation = &"swing"
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("4_hurtbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("Shape_body")
+
+[node name="Body" type="Area2D" parent="."]
+monitoring = false
+script = ExtResource("5_hazard")
+dash_dodges = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Body"]
+shape = SubResource("Shape_swing_body")
+
+[node name="Blade" type="Area2D" parent="."]
+monitoring = false
+script = ExtResource("5_hazard")
+dash_dodges = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Blade"]
+position = Vector2(40, 6)
+shape = SubResource("Shape_blade")
+
+[node name="Rising" type="Area2D" parent="."]
+monitoring = false
+script = ExtResource("5_hazard")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Rising"]
+position = Vector2(6, -44)
+shape = SubResource("Shape_rising")
+
+[node name="Rope" type="Line2D" parent="."]
+visible = false
+top_level = true
+width = 2.0
+default_color = Color(0.94, 0.49, 0.34, 1)
+
+[node name="HookHead" type="Sprite2D" parent="."]
+visible = false
+top_level = true
+scale = Vector2(2, 2)
+texture = SubResource("Atlas_hook")
+
+[node name="Tell" type="Label" parent="."]
+visible = false
+offset_left = -8.0
+offset_top = -76.0
+offset_right = 8.0
+offset_bottom = -44.0
+theme_override_colors/font_color = Color(1, 0.8, 0.46, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.11, 0.17, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 28
+text = "!"
+horizontal_alignment = 1

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="KagariTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/kagari_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+display_name = "Kagari"
+called = "Kagari"
+epithet = "the Canopy Hook"
+max_hp = 24
+skill = &"hook"
+skill_name = "Hook"
+skill_how_to = "I (Up + I aims up): hook a ring to swing, or a foe to fly straight at it"
