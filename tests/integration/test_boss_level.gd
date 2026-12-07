@@ -158,6 +158,24 @@ func test_during_the_fight_the_camera_frames_the_whole_arena() -> void:
 	assert_eq(_camera().limit_right, level_right)
 
 
+func test_an_arena_can_raise_the_camera_s_bottom_for_the_fight_and_gives_it_back_after() -> void:
+	var level_bottom := _camera().limit_bottom
+	_arena().fight_limit_bottom = 700
+	await _enter_arena()
+	await _skip_intro()
+	assert_eq(_camera().limit_bottom, 700)
+	_boss().take_hit(999, _boss().facing())
+	await wait_seconds(2.0)
+	assert_eq(_camera().limit_bottom, level_bottom)
+
+
+func test_by_default_the_fight_keeps_the_level_s_camera_bottom() -> void:
+	var level_bottom := _camera().limit_bottom
+	await _enter_arena()
+	await _skip_intro()
+	assert_eq(_camera().limit_bottom, level_bottom)
+
+
 # --- health bar ---
 
 func test_the_boss_bar_appears_with_the_fight_and_follows_his_health() -> void:

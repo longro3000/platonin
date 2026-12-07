@@ -21,6 +21,9 @@ signal cleared
 @export var fade_time: float = 1.2
 ## Seconds the card for a newly learned skill holds Hopmaru still after the defeat.
 @export var skill_card_time: float = 3.0
+## During the fight the camera's bottom limit is raised to this y (0 keeps the level's), so an arena whose action is
+## up off its floor shows it rather than the ground below.
+@export var fight_limit_bottom: int = 0
 
 const FLASH_ALPHA := 0.85
 ## The intro camera looks this far above the boss's center, so the floor and his name card both show.
@@ -36,8 +39,8 @@ var _intro_left: float = -1.0
 var _card_left: float = -1.0
 ## Set when beating the boss taught a skill Hopmaru didn't know yet, so its card is shown.
 var _skill_is_new: bool = false
-## The player camera's own left and right limits, put back once the fight is over.
-var _level_limits: Vector2i = Vector2i.ZERO
+## The player camera's own left, right and bottom limits, put back once the fight is over.
+var _level_limits: Vector3i = Vector3i.ZERO
 ## Gate -> its closed y. Gates are placed closed; an open gate is sunk into the floor by its own height.
 var _closed_y: Dictionary = {}
 
@@ -209,11 +212,14 @@ func _hide_skill_card() -> void:
 		player.controls_enabled = true
 
 
-## Holds the camera between the gates' outer edges for the fight, so the whole arena stays on screen.
+## Holds the camera between the gates' outer edges for the fight, so the whole arena stays on screen, and above
+## fight_limit_bottom when one is set.
 func _lock_camera(camera: Camera2D) -> void:
-	_level_limits = Vector2i(camera.limit_left, camera.limit_right)
+	_level_limits = Vector3i(camera.limit_left, camera.limit_right, camera.limit_bottom)
 	camera.limit_left = int(_entry_gate.world_rect().position.x)
 	camera.limit_right = int(_exit_gate.world_rect().end.x)
+	if fight_limit_bottom != 0:
+		camera.limit_bottom = fight_limit_bottom
 
 
 func _unlock_camera() -> void:
@@ -222,6 +228,7 @@ func _unlock_camera() -> void:
 		var camera: Camera2D = player.get_node("Camera2D")
 		camera.limit_left = _level_limits.x
 		camera.limit_right = _level_limits.y
+		camera.limit_bottom = _level_limits.z
 
 
 func _restore_time() -> void:
