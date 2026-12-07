@@ -8,8 +8,8 @@ const MAX_FRAMES := 2400
 ## Stop on StreetB (x 1800..2150) this close to its end; the cellar floor lies 320px below at y 1080.
 const STOP_AT_X := 2090.0
 const CELLAR_TOP := 1080.0
-## Frames to stand still while the camera eases down.
-const SETTLE_FRAMES := 90
+## Frames to stand still while the camera waits out its dwell, then eases down.
+const SETTLE_FRAMES := 180
 ## The cellar floor must end up at least this far inside the view's bottom edge.
 const IN_VIEW := 24.0
 

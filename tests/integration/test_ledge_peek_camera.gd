@@ -1,9 +1,9 @@
-# ABOUTME: Integration tests for the level camera's ledge peek in real levels: it looks down past a ledge Hopmaru faces
-# ABOUTME: until the floor below is in view, up at a walkway ahead, stays put on open floor, and still shakes on top.
+# ABOUTME: Integration tests for the level camera's ledge peek in real levels: once he stands still it looks down past a
+# ABOUTME: ledge he faces or up at a walkway ahead, never peeks at a wall he hugs or right as he stops, and still shakes.
 extends GutTest
 
-## Long enough for the peek to ease almost all the way to its target.
-const SETTLE := 1.2
+## Long enough to stand still past the dwell and for the peek to ease almost all the way to its target.
+const SETTLE := 2.5
 
 var level: Level
 
@@ -15,14 +15,14 @@ func after_each() -> void:
 
 ## Opens a level without its foes and hazards (they would knock Hopmaru about), with him standing at x on a floor
 ## whose top is at floor_top.
-func _stand_in(path: String, x: float, floor_top: float) -> ShakeCamera:
+func _stand_in(path: String, x: float, floor_top: float, settle: float = SETTLE) -> ShakeCamera:
 	level = load(path).instantiate()
 	add_child(level)
 	for node in level.get_children():
 		if node is Enemy or node is SwingingLog or node is Spikes:
 			node.free()
 	level.player.global_position = Vector2(x, floor_top - 16.0)
-	await wait_seconds(SETTLE)
+	await wait_seconds(settle)
 	return level.player.get_node("Camera2D")
 
 
@@ -32,6 +32,18 @@ func test_at_a_street_s_end_over_the_cellar_it_looks_down() -> void:
 	assert_true(level.player.is_on_floor())
 	assert_gt(camera.peek_offset, 100.0)
 	assert_almost_eq(camera.offset.y, camera.peek_offset, 0.01)
+
+
+func test_hugging_a_wall_it_stays_on_hopmaru() -> void:
+	# 2-3: StreetB (top 760) runs into the Keep's wall at x 1612; Hopmaru is 28px wide.
+	var camera := await _stand_in("res://scenes/levels/level_2_3.tscn", 1597.0, 760.0)
+	assert_true(level.player.is_on_floor())
+	assert_almost_eq(camera.peek_offset, 0.0, 1.0)
+
+
+func test_right_after_he_stops_it_waits_before_peeking() -> void:
+	var camera := await _stand_in("res://scenes/levels/level_2_1.tscn", 2110.0, 760.0, 0.3)
+	assert_almost_eq(camera.peek_offset, 0.0, 0.01)
 
 
 func test_on_open_floor_it_stays_on_hopmaru() -> void:
