@@ -1,20 +1,10 @@
-# ABOUTME: Kagari fight brain for the e2e RouteBot: in phase 1 throws shuriken as his swing dips to the floor, dashing
-# ABOUTME: through his waves; phase 2 dashes as his hook charge arrives and spins on him; phase 3 dashes his lunge.
+# ABOUTME: Kagari fight brain for the e2e RouteBot: in phase 1 throws shuriken from the ledge by his wall, dashing his
+# ABOUTME: waves and dropping to the floor under his swings; phase 2 dashes his hook charge and spins on him; phase 3 too.
 extends RefCounted
 
 const SPOT_SLACK := 6.0
 ## Dash through a star once it is this close and still coming.
 const STAR_DASH_RANGE := 90.0
-## Sidestepping stars: Hopmaru's half-width and height, a star's half-width, the room left around its path, how far each
-## side to look for a clear spot and in what steps, how far ahead a step is checked, and the room kept from the walls.
-const PLAYER_HALF := 16.0
-const PLAYER_HEIGHT := 32.0
-const STAR_HALF := 7.0
-const STAR_MARGIN := 6.0
-const SEARCH := 300.0
-const SEARCH_STEP := 6.0
-const STEP_AHEAD := 24.0
-const WALL_ROOM := 30.0
 ## How far a ground dash carries him, roughly.
 const DASH_LENGTH := 110.0
 ## Dash as the hook charge comes within this far of Hopmaru.
@@ -24,16 +14,19 @@ const SPIN_REACH := 30.0
 const SPIN_AFTER_FRAMES := 5
 ## Stay this far from a wall on the floor in phase two, so his charge comes in from across the clearing.
 const WAIT_FROM_WALL := 260.0
-## Phase one: wait on this side of the middle, this far out (clear of the swing's low arc), and throw at the swing.
-const HOME := 1.0
-const SWING_SAFE := 240.0
-const FRAME := 1.0 / 60.0
+## Phase one: throw from a ledge between these distances from him (in shuriken range, with time to see his stars
+## coming); jump up onto a ledge from this far out from its inner end.
+const THROW_NEAREST := 120.0
+const THROW_FARTHEST := 230.0
+const CLIMB_RUN_UP := 80.0
 ## Dash through his lunge this close to its wind-up's end.
 const LUNGE_DASH_LEAD := 0.06
 
 var level: Level
 var _side: float = 1.0
 var _spin_in: int = -1
+## The way a jump up onto a ledge is heading (0 when not climbing).
+var _climb_dir: int = 0
 
 
 func _init(on_level: Level) -> void:
@@ -63,42 +56,81 @@ func decide() -> Dictionary:
 		_side = signf(boss.global_position.x - _middle())
 	if player.is_dashing():
 		return _press(0)  # steering the other way would cut the dash short
+	if brain.phase == 1 and _swing_coming(brain) and player.is_on_floor() and _on_a_ledge(player):
+		return _dash_off_ledge(player)
 	var star := _star_coming(player)
 	if star and player.is_on_floor():
 		return _dodge(star, player)
 	match brain.phase:
 		1:
-			return _phase_one(brain, player)
+			return _phase_one(boss, brain, player)
 		2:
 			return _phase_two(boss, brain, player)
 	return _phase_three(boss, brain, player)
 
 
-## On the floor just outside the swing's low arc, facing the middle: his swing brings him down to Hopmaru's height, so
-## throw as he sweeps past. Between swings, his waves are dodged (see decide).
-func _phase_one(brain: KagariBrain, player: Player) -> Dictionary:
+## Up on the ledge by his wall, in throwing range, facing him: throw while he clings (stars are dashed in decide).
+## Once his big wave is out (his swing comes next), walk off the nearer end of the ledge to the floor, which his arcs
+## never reach, and run to beside the ledge by the wall he swings to; once he clings there, jump onto it.
+func _phase_one(boss: CanopyHook, brain: KagariBrain, player: Player) -> Dictionary:
 	var px := player.global_position.x
+	var standing := player.standing_on()
+	var on_a_ledge := _on_a_ledge(player)
 	if not player.is_on_floor():
-		return _press(0)
-	if _stars_cross(px):
-		return _press(_toward(_safe_spot(px), px))
-	var spot := _middle() + HOME * SWING_SAFE
-	if absf(px - spot) > SPOT_SLACK:
-		var dir := _toward(spot, px)
-		return _press(0 if _stars_cross(px + dir * STEP_AHEAD) else dir)
-	var facing_middle := -int(HOME)
-	if player.facing() != float(facing_middle):
-		return _press(facing_middle)
-	return _press(0, false, false, false, brain.is_swinging() and _star_meets_him_at_the_bottom(brain, player))
+		return _press(_climb_dir)
+	_climb_dir = 0
+	if _swing_coming(brain):
+		var next_jump := _inner_end(_ledge(-_side), -_side) + _side * CLIMB_RUN_UP
+		return _press(_toward(next_jump, px) if not on_a_ledge else 0)
+	var ledge := _ledge(_side)
+	var inner := _inner_end(ledge, _side)
+	if standing != ledge:
+		if on_a_ledge:
+			return _press(_toward(_middle(), px))
+		var jump_from := inner - _side * CLIMB_RUN_UP
+		if absf(px - jump_from) > SPOT_SLACK:
+			return _press(_toward(jump_from, px))
+		_climb_dir = int(_side)
+		return _press(_climb_dir, true)
+	var away := absf(boss.global_position.x - px)
+	if away > THROW_FARTHEST:
+		return _press(int(_side))
+	if away < THROW_NEAREST:
+		return _press(-int(_side))
+	if player.facing() != _side:
+		return _press(int(_side))
+	return _press(0, false, false, false, true)
 
 
-## True on the frame a shuriken thrown now reaches the middle just as his swing bottoms out there: the star's flight
-## (from Hopmaru's hand, a frame after the press) matches the swing's time left to its midpoint.
-func _star_meets_him_at_the_bottom(brain: KagariBrain, player: Player) -> bool:
-	var hand_x := player.global_position.x + player.facing() * Player.THROW_OFFSET.x
-	var flight := absf(hand_x - _middle()) / player.combat.shuriken_speed + FRAME
-	var to_bottom := brain.time_left() - brain.tuning.swing_time / 2.0
-	return absf(to_bottom - flight) <= FRAME / 2.0
+func _on_a_ledge(player: Player) -> bool:
+	var standing := player.standing_on()
+	return standing is Platform and String(standing.name).begins_with("Ledge")
+
+
+## Off the nearer end of the ledge Hopmaru stands on, in a dash (through any stars on the way): turn, then dash.
+func _dash_off_ledge(player: Player) -> Dictionary:
+	var px := player.global_position.x
+	var rect := (player.standing_on() as Platform).world_rect()
+	var out := -1 if px - rect.position.x < rect.end.x - px else 1
+	if player.facing() != float(out):
+		return _press(out)
+	return _press(out, false, false, true)
+
+
+## True from his big wave until his swing is over.
+func _swing_coming(brain: KagariBrain) -> bool:
+	return brain.is_swinging() or (brain.state == KagariBrain.State.WAVE_PAUSE
+		and brain.fan.size() == brain.tuning.big_fan_count)
+
+
+func _ledge(side: float) -> Platform:
+	return level.get_node("LedgeRight" if side > 0.0 else "LedgeLeft")
+
+
+## The ledge's end nearest the arena's middle.
+func _inner_end(ledge: Platform, side: float) -> float:
+	var rect := ledge.world_rect()
+	return rect.position.x if side > 0.0 else rect.end.x
 
 
 ## On the floor, away from his wall, facing him: dash as the charge arrives, then spin on him while he is stunned.
@@ -165,38 +197,6 @@ func _dodge(star: ThrownStar, player: Player) -> Dictionary:
 	if player.facing() != float(dir):
 		return _press(dir)
 	return _press(0, false, false, true)
-
-
-## Whether a star still in flight comes down through Hopmaru's height at x on the floor: its path's last
-## PLAYER_HEIGHT pixels above its landing spot, widened by both half-widths and a margin.
-func _stars_cross(x: float) -> bool:
-	for node in level.get_tree().get_nodes_in_group("thrown_stars"):
-		var star := node as ThrownStar
-		if not star.monitoring:
-			continue
-		var to := star.landing_spot()
-		var from := star.global_position
-		var drop := to.y - from.y
-		if drop <= 0.0:
-			continue
-		var slope := (to.x - from.x) / drop
-		var high_x := to.x - slope * minf(PLAYER_HEIGHT, drop)
-		var room := STAR_HALF + PLAYER_HALF + STAR_MARGIN
-		if x > minf(to.x, high_x) - room and x < maxf(to.x, high_x) + room:
-			return true
-	return false
-
-
-## The nearest x within SEARCH that no star comes down on, clear of the walls (Hopmaru's own x if none is).
-func _safe_spot(px: float) -> float:
-	for i in range(1, int(SEARCH / SEARCH_STEP) + 1):
-		for side in [-1.0, 1.0]:
-			var x: float = px + side * i * SEARCH_STEP
-			if x < _arena_left() + WALL_ROOM or x > _arena_right() - WALL_ROOM:
-				continue
-			if not _stars_cross(x):
-				return x
-	return px
 
 
 ## A star in flight about to reach Hopmaru, or null.
