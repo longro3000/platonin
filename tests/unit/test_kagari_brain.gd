@@ -146,6 +146,51 @@ func test_in_phase_one_only_shuriken_hurt_him() -> void:
 		assert_eq(brain.damage_scale(kind), 0.0, kind)
 
 
+func test_mid_swing_a_jump_slash_lands_but_a_ground_slash_still_clangs() -> void:
+	brain.start()
+	_until(&"swing")
+	for kind in [&"spin", &"dash_slash", &"dive_strike"]:
+		assert_eq(brain.damage_scale(kind), 1.0, kind)
+	assert_true(brain.clangs(&"slash"))
+	assert_eq(brain.damage_scale(&"shuriken"), 1.0, "stars still land in phase one")
+
+
+func test_struck_mid_swing_he_flinches_and_his_swing_stops_hurting_until_the_next_one() -> void:
+	brain.start()
+	_until(&"swing")
+	assert_true(brain.swing_hurts())
+	brain.on_hp_changed(22, 24)
+	assert_true(brain.is_swinging(), "he swings on")
+	assert_false(brain.swing_hurts(), "but flinching, he can't strike Hopmaru with it")
+	assert_gt(_until(&"swing"), 0.0)
+	assert_true(brain.swing_hurts(), "his next swing hurts again")
+
+
+func test_his_guard_is_up_while_no_katana_strike_can_land() -> void:
+	assert_false(brain.is_guarded(), "not before the fight")
+	brain.start()
+	assert_true(brain.is_guarded(), "clinging in phase one")
+	_until(&"swing")
+	assert_false(brain.is_guarded(), "open mid-swing")
+	_until(&"cling")
+	assert_true(brain.is_guarded())
+
+
+func test_in_phase_two_his_guard_drops_while_he_is_stunned() -> void:
+	_to_phase(2)
+	assert_true(brain.is_guarded())
+	_until(&"charge")
+	_until(&"crash", ON_FLOOR, true, true)
+	assert_false(brain.is_guarded())
+
+
+func test_in_phase_three_and_after_defeat_his_guard_is_down() -> void:
+	_to_phase(3)
+	assert_false(brain.is_guarded(), "jump and dash slashes land from here on")
+	brain.on_hp_changed(0, 24)
+	assert_false(brain.is_guarded())
+
+
 func test_nothing_hurts_him_before_the_fight() -> void:
 	assert_eq(brain.damage_scale(&"shuriken"), 0.0)
 

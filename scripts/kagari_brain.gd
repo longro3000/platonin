@@ -1,5 +1,5 @@
-# ABOUTME: Pure fight logic for Kagari the Canopy Hook: shuriken waves from a wall and ring-to-ring swings (phase 1), a
-# ABOUTME: hook charge that a well-timed dash crashes (phase 2), and ground lunges with an anti-air slash (phase 3).
+# ABOUTME: Pure fight logic for Kagari the Canopy Hook: shuriken waves and ring-to-ring swings a jump slash can catch
+# ABOUTME: (phase 1), a hook charge a timed dash crashes (phase 2), ground lunges and an anti-air slash (phase 3).
 class_name KagariBrain
 extends RefCounted
 
@@ -42,6 +42,8 @@ var _timer: float = 0.0
 ## 0 for the small wave of shuriken, 1 for the big one.
 var _wave: int = 0
 var _roar_pending: bool = false
+## True once a hit has landed on him during the current swing: flinching, he can't strike Hopmaru with it.
+var _flinched: bool = false
 var _next_phase: int = 1
 
 
@@ -128,6 +130,7 @@ func tick(delta: float, player: Vector2, player_on_floor: bool, player_dashing: 
 					_wind_up_fan(events)
 				else:
 					_on_wall = false
+					_flinched = false
 					_enter(State.SWING, _swing_time())
 					events.append(&"swing")
 		State.SWING:
@@ -196,6 +199,21 @@ func is_swinging() -> bool:
 	return state == State.SWING
 
 
+## True while his swing can strike Hopmaru: swinging, and not flinching from a hit that landed on it.
+func swing_hurts() -> bool:
+	return is_swinging() and not _flinched
+
+
+## True while his guard is up against every katana strike, so none of them can land; it drops for his openings.
+func is_guarded() -> bool:
+	if state in [State.WAITING, State.DEFEATED]:
+		return false
+	for kind in OPENING_HITS:
+		if damage_scale(kind) > 0.0:
+			return false
+	return true
+
+
 ## True while a ring holds his rope (during a swing's arcs, not its leaps).
 func is_on_rope() -> bool:
 	return is_swinging() and _arc_at(_swing_elapsed()) >= 0
@@ -230,10 +248,13 @@ func is_rising() -> bool:
 
 
 ## Multiplier for a hit of this kind (&"shuriken", &"slash", &"spin", &"dash_slash", &"spear_charge",
-## &"dive_strike"): shuriken in phase one, jump and dash attacks while stunned in phase two and all through phase three.
+## &"dive_strike"): shuriken in phase one, jump and dash attacks mid-swing, while stunned in phase two and all through
+## phase three.
 func damage_scale(kind: StringName) -> float:
 	if state in [State.WAITING, State.ROAR, State.DROP, State.DEFEATED]:
 		return 0.0
+	if state == State.SWING and kind in OPENING_HITS:
+		return 1.0
 	match phase:
 		1:
 			return 1.0 if kind == &"shuriken" else 0.0
@@ -254,6 +275,8 @@ func clangs(kind: StringName) -> bool:
 func on_hp_changed(hp: int, maximum: int) -> StringName:
 	if state == State.DEFEATED:
 		return &""
+	if state == State.SWING:
+		_flinched = true
 	if hp <= 0:
 		_roar_pending = false
 		_from = _pos
