@@ -1,0 +1,144 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/stone_lantern.tscn" id="5_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/bamboo_backdrop.tscn" id="6_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Resource" path="res://resources/chapter_3.tres" id="8_chapter"]
+[ext_resource type="Script" path="res://scripts/boss_arena.gd" id="9_arena"]
+[ext_resource type="PackedScene" path="res://scenes/canopy_hook.tscn" id="10_kagari"]
+[ext_resource type="PackedScene" path="res://scenes/hook_ring.tscn" id="11_ring"]
+[ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
+[ext_resource type="PackedScene" path="res://scenes/bending_bamboo.tscn" id="15_bamboo"]
+
+[node name="StalkClearing" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 1300.0
+chapter = ExtResource("8_chapter")
+level_title = "Clearing of a Hundred Stalks"
+
+[node name="Backdrop" parent="." instance=ExtResource("6_backdrop")]
+position = Vector2(0, 200)
+tint = Color(1, 1, 1, 1)
+
+[node name="Tunnel" type="ColorRect" parent="."]
+offset_top = 800.0
+offset_right = 700.0
+offset_bottom = 1040.0
+mouse_filter = 2
+color = Color(0.06, 0.05, 0.07, 0.97)
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(100, 1000)
+
+[node name="WallLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(-20, 600)
+size = Vector2(40, 1400)
+style = 2
+
+[node name="TunnelFloor" parent="." instance=ExtResource("3_platform")]
+position = Vector2(350, 1120)
+size = Vector2(700, 160)
+style = 5
+
+[node name="TunnelRoof" parent="." instance=ExtResource("3_platform")]
+position = Vector2(280, 780)
+size = Vector2(560, 40)
+style = 3
+
+[node name="BambooOut" parent="." instance=ExtResource("15_bamboo")]
+position = Vector2(640, 1040)
+height = 80.0
+
+[node name="Clearing" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1500, 1030)
+size = Vector2(1600, 540)
+style = 3
+
+[node name="WalkwayLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1000, 496)
+size = Vector2(160, 32)
+style = 4
+
+[node name="WalkwayRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1800, 496)
+size = Vector2(160, 32)
+style = 4
+
+[node name="BambooLeft" parent="." instance=ExtResource("15_bamboo")]
+position = Vector2(1140, 760)
+height = 80.0
+
+[node name="BambooRight" parent="." instance=ExtResource("15_bamboo")]
+position = Vector2(1660, 760)
+height = 80.0
+
+[node name="RingHigh" parent="." instance=ExtResource("11_ring")]
+position = Vector2(1400, 178)
+stalk_height = 582.0
+
+[node name="RingLeft" parent="." instance=ExtResource("11_ring")]
+position = Vector2(1240, 300)
+stalk_height = 460.0
+
+[node name="RingRight" parent="." instance=ExtResource("11_ring")]
+position = Vector2(1560, 300)
+stalk_height = 460.0
+
+[node name="RingShrine" parent="." instance=ExtResource("11_ring")]
+position = Vector2(2080, 520)
+stalk_height = 240.0
+
+[node name="WallRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2320, 600)
+size = Vector2(40, 1400)
+style = 2
+
+[node name="LanternTunnel" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(160, 1040)
+
+[node name="LanternClearing" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(780, 760)
+
+[node name="LanternShrine" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(2200, 760)
+
+[node name="BossArena" type="Node2D" parent="."]
+script = ExtResource("9_arena")
+trigger_x = 960.0
+
+[node name="EntryGate" parent="BossArena" instance=ExtResource("3_platform")]
+position = Vector2(880, 460)
+size = Vector2(40, 600)
+style = 3
+
+[node name="ExitGate" parent="BossArena" instance=ExtResource("3_platform")]
+position = Vector2(1920, 460)
+size = Vector2(40, 600)
+style = 3
+
+[node name="CanopyHook" parent="BossArena" instance=ExtResource("10_kagari")]
+position = Vector2(1884, 464)
+ring_path = NodePath("../../RingHigh")
+
+[node name="IntroCamera" type="Camera2D" parent="BossArena"]
+enabled = false
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(2240, 704)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+zoom = Vector2(1.5, 1.5)
+limit_left = -40
+limit_top = 20
+limit_right = 2340
+limit_bottom = 1200
+position_smoothing_enabled = true
+script = ExtResource("13_camera")
+
+[node name="HUD" parent="." instance=ExtResource("7_hud")]

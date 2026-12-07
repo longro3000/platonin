@@ -420,10 +420,11 @@ func _chapter_three() -> Chapter:
 	return load(CHAPTER_THREE_PATH)
 
 
-func test_shipped_chapter_three_is_the_bamboo_forest_with_six_levels_before_its_boss_is_made() -> void:
+func test_shipped_chapter_three_is_the_bamboo_forest_with_seven_levels_ending_with_its_boss() -> void:
 	var three := _chapter_three()
 	assert_eq(three.number, 3)
-	assert_eq(three.levels.size(), 6)
+	assert_eq(three.levels.size(), 7)
+	assert_true(three.is_boss(three.levels[-1]), "the last level is the boss level")
 	assert_eq(three.backdrop, "res://scenes/bamboo_backdrop.tscn")
 	assert_eq(three.map_stops.size(), three.levels.size())
 	for path in three.levels:
@@ -449,6 +450,15 @@ func test_chapter_three_floors_are_moss_and_its_walkways_bamboo() -> void:
 		assert_has(styles, Platform.Style.BAMBOO, path)
 
 
+## A bamboo flings Hopmaru up beside a walkway on either side: true when platform p's near edge is in reach of x.
+func _beside(p: Platform, x: float) -> bool:
+	return (_left(p) > x and _left(p) - x <= FLING_STEER_REACH) or (_right(p) < x and x - _right(p) <= FLING_STEER_REACH)
+
+
+func _edge_gap(p: Platform, x: float) -> float:
+	return _left(p) - x if _left(p) > x else x - _right(p)
+
+
 func test_every_bending_bamboo_stands_on_a_floor_and_flings_up_to_a_walkway() -> void:
 	for path in _chapter_three().levels:
 		var level := _open(path)
@@ -462,14 +472,14 @@ func test_every_bending_bamboo_stands_on_a_floor_and_flings_up_to_a_walkway() ->
 			assert_lte(bamboo.height, PLAIN_JUMP_HEIGHT - 20.0, label + " is a jump up onto")
 			var landings := _still_platforms(level).filter(func(p: Platform) -> bool:
 				return _top(p) > top - bamboo.fling_height + 20.0 and _top(p) < bamboo.position.y - PLAIN_JUMP_HEIGHT \
-					and _left(p) > bamboo.position.x and _left(p) - bamboo.position.x <= FLING_STEER_REACH)
-			assert_eq(landings.size(), 1, label + " flings up beside a walkway out of a jump's reach")
+					and _beside(p, bamboo.position.x))
+			assert_gt(landings.size(), 0, label + " flings up beside a walkway out of a jump's reach")
 			for landing: Platform in landings:
-				assert_gt(_left(landing) - bamboo.position.x, 26.0 + 12.0, label + " rises clear of the walkway's edge")
+				assert_gt(_edge_gap(landing, bamboo.position.x), 26.0 + 12.0, label + " rises clear of the walkway's edge")
 
 
 func test_rope_ninjas_swing_down_to_a_standing_ninja_s_height_with_room_to_wait() -> void:
-	for path in _chapter_three().levels:
+	for path in _without_boss(_chapter_three()):
 		var level := _open(path)
 		var ninjas := _children_of_type(level, RopeNinja)
 		assert_gt(ninjas.size(), 0, "%s has rope ninjas" % path)
@@ -484,7 +494,7 @@ func test_rope_ninjas_swing_down_to_a_standing_ninja_s_height_with_room_to_wait(
 func test_chapter_three_brings_more_rope_ninjas_and_never_fewer_enemies() -> void:
 	var counts: Array[int] = []
 	var ninjas: Array[int] = []
-	for path in _chapter_three().levels:
+	for path in _without_boss(_chapter_three()):
 		var level := _open(path)
 		counts.append(_enemies(level).size())
 		ninjas.append(_children_of_type(level, RopeNinja).size())

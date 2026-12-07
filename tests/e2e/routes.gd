@@ -96,6 +96,10 @@ const ROUTES := {
 		"off_route": ["SamuraiStreetE", "SamuraiStreetE2"],  # the street branch; the bot takes the cellar
 	},
 	"res://scenes/levels/level_2_5.tscn": {},  # the boss arena: StalkerBot fights Tsukikage, then the bot runs on
+	"res://scenes/levels/level_3_7.tscn": {
+		# Out of the tunnel by its bamboo, then the arena: KagariBot fights Kagari, then the bot runs on to the shrine.
+		"springs": [{"bamboo": "BambooOut", "land": "Clearing"}],
+	},
 	"res://scenes/levels/level_2_4.tscn": {
 		# Each raft ends a jump short of the next floor: jump off its far end. The lift is never needed.
 		"jumps": [{"x": 190.0, "on": "StreetA"}, {"x": 1000.0, "on": "RaftA"}, {"x": 1970.0, "on": "RaftB"},
