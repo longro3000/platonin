@@ -110,6 +110,15 @@ func _until_state(state: KagariBrain.State, limit: float = 5.0) -> bool:
 	return boss.brain.state == state
 
 
+## How far sideways Kagari swinging in is when Hopmaru jumps to meet him with a jump slash.
+const JUMP_SLASH_LEAD := 120.0
+
+
+func _block_words() -> Array[Node]:
+	return get_tree().get_nodes_in_group("damage_numbers").filter(
+		func(label: Node) -> bool: return (label as Label).text == "BLOCK")
+
+
 ## On the right ledge's wall end, at his height.
 func _beside_him() -> Vector2:
 	return Vector2(RIGHT_LEDGE.y - 10.0, CLING_Y)
@@ -190,6 +199,30 @@ func test_a_ground_slash_clangs_off_him_and_pushes_hopmaru_back() -> void:
 	assert_eq(boss.health.hp, boss.health.max_hp, "no damage")
 	assert_signal_emitted(boss, "clanged")
 	assert_lt(player.global_position.x, x, "pushed back")
+	assert_eq(_block_words().size(), 1, "BLOCK shows the hit struck home and did nothing")
+	assert_gt((boss.get_node("GuardAura") as GuardAura).flash_amount(), 0.0, "his guard flashes")
+
+
+func test_his_guard_shows_while_he_clings_and_drops_while_he_swings() -> void:
+	await _arena(Vector2(LEFT + 30.0, ON_FLOOR_Y), _quick({"small_fan_speed": 1.0, "big_fan_speed": 1.0,
+		"swing_arc_time": 0.45}))
+	var guard := boss.get_node("GuardAura") as GuardAura
+	assert_false(guard.visible, "not before the fight")
+	boss.start_fight()
+	await wait_seconds(GuardAura.FADE_TIME + 0.05)
+	assert_true(guard.visible, "up while he clings")
+	assert_true(await _until_state(KagariBrain.State.SWING))
+	await wait_seconds(GuardAura.FADE_TIME + 0.05)
+	assert_false(guard.visible, "down mid-swing: his opening")
+
+
+func test_a_star_that_cannot_hurt_him_says_block_too() -> void:
+	await _to_phase_two(Vector2(1300, ON_FLOOR_Y))
+	assert_true(await _until_state(KagariBrain.State.CLING))
+	var hp := boss.health.hp
+	boss.take_hit(2, 1.0)
+	assert_eq(boss.health.hp, hp)
+	assert_eq(_block_words().size(), 1)
 
 
 func test_his_swing_costs_hopmaru_standing_on_a_ledge_under_a_ring_a_heart() -> void:
@@ -223,6 +256,46 @@ func test_hopmaru_on_the_floor_is_safe_from_the_swing() -> void:
 	var hp := player.health.hp
 	await wait_seconds(_swing_time() + 0.1)
 	assert_eq(player.health.hp, hp)
+
+
+func test_a_jump_slash_mid_swing_hurts_him_and_makes_the_rest_of_that_swing_harmless() -> void:
+	await _arena(Vector2(RINGS[1].x, CLING_Y), _quick({"small_fan_speed": 1.0, "big_fan_speed": 1.0,
+		"swing_arc_time": 0.45}))
+	boss.start_fight()
+	assert_true(await _until_state(KagariBrain.State.SWING))
+	var hp := boss.health.hp
+	boss.take_strike(2, -1.0, &"spin")
+	assert_eq(boss.health.hp, hp - 2)
+	assert_eq(_block_words().size(), 0)
+	var hearts := player.health.hp
+	await wait_physics_frames(2)
+	assert_eq((boss.get_node("Visual/Sprite") as AnimatedSprite2D).animation, &"hurt", "he flinches")
+	await wait_seconds(_swing_time())
+	assert_eq(player.health.hp, hearts, "flinching, he swings past Hopmaru under the middle ring")
+
+
+func test_a_real_jump_slash_timed_as_he_swings_in_strikes_him_and_costs_hopmaru_nothing() -> void:
+	await _arena(Vector2(RINGS[2].x - 40.0, CLING_Y), _quick({"small_fan_speed": 1.0, "big_fan_speed": 1.0,
+		"swing_leap_time": 0.2, "swing_arc_time": 0.45}))
+	boss.start_fight()
+	assert_true(await _until_state(KagariBrain.State.SWING))
+	var hp := boss.health.hp
+	var hearts := player.health.hp
+	var jumped := false
+	var slashed := false
+	while boss.brain.is_swinging() and not slashed:
+		var gap := boss.global_position - player.global_position
+		if not jumped and gap.x < JUMP_SLASH_LEAD:
+			jumped = true
+			await _tap(&"jump")
+		elif jumped and gap.length() < player.combat.spin_radius + 10.0:
+			slashed = true
+			await _tap(&"slash")
+		else:
+			await wait_physics_frames(1)
+	await wait_seconds(_swing_time())
+	assert_eq(boss.health.hp, hp - player.combat.spin_damage, "the jump slash lands")
+	assert_eq(player.health.hp, hearts, "and his swing no longer hurts")
 
 
 # --- phase two ---

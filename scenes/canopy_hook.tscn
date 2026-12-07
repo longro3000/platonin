@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://scripts/canopy_hook.gd" id="1_boss"]
 [ext_resource type="Resource" path="res://resources/kagari_tuning.tres" id="2_tuning"]
@@ -8,6 +8,7 @@
 [ext_resource type="Material" path="res://resources/hit_flash_material.tres" id="6_flash"]
 [ext_resource type="Texture2D" path="res://assets/sprites/hook_ring.png" id="7_ring"]
 [ext_resource type="Texture2D" path="res://assets/sprites/slash_arc.png" id="8_arc"]
+[ext_resource type="Script" path="res://scripts/guard_aura.gd" id="9_guard"]
 
 [sub_resource type="AtlasTexture" id="Atlas_idle_0"]
 atlas = ExtResource("3_sheet")
@@ -189,6 +190,11 @@ rotation = -1.5708
 scale = Vector2(2.5, 2.0)
 sprite_frames = SubResource("SpriteFrames_arc")
 animation = &"swing"
+
+[node name="GuardAura" type="Node2D" parent="."]
+position = Vector2(0, -2)
+script = ExtResource("9_guard")
+size = Vector2(52, 64)
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 4

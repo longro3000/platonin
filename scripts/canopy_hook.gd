@@ -1,5 +1,5 @@
 # ABOUTME: Chapter 3's boss, Kagari the Canopy Hook: runs KagariBrain in a walled clearing, throws shuriken waves, swings
-# ABOUTME: ring to ring across the arena, hooks Hopmaru and charges down the rope, lunges and slashes up; ground slashes clang.
+# ABOUTME: ring to ring, hooks and charges down the rope, lunges and slashes up; his GuardAura blocks what can't land.
 class_name CanopyHook
 extends Boss
 
@@ -43,6 +43,7 @@ var kagari_tuning: KagariTuning:
 @onready var _rope: Line2D = $Rope
 @onready var _hook_head: Sprite2D = $HookHead
 @onready var _tell: Label = $Tell
+@onready var _guard: GuardAura = $GuardAura
 
 
 func _ready() -> void:
@@ -94,20 +95,23 @@ func _physics_process(delta: float) -> void:
 	_sprite.play(_pose())
 
 
-## A hit from something that isn't a katana: Hopmaru's shuriken.
+## A hit from something that isn't a katana: Hopmaru's shuriken. A hit that can't land says BLOCK off his guard.
 func take_hit(damage: int, from_direction: float = 0.0) -> void:
 	take_strike(damage, from_direction, &"shuriken")
 
 
 ## Called by his StrikeHurtbox with the kind of attack (see Combat.melee_hit). What lands depends on his phase
-## (KagariBrain.damage_scale); a katana hit that can't land clangs off his blade and pushes Hopmaru back.
+## (KagariBrain.damage_scale); a katana hit that can't land clangs off his guard (BLOCK) and pushes Hopmaru back.
 func take_strike(damage: int, from_direction: float, kind: StringName) -> void:
 	if brain.clangs(kind):
 		_clang(from_direction)
 		return
 	var scale := brain.damage_scale(kind)
 	if scale <= 0.0:
-		HitEffects.sparks(get_parent(), global_position, from_direction, Color(0.6, 0.7, 0.75), 4)
+		if brain.state in [KagariBrain.State.WAITING, KagariBrain.State.DEFEATED]:
+			HitEffects.sparks(get_parent(), global_position, from_direction, Color(0.6, 0.7, 0.75), 4)
+		else:
+			_guard.block(get_parent(), from_direction)
 		return
 	if not health.apply_damage(roundi(damage * scale)):
 		return
@@ -127,8 +131,7 @@ func take_strike(damage: int, from_direction: float, kind: StringName) -> void:
 
 
 func _clang(from_direction: float) -> void:
-	HitEffects.sparks(get_parent(), global_position + Vector2(-from_direction * 12.0, 0), -from_direction,
-		Color(0.95, 0.97, 1.0), 12)
+	_guard.block(get_parent(), from_direction)
 	HitEffects.shake(get_tree(), 0.15)
 	var player := _player()
 	if player:
@@ -202,7 +205,8 @@ func _follow_brain() -> void:
 func _update_hitboxes() -> void:
 	if not is_node_ready():
 		return
-	_set_live(_body, brain.is_swinging())
+	_set_live(_body, brain.swing_hurts())
+	_guard.guarded = brain.is_guarded()
 	_set_live(_blade, brain.is_lunging())
 	_set_live(_rising, brain.is_rising())
 	_tell.visible = brain.state in [KagariBrain.State.FAN_WINDUP, KagariBrain.State.HOOK_WINDUP,
@@ -240,7 +244,9 @@ func _pose() -> StringName:
 			return &"windup"
 		KagariBrain.State.WAVE_PAUSE, KagariBrain.State.LATCH:
 			return &"throw"
-		KagariBrain.State.SWING, KagariBrain.State.RETURN, KagariBrain.State.DROP:
+		KagariBrain.State.SWING:
+			return &"swing" if brain.swing_hurts() else &"hurt"
+		KagariBrain.State.RETURN, KagariBrain.State.DROP:
 			return &"swing"
 		KagariBrain.State.CHARGE:
 			return &"charge"
