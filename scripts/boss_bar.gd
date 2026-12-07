@@ -1,5 +1,5 @@
 # ABOUTME: The boss health bar along the bottom of the HUD: his name, a bar that drains with his health, a mark where
-# ABOUTME: phase two begins, and a fill that turns red once he is in phase two. Hidden until a boss fight starts.
+# ABOUTME: each later phase begins, and a fill that turns red once he is past phase one. Hidden until a fight starts.
 class_name BossBar
 extends Control
 
@@ -14,13 +14,16 @@ const BAR_HEIGHT := 14.0
 var _hp: int = 1
 var _max_hp: int = 1
 var _phase: int = 1
+var _marks: Array[float] = [Boss.PHASE_TWO_AT]
 
 @onready var _name: Label = $Name
 
 
-func show_boss(boss_name: String, hp: int, max_hp: int) -> void:
+## marks are the health fractions (0..1) where his later phases begin.
+func show_boss(boss_name: String, hp: int, max_hp: int, marks: Array[float] = [Boss.PHASE_TWO_AT]) -> void:
 	_name.text = boss_name
 	_phase = 1
+	_marks = marks
 	show_health(hp, max_hp)
 	visible = true
 
@@ -41,9 +44,9 @@ func fill() -> float:
 	return clampf(float(_hp) / _max_hp, 0.0, 1.0)
 
 
-## Where along the bar (0..1) the phase two mark sits.
-func phase_mark_fraction() -> float:
-	return Boss.PHASE_TWO_AT
+## Where along the bar (0..1) the marks for his later phases sit.
+func phase_marks() -> Array[float]:
+	return _marks
 
 
 func fill_color() -> Color:
@@ -54,5 +57,6 @@ func _draw() -> void:
 	var bar := Rect2(0.0, BAR_TOP, size.x, BAR_HEIGHT)
 	draw_rect(bar.grow(3.0), BACK_COLOR)
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * fill(), bar.size.y)), fill_color())
-	var mark_x := bar.size.x * phase_mark_fraction()
-	draw_line(Vector2(mark_x, BAR_TOP - 4.0), Vector2(mark_x, BAR_TOP + BAR_HEIGHT + 4.0), MARK_COLOR, 2.0)
+	for mark in _marks:
+		var mark_x := bar.size.x * mark
+		draw_line(Vector2(mark_x, BAR_TOP - 4.0), Vector2(mark_x, BAR_TOP + BAR_HEIGHT + 4.0), MARK_COLOR, 2.0)

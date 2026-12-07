@@ -141,7 +141,7 @@ func _end_intro() -> void:
 
 func _begin_fight() -> void:
 	var bar: BossBar = _hud.get_node("BossBar")
-	bar.show_boss(_boss.tuning.display_name, _boss.health.hp, _boss.health.max_hp)
+	bar.show_boss(_boss.tuning.display_name, _boss.health.hp, _boss.health.max_hp, _boss.phase_marks())
 	_boss.health_changed.connect(bar.show_health)
 	_boss.phase_changed.connect(bar.show_phase)
 	_boss.start_fight()

@@ -176,7 +176,7 @@ func test_the_bar_marks_half_health_and_turns_red_in_phase_two() -> void:
 	await _enter_arena()
 	await _skip_intro()
 	var bar: BossBar = _hud("BossBar")
-	assert_almost_eq(bar.phase_mark_fraction(), 0.5, 0.001)
+	assert_eq(bar.phase_marks(), [0.5] as Array[float])
 	var calm := bar.fill_color()
 	_boss().take_hit(12, _boss().facing())
 	assert_ne(bar.fill_color(), calm)
