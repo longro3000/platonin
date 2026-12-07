@@ -202,7 +202,10 @@ a pale sun, misty hills and two layers of bamboo); the sky brightens toward morn
 has a mossy forest floor (y 760, `Platform.Style.MOSS`) cut by ravines, lashed bamboo walkways in the canopy (y 480,
 `Platform.Style.BAMBOO`) out of a jump's reach, **bending bamboo** to get up to them, and **rope ninjas**. Its theme is
 **swinging**: every level swings a log (hung from a walkway's underside) among spikes or crumbling planks. Its boss
-level, 3-5, is still to be designed; for now 3-4 ends the chapter.
+level, 3-7, is still to be designed; for now 3-6 ends the chapter. Its last two levels reach further, down into
+**root caves** under the forest floor (`Platform.Style.CAVE`: a rocky rim over dark earth and roots, floor at y 1040,
+reached through sinkholes, left by a bending bamboo flinging up through one) and up onto **high ground** (cliffs and
+ridges at y 260, reached by a bamboo standing on a walkway).
 
 | Level | Scene | Enemies | Rope ninjas | What's new |
 |---|---|---|---|---|
@@ -210,6 +213,8 @@ level, 3-5, is still to be designed; for now 3-4 ends the chapter.
 | 3-2 Springing Stalks | `scenes/levels/level_3_2.tscn` | 7 | 2 | two bamboos in a row with an island between, crumbling planks over a ravine, a log, a third bamboo up to the gate's guarded walkway, the secret heart |
 | 3-3 Canopy Walk | `scenes/levels/level_3_3.tscn` | 8 | 3 | a guarded walkway, a log and spikes on the floor below, the gate up on a guarded mossy ledge |
 | 3-4 Misty Ravine | `scenes/levels/level_3_4.tscn` | 8 | 3 | a log, a bamboo raft over the ravine, an archer guarding a ninja's walkway, a last bamboo up to a walkway ending in a cliff; **hidden gate** in its cracked face |
+| 3-5 Root Hollow | `scenes/levels/level_3_5.tscn` | 9 | 3 | a sinkhole into a root cave (a log, a samurai, a ninja), a bamboo flinging back out, bamboos up a walkway to a cliff; **hidden gate** in the cracked face of the crag at the cliff's end |
+| 3-6 Ridge Tunnel | `scenes/levels/level_3_6.tscn` | 9 | 3 | bamboos up to a ridge, crumbling planks over a gorge, down to the floor and a sinkhole into the tunnel: a log, then a ninja swinging in before the gate |
 
 - **Bending bamboo** (`scenes/bending_bamboo.tscn`): a springy stalk 80px tall with a leafy, lashed top. Standing on
   the top bends it down 20px over 0.4s, then it **flings Hopmaru 260px up**, whether or not jump is held (a launch,
@@ -406,7 +411,7 @@ pixel, one block per frame):
 | `tsukikage.pxl`, `stalker_fx.pxl` | `assets/sprites/*.png` (sheets) | Tsukikage (24x24 frames, drawn at 2x), a falling roof tile and his chain's weight |
 | `mountains.pxl`, `moon.pxl`, `village.pxl` | `assets/background/*.png` | parallax layers in `scenes/backdrop.tscn` |
 | `grove.pxl`, `sun.pxl` | `assets/background/*.png` | the bamboo grove and dawn sun in `scenes/bamboo_backdrop.tscn` (the hills reuse the mountains, tinted green) |
-| `forest_tiles.pxl` | `assets/tiles/*.png` | `Platform` styles MOSS (forest floor) and BAMBOO (lashed walkways) |
+| `forest_tiles.pxl` | `assets/tiles/*.png` | `Platform` styles MOSS (forest floor), BAMBOO (lashed walkways) and CAVE (root caves) |
 | `bamboo.pxl` | `assets/bamboo/*.png` | the bending bamboo's stalk and leafy top, and the leaves over a rope ninja's anchor |
 | `rope_ninja.pxl` | `assets/sprites/rope_ninja.png` (sheet) | the rope ninja (perch, windup, swing, hang, climb, hurt) |
 
