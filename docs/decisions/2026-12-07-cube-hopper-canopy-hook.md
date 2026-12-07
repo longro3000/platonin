@@ -71,6 +71,21 @@ frozen in the air when the hook caught him mid-jump. Agreed changes:
   be used to wait the fight out.
 - Stars fade at 560px (was 640px) to suit the smaller arena.
 
+## Revision: a guard you can see, and a swing you can catch (2026-12-07)
+Nguyen Bui asked for the swing to be catchable with a timed jump slash, and for the hits that do nothing to look
+like it: the player should see Kagari is guarded, and see the hit land and be blocked.
+- **Swing opening:** mid-swing the opening hits (air spin, dash slash, dive strike) land on him. A hit that lands
+  mid-swing makes him flinch (his hurt pose): the rest of that swing can't hurt Hopmaru, so a well-timed hop and
+  spin never trades a heart for 2 damage. A full jump sails over the arc; a short hop meets it.
+- **Guard shell (`GuardAura`):** a reusable node, a six-sided steel shell with a dark rim, shown while
+  `KagariBrain.is_guarded()` (no katana strike can land) and fading out for his openings. Chosen over tinting his
+  sprite so it reads the same on any foe and against both the misty backdrop and dark stone.
+- **BLOCK (`HitEffects.blocked`):** every hit that does no damage during the fight (a clang, or a star in phases two
+  and three) flashes the shell white and shows BLOCK, a deflecting arc toward the striker and sparks thrown back.
+  Before the fight and after his defeat, hits stay a few grey sparks.
+- Alternative considered: a shell that tracks only the ground slash (always up). Rejected: it would never drop, so
+  it couldn't show the player when his openings come.
+
 ## Related Code
 - Kagari: `scripts/kagari_brain.gd`, `scripts/kagari_tuning.gd`, `resources/kagari_tuning.tres`,
   `scripts/canopy_hook.gd`, `scenes/canopy_hook.tscn`, `scripts/strike_hurtbox.gd` (katana hit kinds from
@@ -80,3 +95,5 @@ frozen in the air when the hook caught him mid-jump. Agreed changes:
   `scripts/player.gd`, `scripts/skill_demo.gd`, the `hook` and `move_up` actions in `project.godot`.
 - Tests: `tests/unit/test_kagari_brain.gd`, `tests/unit/test_hook_aim.gd`, `tests/unit/test_hook_swing.gd`,
   `tests/integration/test_canopy_hook.gd`, `tests/integration/test_hook.gd`, `tests/e2e/kagari_bot.gd`, `tests/e2e/hook.gd`.
+- Guarded foes: `scripts/guard_aura.gd`, `scripts/block_flash.gd`, `HitEffects.blocked` in `scripts/hit_effects.gd`,
+  `DamageNumber.setup_word`; tests `tests/integration/test_guard_aura.gd`, `tests/e2e/kagari_guard.gd`.

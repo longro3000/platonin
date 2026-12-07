@@ -150,12 +150,14 @@ middle, each in shuriken range of its wall; he clings to the walls at their heig
 carry the **hook rings** he swings from. The bar has two marks: he roars into a new phase at 2/3 and 1/3 of his
 health. Each of his attacks costs one heart; touching him is harmless. A dash slips through his stars, his swing
 and his lunge. **Ground katana slashes clang off him in every phase** (no damage, a small push
-back): only air spins and dash slashes (2 damage), and in phase one shuriken, get through.
+back): only air spins and dash slashes (2 damage), and in phase one shuriken, get through. A steel **guard shell**
+shimmers around him while no katana strike can land, and drops for his openings (his swing, his stun, all of phase
+three); any hit that does nothing flashes the shell and says **BLOCK** (see Guarded foes).
 
 | Phase | Move | Wind-up | What it does | Answer |
 |---|---|---|---|---|
 | 1 | Shuriken waves | 0.5s "!" | from the wall: a 3-star fan, then a faster 5-star fan, aimed at Hopmaru; stars fade out 560px from his hand | dash through (from the ledge by his wall, throwing back at him between waves) |
-| 1 | Swing | - | after the big wave: a leap off the wall, three short arcs ring to ring (0.45s each), a leap onto the other wall; each arc dips to ledge height under its ring | dash through an arc, or drop off the ledge: the floor is below his reach |
+| 1 | Swing | - | after the big wave: a leap off the wall, three short arcs ring to ring (0.45s each), a leap onto the other wall; each arc dips to ledge height under its ring | dash through an arc, drop off the ledge (the floor is below his reach), or meet an arc with a short hop and an air spin: it lands for 2, and flinching, he swings on harmlessly to the wall |
 | 2 | Hook charge | 0.7s "!", then a glowing rope for 0.45s | his hook always latches on Hopmaru (who still runs and jumps freely), then he charges down the rope, homing in faster than Hopmaru runs | dash as he arrives: he flies past, crashes and is stunned for 1.5s; air spin or dash slash him. Otherwise a heart, and he goes back to a wall |
 | 3 | Lunge | 0.5s "!" | drops to the floor, walks up and lunges 130px with his blade | dash through it, then air spin or dash slash him in his 0.9s recovery |
 | 3 | Rising slash | 0.15s | catches Hopmaru jumping at him while he is ready (not recovering) | only jump at him while he recovers |
@@ -307,6 +309,11 @@ generators live in `tools/levels/` (`python3 tools/levels/make_chapter2.py`, run
   hitting everything on both sides (2 damage, 44px radius). Every jump or fall allows 1 spin right away; after
   0.4s in the air a 2nd unlocks; never more than 2 per stay in the air, and landing resets the count. Spins
   share the katana cooldown.
+- **Guarded foes:** a foe whose guard is up wears a shimmering steel shell (`GuardAura`, `scripts/guard_aura.gd`):
+  every katana strike on it will be blocked. A hit that strikes home but does no damage flashes the shell white and
+  says **BLOCK** in steel blue over the foe, with an arc springing toward the striker and sparks thrown back
+  (`HitEffects.blocked`, `scripts/block_flash.gd`), so it is clear the hit landed and was stopped. Kagari wears one;
+  any foe can, by keeping `guarded` in step with its rules and calling `block()` on a hit it shrugs off.
 - **Shuriken:** flies in a straight line for 256px (8 character lengths), 1 damage, stopped by walls.
 - **Training dummies:** 3 HP, walk-through targets placed on the route.
 - **Hopmaru's health:** 5 hearts (HUD, top left). A hit knocks him back, stuns him briefly, then
@@ -425,6 +432,8 @@ screen shake, and a fade-out on defeat.
   from within range, turns and dashes through his stars, dashes off the ledge once his big wave is out and waits
   out the swing on the floor beside the next ledge; dashes as his hook charge arrives and air spins him while he is
   stunned; dashes through his lunge and air spins him in his recovery
+- `tests/e2e/kagari_guard.gd` — in 3-7 with real keys: J beside Kagari on his wall must say BLOCK and do nothing;
+  then from the left ledge, a short hop and J as his last arc swings in must strike him and cost Hopmaru no heart
 - `tests/e2e/hook.gd` — in 3-7 with real keys: I must do nothing before the Hook is learned; once learned, W + I must
   catch the shrine ring overhead, swing Hopmaru a rope's length below it, and Space must let go and land him
 - `tests/e2e/dive_strike.gd` — Down + C in the air must spin before the skill is learned; once learned, S + C in the
