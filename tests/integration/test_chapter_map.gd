@@ -252,6 +252,22 @@ func test_stops_are_laid_out_from_the_chapter() -> void:
 		assert_eq(map.stops()[i].position, chapter.map_stops[i])
 
 
+func test_every_chapter_s_stops_and_names_fit_on_screen_centred_under_their_stops() -> void:
+	var campaign: Campaign = load("res://resources/campaign.tres")
+	var screen := Rect2(Vector2.ZERO, Vector2(
+		ProjectSettings.get_setting("display/window/size/viewport_width"),
+		ProjectSettings.get_setting("display/window/size/viewport_height")))
+	for shown: Chapter in campaign.chapters:
+		await _open_map("", shown.levels[0])
+		assert_eq(map.chapter, shown)
+		for stop in map.stops():
+			var name_box := (stop.get_node("Name") as Label).get_global_rect()
+			var where := "%s on chapter %d's map" % [stop.label_text().replace("\n", " "), shown.number]
+			assert_true(screen.encloses(name_box), "%s fits on screen (%s)" % [where, name_box])
+			assert_almost_eq(name_box.get_center().x, stop.global_position.x, 1.0, where + " is centred under its stop")
+		map.free()
+
+
 func test_each_chapter_shows_its_own_backdrop() -> void:
 	_clear_chapter_one()
 	var two: Chapter = load(CHAPTER_TWO_PATH)
