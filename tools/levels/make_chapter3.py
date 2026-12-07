@@ -1,10 +1,13 @@
-# ABOUTME: Writes chapter 3's level scenes (bamboo forest: mossy floors, canopy walkways, bending bamboo, rope ninjas)
-# ABOUTME: from compact specs. Run from the project root: python3 tools/levels/make_chapter3.py (then reimport in Godot).
+# ABOUTME: Writes chapter 3's level scenes (bamboo forest: mossy floors, canopy walkways, bending bamboo, rope ninjas,
+# ABOUTME: root caves and high ground) from compact specs. Run from the project root: python3 tools/levels/make_chapter3.py (then reimport in Godot).
 import sys
 import os
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
-STONE, MOSS, BAMBOO, WOOD = 2, 3, 4, 1
+STONE, MOSS, BAMBOO, WOOD, CAVE = 2, 3, 4, 1, 5
 FLOOR, CANOPY = 760, 480
+# Root caves under the forest floor: the floor above them is a slab down to SLAB_BOTTOM, their floor is at CAVE_FLOOR
+# (280px down, so a bending bamboo in the cave flings up through a sinkhole onto the forest floor beside it).
+SLAB_BOTTOM, CAVE_FLOOR = 800, 1040
 ROPE = 170          # rope ninja rope_length: the bottom of his swing is a standing ninja's height over the floor
 HEADER = '''[gd_scene load_steps=%d format=3]
 
@@ -37,6 +40,10 @@ TOP_Y = 140
 BOTTOM_Y = 900
 KILL_Y = 1000
 RAVINE_SHADE = "Color(0.1, 0.17, 0.13, 0.94)"
+CAVE_SHADE = "Color(0.06, 0.05, 0.07, 0.97)"
+# Levels with root caves reach further down: the camera and the kill line go below the cave floor.
+DEEP_BOTTOM = 1200
+DEEP_KILL = 1300
 
 
 def num(v):
@@ -52,15 +59,20 @@ def level(spec):
         + (FALSE_WALL_RESOURCE if "secret" in spec or "gate_wall" in spec else "") \
         + (SECRET_RESOURCE if "secret" in spec else "")
     out = [header % (header.count("[ext_resource") + 1)]
-    out.append('[node name="%s" type="Node2D"]\nscript = ExtResource("1_level")\nkill_y = %s.0\nchapter = ExtResource("8_chapter")\nlevel_title = "%s"\n' % (spec["root"], KILL_Y, spec["title"]))
+    kill = spec.get("kill", KILL_Y)
+    out.append('[node name="%s" type="Node2D"]\nscript = ExtResource("1_level")\nkill_y = %s.0\nchapter = ExtResource("8_chapter")\nlevel_title = "%s"\n' % (spec["root"], kill, spec["title"]))
     out.append('[node name="Backdrop" parent="." instance=ExtResource("6_backdrop")]\nposition = Vector2(0, 200)\ntint = Color(%s, %s, %s, 1)\n' % spec["tint"])
     for name, left, right in spec.get("ravines", []):
-        out.append('[node name="%s" type="ColorRect" parent="."]\noffset_left = %s.0\noffset_top = %s.0\noffset_right = %s.0\noffset_bottom = %s.0\nmouse_filter = 2\ncolor = %s\n' % (name, left, FLOOR, right, KILL_Y, RAVINE_SHADE))
+        out.append('[node name="%s" type="ColorRect" parent="."]\noffset_left = %s.0\noffset_top = %s.0\noffset_right = %s.0\noffset_bottom = %s.0\nmouse_filter = 2\ncolor = %s\n' % (name, left, FLOOR, right, kill, RAVINE_SHADE))
+    for name, left, right, top, bottom in spec.get("caves", []):
+        # The dark of a root cave, behind its walls and floor.
+        out.append('[node name="%s" type="ColorRect" parent="."]\noffset_left = %s.0\noffset_top = %s.0\noffset_right = %s.0\noffset_bottom = %s.0\nmouse_filter = 2\ncolor = %s\n' % (name, left, top, right, bottom, CAVE_SHADE))
     out.append('[node name="SpawnPoint" type="Marker2D" parent="."]\nposition = %s\n' % vec(*spec["spawn"]))
-    tops, spans = {}, {}
+    tops, spans, bottoms = {}, {}, {}
     for p in spec["platforms"]:
         name, left, right, top, bottom, style = p[:6]
         tops[name] = top
+        bottoms[name] = bottom
         spans[name] = (left, right)
         w, h = right - left, bottom - top
         lines = ['[node name="%s" parent="." instance=ExtResource("3_platform")]' % name,
@@ -75,8 +87,10 @@ def level(spec):
         spans[name] = (left, right)
         out.append('[node name="%s" parent="." instance=ExtResource("3_platform")]\nposition = %s\nsize = %s\nstyle = %d\ntravel = %s\ntravel_speed = %s.0\nend_pause = %s\n' % (
             name, vec((left + right) / 2, top + 16), vec(right - left, 32), BAMBOO, vec(*travel), speed, pause))
-    for name, left, right in spec.get("crumbles", []):
-        out.append('[node name="%s" parent="." instance=ExtResource("20_crumble")]\nposition = %s\nwidth = %s.0\n' % (name, vec((left + right) / 2, FLOOR + 8), right - left))
+    for crumble in spec.get("crumbles", []):
+        name, left, right = crumble[:3]
+        top = crumble[3] if len(crumble) > 3 else FLOOR
+        out.append('[node name="%s" parent="." instance=ExtResource("20_crumble")]\nposition = %s\nwidth = %s.0\n' % (name, vec((left + right) / 2, top + 8), right - left))
     for name, x, on, height in spec.get("bamboos", []):
         left, right = spans[on]
         assert left < x < right, (name, on)
@@ -94,10 +108,13 @@ def level(spec):
         left, right = spans[on]
         assert left < x - width / 2 and x + width / 2 < right, (name, on)
         out.append('[node name="%s" parent="." instance=ExtResource("17_spikes")]\nposition = %s\nwidth = %s.0\n' % (name, vec(x, tops[on]), width))
-    for name, x, ceiling, swing, phase in spec.get("logs", []):
-        # Hung from a walkway's underside (canopy bottom) so its hitbox swings through a standing player's middle.
-        anchor_y = tops[ceiling] + 32
-        rope = FLOOR - 16 + 6 - anchor_y
+    for log in spec.get("logs", []):
+        name, x, ceiling, swing, phase = log[:5]
+        # Hung from a walkway's or slab's underside so its hitbox swings through the middle of a player standing on the
+        # floor below (the forest floor, or the named floor).
+        floor_top = tops[log[5]] if len(log) > 5 else FLOOR
+        anchor_y = bottoms[ceiling]
+        rope = floor_top - 16 + 6 - anchor_y
         lines = ['[node name="%s" parent="." instance=ExtResource("19_log")]' % name, "position = %s" % vec(x, anchor_y),
                  "rope_length = %s.0" % rope, "swing_degrees = %s.0" % swing]
         if phase:
@@ -115,7 +132,7 @@ def level(spec):
     gx, on = spec["goal"]
     out.append('[node name="Goal" parent="." instance=ExtResource("4_goal")]\nposition = %s\n' % vec(gx, tops[on] - 56))
     out.append('[node name="Player" parent="." instance=ExtResource("2_player")]\n')
-    out.append('[node name="Camera2D" type="Camera2D" parent="Player"]\nzoom = Vector2(1.5, 1.5)\nlimit_left = -40\nlimit_top = %d\nlimit_right = %d\nlimit_bottom = %d\nposition_smoothing_enabled = true\nscript = ExtResource("13_camera")\n' % (TOP_Y, spec["width"] + 40, BOTTOM_Y))
+    out.append('[node name="Camera2D" type="Camera2D" parent="Player"]\nzoom = Vector2(1.5, 1.5)\nlimit_left = -40\nlimit_top = %d\nlimit_right = %d\nlimit_bottom = %d\nposition_smoothing_enabled = true\nscript = ExtResource("13_camera")\n' % (spec.get("top", TOP_Y), spec["width"] + 40, spec.get("bottom", BOTTOM_Y)))
     out.append('[node name="HUD" parent="." instance=ExtResource("7_hud")]\n')
     return "\n".join(out)
 
@@ -127,12 +144,34 @@ def wall_r(x):
     return ("WallRight", x, x + 40, -100, KILL_Y, STONE)
 
 
+# The outer walls of a level that reaches down into root caves.
+WALL_L_DEEP = ("WallLeft", -40, 0, -100, DEEP_KILL, STONE)
+
+
+def wall_r_deep(x):
+    return ("WallRight", x, x + 40, -100, DEEP_KILL, STONE)
+
+
 def floor(name, left, right):
     return (name, left, right, FLOOR, KILL_Y, MOSS)
 
 
 def canopy(name, left, right):
     return (name, left, right, CANOPY, CANOPY + 32, BAMBOO)
+
+
+def ground(name, left, right, top=FLOOR):
+    """Moss ground (or a cliff, with a higher top) solid down past a deep level's kill line."""
+    return (name, left, right, top, DEEP_KILL, MOSS)
+
+
+def slab(name, left, right):
+    """The forest floor as a slab over a root cave."""
+    return (name, left, right, FLOOR, SLAB_BOTTOM, MOSS)
+
+
+def cave(name, left, right):
+    return (name, left, right, CAVE_FLOOR, DEEP_KILL, CAVE)
 
 
 # A bending bamboo stands 60px short of its canopy's left end, 80px tall (a jump up onto it); its fling tops out
@@ -236,6 +275,60 @@ LEVELS = {
       ("samurai", "SamuraiGate", 5120, "CanopyD"), ("archer", "ArcherGate", 5280, "CanopyD")],
     "gate_wall": ("GateCliff", 5400, 5580, 380, 480, (0, 80)),
     "goal": (5490, "CanopyD"),
+  },
+  # Under and over the forest: a sinkhole drops into a root cave (a log, a ninja), a bamboo flings back out, then
+  # bamboos climb a walkway to a cliff; the gate hides in the cracked face of the crag at the cliff's end.
+  "level_3_5.tscn": {
+    "root": "RootHollow", "title": "Root Hollow", "tint": ("0.98", "0.98", "0.95"), "spawn": (100, 720),
+    "width": 5600, "top": 20, "bottom": DEEP_BOTTOM, "kill": DEEP_KILL,
+    "caves": [("Hollow", 1000, 2500, FLOOR, CAVE_FLOOR)],
+    "platforms": [WALL_L_DEEP, ground("FloorA", 0, 1000), cave("CaveA", 1000, 2500), slab("SlabB", 1300, 2400),
+      ground("FloorC", 2500, 3900), canopy("CanopyD", 3160, 3900), ground("Cliff", 3900, 5600, 260),
+      # The crag: the gate's chamber in its face, at cliff-top height (5400..5580, 140..260).
+      ("CragTop", 5400, 5600, 100, 140, MOSS), ("CragFace", 5580, 5600, 140, 260, MOSS),
+      wall_r_deep(5600)],
+    "bamboos": [("BambooCave", 2440, "CaveA", 80), ("BambooD", 3100, "FloorC", 80), ("BambooE", 3840, "CanopyD", 80)],
+    "spikes": [("SpikesFloorA", 300, "FloorA", 64), ("SpikesCliff", 4700, "Cliff", 64)],
+    "logs": [("LogCave", 1700, "SlabB", 40, 0, "CaveA")],
+    "things": [("lantern", "LanternStart", 160, "FloorA"), ("lantern", "LanternCave", 1100, "CaveA"),
+      ("lantern", "LanternGate", 5340, "Cliff"),
+      ("samurai", "SamuraiFloorA", 520, "FloorA"),
+      ("ninja", "NinjaFloorA", 800, "FloorA"),
+      ("samurai", "SamuraiCave", 1400, "CaveA"),
+      ("ninja", "NinjaCave", 2150, "CaveA"),
+      ("samurai", "SamuraiFloorC", 2800, "FloorC"),
+      ("archer", "ArcherCanopyD", 3500, "CanopyD"),
+      ("ninja", "NinjaCliff", 4300, "Cliff"),
+      ("samurai", "SamuraiGate", 5080, "Cliff"), ("archer", "ArcherGate", 5260, "Cliff")],
+    "gate_wall": ("GateCrag", 5400, 5580, 140, 260, (0, 40)),
+    "goal": (5490, "Cliff"),
+  },
+  # Up first: bamboos to a walkway and on to a ridge, crumbling planks over the gorge to the next ridge, down by a
+  # walkway to the floor, then a sinkhole into the tunnel under the forest, where a ninja swings in before the gate.
+  "level_3_6.tscn": {
+    "root": "RidgeTunnel", "title": "Ridge Tunnel", "tint": ("1", "1", "0.98"), "spawn": (100, 720),
+    "width": 6000, "top": 20, "bottom": DEEP_BOTTOM, "kill": DEEP_KILL,
+    "ravines": [("Gorge", 2900, 3140)],
+    "caves": [("Tunnel", 4700, 6000, FLOOR, CAVE_FLOOR)],
+    "platforms": [WALL_L_DEEP, ground("FloorA", 0, 1200), canopy("CanopyA", 1160, 2000),
+      ground("Ridge", 2000, 2900, 260), ground("Ridge2", 3140, 3800, 260), canopy("CanopyC", 3800, 4200),
+      ground("FloorC", 3800, 4700), cave("TunnelFloor", 4700, 6000), slab("SlabD", 5000, 6000),
+      wall_r_deep(6000)],
+    "bamboos": [("BambooA", 1100, "FloorA", 80), ("BambooB", 1940, "CanopyA", 80)],
+    "crumbles": [("CrumbleGorgeA", 2900, 3020, 260), ("CrumbleGorgeB", 3020, 3140, 260)],
+    "spikes": [("SpikesRidge", 2700, "Ridge", 64)],
+    "logs": [("LogTunnel", 5150, "SlabD", 40, 0, "TunnelFloor")],
+    "things": [("lantern", "LanternStart", 160, "FloorA"), ("lantern", "LanternRidge", 2050, "Ridge"),
+      ("lantern", "LanternTunnel", 4760, "TunnelFloor"),
+      ("samurai", "SamuraiFloorA", 500, "FloorA"),
+      ("archer", "ArcherCanopyA", 1450, "CanopyA"),
+      ("ninja", "NinjaCanopyA", 1750, "CanopyA"),
+      ("samurai", "SamuraiRidge", 2400, "Ridge"),
+      ("ninja", "NinjaRidge2", 3450, "Ridge2"),
+      ("samurai", "SamuraiFloorC", 4450, "FloorC"),
+      ("samurai", "SamuraiGate", 5500, "TunnelFloor"),
+      ("ninja", "NinjaTunnel", 5750, "TunnelFloor"), ("archer", "ArcherGate", 5880, "TunnelFloor")],
+    "goal": (5950, "TunnelFloor"),
   },
 }
 

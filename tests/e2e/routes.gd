@@ -135,6 +135,19 @@ const ROUTES := {
 		"rides": [{"platform": "RaftA", "from": "FloorA", "wait_x": 1260.0}],
 		"springs": [{"bamboo": "BambooB", "land": "CanopyB"}, {"bamboo": "BambooD", "land": "CanopyD"}],
 	},
+	"res://scenes/levels/level_3_5.tscn": {
+		# Off FloorA's end into the root cave, past its log, then out by the cave's bamboo and up to the cliff.
+		"jumps": [{"x": 230.0, "on": "FloorA"}, {"x": 4630.0, "on": "Cliff"}],
+		"dashes": [{"x": 1490.0, "on": "CaveA", "log": "LogCave", "when": 0.583}],
+		"springs": [{"bamboo": "BambooCave", "land": "FloorC"}, {"bamboo": "BambooD", "land": "CanopyD"},
+			{"bamboo": "BambooE", "land": "Cliff"}],
+	},
+	"res://scenes/levels/level_3_6.tscn": {
+		# Up to the ridges, across the crumbling planks, down to the floor and into the tunnel past its log.
+		"springs": [{"bamboo": "BambooA", "land": "CanopyA"}, {"bamboo": "BambooB", "land": "Ridge"}],
+		"jumps": [{"x": 2630.0, "on": "Ridge"}],
+		"dashes": [{"x": 4940.0, "on": "TunnelFloor", "log": "LogTunnel", "when": 0.583}],
+	},
 }
 
 

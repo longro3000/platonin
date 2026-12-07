@@ -420,10 +420,10 @@ func _chapter_three() -> Chapter:
 	return load(CHAPTER_THREE_PATH)
 
 
-func test_shipped_chapter_three_is_the_bamboo_forest_with_four_levels_before_its_boss_is_made() -> void:
+func test_shipped_chapter_three_is_the_bamboo_forest_with_six_levels_before_its_boss_is_made() -> void:
 	var three := _chapter_three()
 	assert_eq(three.number, 3)
-	assert_eq(three.levels.size(), 4)
+	assert_eq(three.levels.size(), 6)
 	assert_eq(three.backdrop, "res://scenes/bamboo_backdrop.tscn")
 	assert_eq(three.map_stops.size(), three.levels.size())
 	for path in three.levels:
@@ -536,3 +536,36 @@ func test_every_chapter_three_level_swings_logs_among_other_obstacles() -> void:
 		assert_gt(_children_of_type(level, SwingingLog).size(), 0, "%s: a swinging log" % path)
 		var others := _children_of_type(level, Spikes).size() + _children_of_type(level, CrumblingFloor).size()
 		assert_gt(others, 0, "%s: spikes or crumbling planks too" % path)
+
+
+# --- chapter 3's last levels: under the forest floor and up on high ground ---
+
+## Root caves: cave floors this far or more below the forest floor (y 760).
+const CAVE_BELOW := 1000.0
+## High ground: still platforms with tops this high or higher, above the canopy walkways (y 480).
+const HIGH_GROUND := 300.0
+const DEEP_LEVELS := ["res://scenes/levels/level_3_5.tscn", "res://scenes/levels/level_3_6.tscn"]
+
+
+func test_chapter_three_s_last_levels_go_both_underground_and_up_to_high_ground() -> void:
+	for path in DEEP_LEVELS:
+		var level := _open(path)
+		var caves := _still_platforms(level).filter(func(p: Platform) -> bool:
+			return p.style == Platform.Style.CAVE and _top(p) >= CAVE_BELOW)
+		var heights := _still_platforms(level).filter(func(p: Platform) -> bool: return _top(p) <= HIGH_GROUND)
+		assert_gt(caves.size(), 0, "%s: a root cave under the forest floor" % path)
+		assert_gt(heights.size(), 0, "%s: high ground above the walkways" % path)
+
+
+func test_the_last_level_s_gate_waits_in_a_tunnel_where_a_rope_ninja_swings() -> void:
+	var level := _open(DEEP_LEVELS[-1])
+	var gate := level.goal.global_position
+	var floor := _floor_at(level, gate.x, gate.y + 56.0)
+	assert_not_null(floor, "the gate stands on a floor")
+	if floor:
+		assert_eq(floor.style, Platform.Style.CAVE, "a cave floor")
+		assert_gte(_top(floor), CAVE_BELOW, "under the forest floor")
+	var tunnel_ninjas := _children_of_type(level, RopeNinja).filter(func(ninja: RopeNinja) -> bool:
+		var under := _floor_of(level, ninja)
+		return under != null and under.style == Platform.Style.CAVE and absf(ninja.anchor().x - gate.x) <= 600.0)
+	assert_gt(tunnel_ninjas.size(), 0, "a rope ninja swings in the tunnel before the gate")
