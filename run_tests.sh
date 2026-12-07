@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ABOUTME: Runs every Cube Hopper test suite: GUT unit + integration tests, then the headless e2e runs (level 1, chapters 1
-# ABOUTME: to 3, reset, touch, sight, controls, skills, a lost run, a secret heart, ledge peek, bosses). Non-zero on failure.
+# ABOUTME: to 3, reset, touch, sight, controls, skills, a lost run, a secret heart, ledge peek, bosses, hook). Non-zero on fail.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -57,3 +57,9 @@ godot --headless --fixed-fps 60 -s res://tests/e2e/beat_boss.gd -- 1
 
 echo "== End-to-end boss fight, chapter 2 =="
 godot --headless --fixed-fps 60 -s res://tests/e2e/beat_boss.gd -- 2
+
+echo "== End-to-end boss fight, chapter 3 =="
+godot --headless --fixed-fps 60 -s res://tests/e2e/beat_boss.gd -- 3
+
+echo "== End-to-end hook =="
+godot --headless --fixed-fps 60 -s res://tests/e2e/hook.gd

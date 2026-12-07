@@ -1,4 +1,4 @@
-# ABOUTME: End-to-end boss fight of a chapter (`-- 2` for chapter 2, else 1) with real key presses, at rage 3: the gate shuts,
+# ABOUTME: End-to-end boss fight of a chapter (`-- 2` or `-- 3`, else 1) with real key presses, at rage 3: the gate shuts,
 # ABOUTME: the intro holds Hopmaru, the bot beats the boss in both phases, his skill card shows, the goal is reached.
 extends SceneTree
 

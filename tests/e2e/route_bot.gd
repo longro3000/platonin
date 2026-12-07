@@ -6,6 +6,7 @@ extends RefCounted
 const Routes := preload("res://tests/e2e/routes.gd")
 const WardenBot := preload("res://tests/e2e/warden_bot.gd")
 const StalkerBot := preload("res://tests/e2e/stalker_bot.gd")
+const KagariBot := preload("res://tests/e2e/kagari_bot.gd")
 ## Look this far ahead of the player's center for an obstacle to hop.
 const OBSTACLE_PROBE := 24.0
 ## Board a moving platform once it has sat still at its start for this many frames (so the bot jumps during
@@ -454,10 +455,13 @@ func _fight(enemy: Enemy) -> void:
 		_attack_wait = ATTACK_GAP_FRAMES
 
 
-## The bot that fights this level's boss (Tsukikage's own, or the Warden's for chapter 1 and levels without a boss).
+## The bot that fights this level's boss (Tsukikage's or Kagari's own, or the Warden's for chapter 1 and levels without
+## a boss).
 static func _boss_bot_for(fresh: Level) -> RefCounted:
 	if fresh.boss_arena and fresh.boss_arena.boss() is RoofStalker:
 		return StalkerBot.new(fresh)
+	if fresh.boss_arena and fresh.boss_arena.boss() is CanopyHook:
+		return KagariBot.new(fresh)
 	return WardenBot.new(fresh)
 
 
@@ -470,6 +474,9 @@ func _fight_boss() -> void:
 		_start_jump()
 	if press.slash and _attack_wait == 0:
 		_tap(&"slash")
+		_attack_wait = ATTACK_GAP_FRAMES
+	if press.get("throw", false) and _attack_wait == 0:
+		_tap(&"throw")
 		_attack_wait = ATTACK_GAP_FRAMES
 
 
