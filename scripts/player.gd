@@ -32,8 +32,6 @@ const HOOK_ROPE_COLOR := Color(0.94, 0.49, 0.34)
 var health: Health
 ## Off while a cutscene (a boss intro) holds him still: no moves, jumps, dashes or attacks, but he still falls.
 var controls_enabled: bool = true
-## On while a boss's hook holds him (Kagari's hook charge): he can't walk, jump or fall, but a dash still goes.
-var held_by_hook: bool = false
 
 var _motion: PlatformerMotion
 var _combat: CombatState
@@ -105,7 +103,7 @@ func _physics_process(delta: float) -> void:
 	_pass_through_timer = maxf(_pass_through_timer - delta, 0.0)
 	_update_enemy_collision()
 	var stunned := _hurt_timer > 0.0 or not controls_enabled
-	var hooking_now := not stunned and not held_by_hook and knows_skill(&"hook") and Input.is_action_just_pressed("hook")
+	var hooking_now := not stunned and knows_skill(&"hook") and Input.is_action_just_pressed("hook")
 	if hooking_now:
 		_fire_hook()
 	if _hook_step(delta, stunned, hooking_now):
@@ -116,15 +114,15 @@ func _physics_process(delta: float) -> void:
 		_update_sprite()
 		return
 
-	var input_dir := 0.0 if stunned or held_by_hook else Input.get_axis("move_left", "move_right")
+	var input_dir := 0.0 if stunned else Input.get_axis("move_left", "move_right")
 	var was_dashing := _motion.is_dashing()
 	var was_carrying := _motion.carries_dash()
 	var wall := wall_side()
 	velocity = _motion.step(
 		velocity,
 		input_dir,
-		not stunned and not held_by_hook and Input.is_action_just_pressed("jump"),
-		not stunned and not held_by_hook and Input.is_action_pressed("jump"),
+		not stunned and Input.is_action_just_pressed("jump"),
+		not stunned and Input.is_action_pressed("jump"),
 		is_on_floor(),
 		delta,
 		not stunned and Input.is_action_just_pressed("dash"),
@@ -137,8 +135,6 @@ func _physics_process(delta: float) -> void:
 		dashed.emit()
 	if _combat.is_dive_striking():
 		velocity = Vector2(0.0, combat.dive_strike_speed)
-	if held_by_hook and not _motion.is_dashing():
-		velocity = Vector2.ZERO
 	move_and_slide()
 	_remember_floor()
 	if is_dashing():
@@ -341,12 +337,12 @@ func _in_sight(point: Vector2) -> bool:
 
 
 ## Moves him along a swing or a pull. Returns true when it did, so the usual running and jumping sit this frame out.
-## A hit or a boss's hook knocks him off; Jump lets go of a swing with its speed and a lift, Dash lets go and dashes.
+## A hit knocks him off; Jump lets go of a swing with its speed and a lift, Dash lets go and dashes.
 ## On the frame the Hook catches (just_hooked), a Jump press is the one that comes with Up (W and the Up arrow aim and
 ## jump alike), so it doesn't let go.
 func _hook_step(delta: float, stunned: bool, just_hooked: bool) -> bool:
 	if _swing:
-		if stunned or held_by_hook:
+		if stunned:
 			_let_go(false)
 			return false
 		if Input.is_action_just_pressed("dash"):
@@ -365,7 +361,7 @@ func _hook_step(delta: float, stunned: bool, just_hooked: bool) -> bool:
 		return true
 	if _pull_target:
 		_pull_left -= delta
-		if stunned or held_by_hook or _pull_left <= 0.0 or not is_instance_valid(_pull_target) \
+		if stunned or _pull_left <= 0.0 or not is_instance_valid(_pull_target) \
 				or not _pull_target.is_inside_tree():
 			_pull_target = null
 			return false

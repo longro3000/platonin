@@ -1,5 +1,5 @@
-# ABOUTME: Integration tests for Kagari the Canopy Hook's scene in a small walled arena with walkways and the real player:
-# ABOUTME: shuriken waves, shuriken-only phase 1, clanging ground slashes, the swing, the hook charge and its crash, defeat.
+# ABOUTME: Integration tests for Kagari the Canopy Hook's scene in a walled arena with two ledges, three rings and the real
+# ABOUTME: player: waves, shuriken-only phase 1, clangs, ring-to-ring swings, the hook charge (Hopmaru moving freely), defeat.
 extends GutTest
 
 const PlayerScene := preload("res://scenes/player.tscn")
@@ -8,12 +8,15 @@ const RingScene := preload("res://scenes/hook_ring.tscn")
 const KagariScene := preload("res://scenes/canopy_hook.tscn")
 const FLOOR_Y := 760.0
 const LEFT := 900.0
-const RIGHT := 1900.0
-const CLING_Y := 464.0
-const RING := Vector2(1400, 178)
-## Hopmaru's center standing on the floor, and on the right walkway right next to Kagari's wall.
+const RIGHT := 1660.0
+## Two ledges one jump up; Kagari clings at the height of Hopmaru standing on them.
+const LEDGE_TOP := 670.0
+const CLING_Y := LEDGE_TOP - 16.0
+const LEFT_LEDGE := Vector2(960, 1180)
+const RIGHT_LEDGE := Vector2(1380, 1600)
+const RINGS: Array[Vector2] = [Vector2(1090, 542), Vector2(1280, 542), Vector2(1470, 542)]
+## Hopmaru's center standing on the floor.
 const ON_FLOOR_Y := FLOOR_Y - 16.0
-const WALKWAY_TOP := 480.0
 const ACTIONS := ["move_left", "move_right", "jump", "dash", "slash", "throw"]
 
 var boss: CanopyHook
@@ -51,11 +54,14 @@ func _arena(at: Vector2, timings: Dictionary = {}) -> void:
 	_platform(Vector2((LEFT + RIGHT) / 2.0, FLOOR_Y + 20), Vector2(RIGHT - LEFT + 200, 40))
 	_platform(Vector2(LEFT - 20, FLOOR_Y - 300), Vector2(40, 600))
 	_platform(Vector2(RIGHT + 20, FLOOR_Y - 300), Vector2(40, 600))
-	_platform(Vector2(LEFT + 100, WALKWAY_TOP + 16), Vector2(160, 32))
-	_platform(Vector2(RIGHT - 100, WALKWAY_TOP + 16), Vector2(160, 32))
-	var ring: HookRing = RingScene.instantiate()
-	ring.position = RING
-	_add(ring)
+	for ledge in [LEFT_LEDGE, RIGHT_LEDGE]:
+		_platform(Vector2((ledge.x + ledge.y) / 2.0, LEDGE_TOP + 16), Vector2(ledge.y - ledge.x, 32))
+	var rings: Array[NodePath] = []
+	for ring_at in RINGS:
+		var ring: HookRing = RingScene.instantiate()
+		ring.position = ring_at
+		_add(ring)
+		rings.append(ring.get_path())
 	player = PlayerScene.instantiate()
 	player.position = at
 	_add(player)
@@ -66,7 +72,7 @@ func _arena(at: Vector2, timings: Dictionary = {}) -> void:
 	boss.floor_y = FLOOR_Y
 	boss.cling_y = CLING_Y
 	_add(boss)
-	boss.ring_path = boss.get_path_to(ring)
+	boss.ring_paths = rings
 	boss.prepare(0, LEFT, RIGHT)
 	watch_signals(boss)
 	await wait_physics_frames(3)
@@ -74,7 +80,8 @@ func _arena(at: Vector2, timings: Dictionary = {}) -> void:
 
 ## Every step before the move a test is after, made short.
 func _quick(extra: Dictionary = {}) -> Dictionary:
-	var timings := {"cling_time": 0.1, "fan_windup": 0.1, "wave_pause": 0.1, "swing_time": 0.6, "roar_time": 0.1,
+	var timings := {"cling_time": 0.1, "fan_windup": 0.1, "wave_pause": 0.1, "swing_leap_time": 0.1,
+		"swing_arc_time": 0.25, "roar_time": 0.1,
 		"hook_windup": 0.1, "latch_time": 0.1, "drop_time": 0.1}
 	timings.merge(extra, true)
 	return timings
@@ -103,8 +110,24 @@ func _until_state(state: KagariBrain.State, limit: float = 5.0) -> bool:
 	return boss.brain.state == state
 
 
+## On the right ledge's wall end, at his height.
 func _beside_him() -> Vector2:
-	return Vector2(RIGHT - 70.0, WALKWAY_TOP - 16.0)
+	return Vector2(RIGHT_LEDGE.y - 10.0, CLING_Y)
+
+
+## One frame of meeting his charge: face him, and dash into him once he is close.
+func _dash_at_the_charge() -> void:
+	var toward := 1.0 if boss.global_position.x > player.global_position.x else -1.0
+	if player.facing() != toward and not player.is_dashing():
+		var action := &"move_right" if toward > 0.0 else &"move_left"
+		await _tap(action)
+	elif boss.global_position.distance_to(player.global_position) < 90.0 and not player.is_dashing():
+		await _tap(&"dash")
+	await wait_physics_frames(1)
+
+
+func _swing_time() -> float:
+	return 2.0 * boss.kagari_tuning.swing_leap_time + RINGS.size() * boss.kagari_tuning.swing_arc_time
 
 
 # --- waiting and phase one ---
@@ -140,7 +163,7 @@ func test_his_stars_fade_out_before_they_cross_the_whole_clearing() -> void:
 	assert_true(await _until_state(KagariBrain.State.WAVE_PAUSE))
 	for star: ThrownStar in get_tree().get_nodes_in_group("thrown_stars"):
 		assert_lte(star.landing_spot().distance_to(boss.global_position), boss.kagari_tuning.star_range + 20.0)
-		assert_gt(star.landing_spot().x, LEFT + 200.0, "the far side of the clearing is out of reach")
+		assert_gt(star.landing_spot().x, LEFT + 100.0, "the far corner of the clearing is out of reach")
 
 
 func test_a_shuriken_from_his_height_hurts_him() -> void:
@@ -169,21 +192,36 @@ func test_a_ground_slash_clangs_off_him_and_pushes_hopmaru_back() -> void:
 	assert_lt(player.global_position.x, x, "pushed back")
 
 
-func test_his_swing_costs_hopmaru_standing_in_the_middle_a_heart() -> void:
-	await _arena(Vector2(RING.x, ON_FLOOR_Y), _quick())
+func test_his_swing_costs_hopmaru_standing_on_a_ledge_under_a_ring_a_heart() -> void:
+	await _arena(Vector2(RINGS[2].x, CLING_Y), _quick({"small_fan_speed": 1.0, "big_fan_speed": 1.0}))
 	boss.start_fight()
 	assert_true(await _until_state(KagariBrain.State.SWING))
 	var hp := player.health.hp
-	await wait_seconds(boss.kagari_tuning.swing_time)
+	await wait_seconds(_swing_time())
 	assert_lt(player.health.hp, hp)
 
 
-func test_hopmaru_under_a_walkway_is_safe_from_the_swing() -> void:
-	await _arena(Vector2(LEFT + 60.0, ON_FLOOR_Y), _quick({"small_fan_speed": 1.0, "big_fan_speed": 1.0}))
+func test_his_rope_hangs_from_the_ring_he_swings_on() -> void:
+	await _arena(Vector2(LEFT + 30.0, ON_FLOOR_Y), _quick({"small_fan_speed": 1.0, "big_fan_speed": 1.0}))
+	boss.start_fight()
+	assert_true(await _until_state(KagariBrain.State.SWING))
+	var anchors: Array[Vector2] = []
+	while boss.brain.is_swinging():
+		await wait_physics_frames(1)
+		var rope := boss.get_node("Rope") as Line2D
+		if boss.brain.is_on_rope():
+			assert_true(rope.visible)
+			if not rope.points[1] in anchors:
+				anchors.append(rope.points[1])
+	assert_eq(anchors, [RINGS[2], RINGS[1], RINGS[0]] as Array[Vector2], "ring to ring, right to left")
+
+
+func test_hopmaru_on_the_floor_is_safe_from_the_swing() -> void:
+	await _arena(Vector2(RINGS[1].x, ON_FLOOR_Y), _quick({"small_fan_speed": 1.0, "big_fan_speed": 1.0}))
 	boss.start_fight()
 	assert_true(await _until_state(KagariBrain.State.SWING))
 	var hp := player.health.hp
-	await wait_seconds(boss.kagari_tuning.swing_time + 0.1)
+	await wait_seconds(_swing_time() + 0.1)
 	assert_eq(player.health.hp, hp)
 
 
@@ -203,16 +241,43 @@ func test_two_thirds_down_he_roars_into_phase_two_and_the_bar_marks_both_phases(
 	assert_eq(boss.phase_marks(), [2.0 / 3.0, 1.0 / 3.0] as Array[float])
 
 
-func test_his_hook_holds_hopmaru_and_an_undodged_charge_costs_a_heart() -> void:
+func test_an_undodged_charge_costs_a_heart() -> void:
 	await _to_phase_two(Vector2(1300, ON_FLOOR_Y))
 	assert_true(await _until_state(KagariBrain.State.LATCH))
-	await wait_physics_frames(1)
-	assert_true(player.held_by_hook)
 	var hp := player.health.hp
 	assert_true(await _until_state(KagariBrain.State.RETURN))
 	assert_eq(player.health.hp, hp - 1)
-	await wait_physics_frames(1)
-	assert_false(player.held_by_hook, "let go")
+
+
+func test_hooked_hopmaru_still_runs() -> void:
+	await _arena(Vector2(1200, ON_FLOOR_Y), _quick({"latch_time": 1.0}))
+	boss.start_fight()
+	await wait_physics_frames(2)
+	boss.take_hit(8, -1.0)
+	assert_true(await _until_state(KagariBrain.State.LATCH))
+	var x := player.global_position.x
+	_send(&"move_left", true)
+	await wait_physics_frames(15)
+	_send(&"move_left", false)
+	assert_lt(player.global_position.x, x - 40.0, "the hook doesn't hold him in place")
+
+
+func test_hooked_mid_jump_hopmaru_falls_back_down_instead_of_hanging() -> void:
+	await _arena(Vector2(1200, ON_FLOOR_Y), _quick({"latch_time": 1.5}))
+	boss.start_fight()
+	await wait_physics_frames(2)
+	boss.take_hit(8, -1.0)
+	assert_true(await _until_state(KagariBrain.State.HOOK_WINDUP))
+	await _tap(&"jump")
+	assert_true(await _until_state(KagariBrain.State.LATCH))
+	var highest := player.global_position.y
+	var landed := false
+	while boss.brain.state == KagariBrain.State.LATCH:
+		await wait_physics_frames(1)
+		highest = minf(highest, player.global_position.y)
+		landed = landed or (highest < ON_FLOOR_Y - 20.0 and player.is_on_floor())
+	assert_lt(highest, ON_FLOOR_Y - 20.0, "he was in the air when the hook caught him")
+	assert_true(landed, "and came back down while the hook was still latched")
 
 
 func test_a_dash_as_he_arrives_crashes_him_and_a_jump_slash_then_lands() -> void:
@@ -220,9 +285,7 @@ func test_a_dash_as_he_arrives_crashes_him_and_a_jump_slash_then_lands() -> void
 	assert_true(await _until_state(KagariBrain.State.CHARGE))
 	var frames := 0
 	while boss.brain.state == KagariBrain.State.CHARGE and frames < 120:
-		if boss.global_position.distance_to(player.global_position) < 90.0 and not player.is_dashing():
-			await _tap(&"dash")
-		await wait_physics_frames(1)
+		await _dash_at_the_charge()
 		frames += 1
 	assert_eq(boss.brain.state, KagariBrain.State.STUNNED)
 	var hp := boss.health.hp
@@ -238,9 +301,7 @@ func test_in_phase_three_jump_slashes_land_and_ground_slashes_clang() -> void:
 	await _to_phase_two(Vector2(1300, ON_FLOOR_Y))
 	assert_true(await _until_state(KagariBrain.State.CHARGE))
 	while boss.brain.state == KagariBrain.State.CHARGE:
-		if boss.global_position.distance_to(player.global_position) < 90.0 and not player.is_dashing():
-			await _tap(&"dash")
-		await wait_physics_frames(1)
+		await _dash_at_the_charge()
 	boss.take_strike(8, 1.0, &"spin")
 	assert_eq(boss.brain.phase, 3)
 	assert_true(await _until_state(KagariBrain.State.STALK))
@@ -252,7 +313,7 @@ func test_in_phase_three_jump_slashes_land_and_ground_slashes_clang() -> void:
 	assert_eq(boss.health.hp, hp - 2)
 
 
-func test_defeat_drops_him_to_the_floor_and_lets_go_of_hopmaru() -> void:
+func test_defeat_drops_him_to_the_floor() -> void:
 	await _to_phase_two(Vector2(1300, ON_FLOOR_Y))
 	assert_true(await _until_state(KagariBrain.State.LATCH))
 	await wait_physics_frames(1)
@@ -265,11 +326,8 @@ func test_defeat_drops_him_to_the_floor_and_lets_go_of_hopmaru() -> void:
 	assert_true(await _until_state(KagariBrain.State.CLING))
 	assert_true(await _until_state(KagariBrain.State.CHARGE))
 	while boss.brain.state == KagariBrain.State.CHARGE:
-		if boss.global_position.distance_to(player.global_position) < 90.0 and not player.is_dashing():
-			await _tap(&"dash")
-		await wait_physics_frames(1)
+		await _dash_at_the_charge()
 	boss.take_strike(2, 1.0, &"spin")
 	assert_signal_emitted(boss, "defeated")
 	await wait_seconds(KagariBrain.DEFEAT_FALL_TIME + 0.1)
 	assert_almost_eq(boss.global_position.y, FLOOR_Y - KagariBrain.HALF.y, 0.5)
-	assert_false(player.held_by_hook)

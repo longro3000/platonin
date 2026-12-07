@@ -1,15 +1,17 @@
-# ABOUTME: Unit tests for KagariBrain, the Canopy Hook's pure fight logic: shuriken waves from a wall and swings between
-# ABOUTME: walls (phase 1), the hook charge a timed dash crashes (phase 2), ground lunges and his anti-air slash (phase 3).
+# ABOUTME: Unit tests for KagariBrain, the Canopy Hook's pure fight logic: shuriken waves from a wall and ring-to-ring
+# ABOUTME: swings (phase 1), the hook charge a timed dash crashes (phase 2), ground lunges and his anti-air slash (phase 3).
 extends GutTest
 
 const LEFT := 0.0
-const RIGHT := 1000.0
+const RIGHT := 760.0
 const FLOOR := 760.0
-const CLING_Y := 464.0
-const RING := Vector2(500.0, 180.0)
-## Hopmaru standing on the floor in the middle, and up on a walkway near the left wall.
-const ON_FLOOR := Vector2(500.0, 744.0)
-const ON_WALKWAY := Vector2(220.0, 464.0)
+## He clings at the height of Hopmaru standing on a ledge one jump up.
+const CLING_Y := 654.0
+## Three rings across the top, each a rope's length (112px) above his clinging height.
+const RINGS: Array[Vector2] = [Vector2(190.0, 542.0), Vector2(380.0, 542.0), Vector2(570.0, 542.0)]
+## Hopmaru standing on the floor in the middle, and up on a ledge near the left wall.
+const ON_FLOOR := Vector2(380.0, 744.0)
+const ON_LEDGE := Vector2(200.0, 654.0)
 const DT := 1.0 / 60.0
 
 var tuning: KagariTuning
@@ -24,7 +26,7 @@ func before_each() -> void:
 
 func _brain(rage: int) -> KagariBrain:
 	var made := KagariBrain.new(tuning, rage)
-	made.setup(LEFT, RIGHT, FLOOR, CLING_Y, RING)
+	made.setup(LEFT, RIGHT, FLOOR, CLING_Y, RINGS)
 	return made
 
 
@@ -82,8 +84,8 @@ func test_from_the_wall_he_throws_a_small_wave_then_a_big_one() -> void:
 
 func test_a_wave_fans_out_around_hopmaru() -> void:
 	brain.start()
-	_until(&"fan", ON_WALKWAY)
-	var aim := (ON_WALKWAY - brain.position()).normalized()
+	_until(&"fan", ON_LEDGE)
+	var aim := (ON_LEDGE - brain.position()).normalized()
 	var middle: Vector2 = brain.fan[1]
 	assert_almost_eq(middle.normalized().dot(aim), 1.0, 0.001, "the middle star flies straight at him")
 	assert_almost_eq(middle.length(), tuning.small_fan_speed, 0.01)
@@ -91,18 +93,50 @@ func test_a_wave_fans_out_around_hopmaru() -> void:
 	assert_almost_eq(absf(spread), 2.0 * tuning.fan_spread_degrees, 0.01)
 
 
-func test_after_both_waves_he_swings_low_through_the_middle_to_the_other_wall() -> void:
+## Swings from the right wall to the left one, recording where he is each frame and which ring holds him.
+func _swing_across() -> Array[Dictionary]:
 	brain.start()
 	_until(&"fan")
 	_until(&"fan")
 	assert_gt(_until(&"swing"), 0.0)
-	assert_true(brain.is_swinging())
-	_frames(roundi(tuning.swing_time / 2.0 / DT))
-	var rope := RING.distance_to(Vector2(RIGHT - KagariBrain.HALF.x, CLING_Y))
-	assert_almost_eq(brain.position().x, RING.x, 12.0, "mid swing he is in the middle...")
-	assert_almost_eq(brain.position().y, RING.y + rope, 2.0, "...at the bottom of the arc")
-	assert_gt(_until(&"cling"), 0.0)
-	assert_eq(brain.position(), Vector2(LEFT + KagariBrain.HALF.x, CLING_Y))
+	var path: Array[Dictionary] = []
+	while brain.is_swinging():
+		path.append({"at": brain.position(), "on_rope": brain.is_on_rope(), "anchor": brain.rope_anchor()})
+		brain.tick(DT, ON_FLOOR, true, false)
+	return path
+
+
+func test_after_both_waves_he_swings_ring_to_ring_dipping_to_ledge_height_under_each() -> void:
+	var path := _swing_across()
+	var lowest_under: Array[int] = []
+	for ring in [RINGS[2], RINGS[1], RINGS[0]]:
+		var best := -1
+		for i in path.size():
+			if best < 0 or absf(path[i].at.x - ring.x) < absf(path[best].at.x - ring.x):
+				best = i
+		assert_almost_eq(path[best].at.x, ring.x, 8.0, "he passes under the ring at %s" % ring)
+		assert_almost_eq(path[best].at.y, CLING_Y, 3.0, "at the bottom of the arc, at a ledge's height")
+		assert_true(path[best].on_rope)
+		assert_eq(path[best].anchor, ring, "that ring holds his rope")
+		lowest_under.append(best)
+	assert_true(lowest_under[0] < lowest_under[1] and lowest_under[1] < lowest_under[2], "right to left, in turn")
+	assert_eq(brain.position(), Vector2(LEFT + KagariBrain.HALF.x, CLING_Y), "and clings to the other wall")
+
+
+func test_his_swing_never_dips_below_a_ledge_s_height_and_never_jumps() -> void:
+	var path := _swing_across()
+	for i in path.size():
+		assert_lte(path[i].at.y, CLING_Y + 1.0, "the floor below the ledges is safe")
+		if i > 0:
+			assert_lt(path[i].at.distance_to(path[i - 1].at), 24.0, "a smooth path, frame %d" % i)
+
+
+func test_the_swing_takes_two_leaps_and_three_short_arcs() -> void:
+	var path := _swing_across()
+	var expected := 2.0 * tuning.swing_leap_time + 3.0 * tuning.swing_arc_time
+	assert_almost_eq(path.size() * DT, expected, 2.0 * DT)
+	var leaping := path.filter(func(step: Dictionary) -> bool: return not step.on_rope).size()
+	assert_almost_eq(leaping * DT, 2.0 * tuning.swing_leap_time, 2.0 * DT, "off the rope only for the leaps")
 
 
 func test_in_phase_one_only_shuriken_hurt_him() -> void:
@@ -211,6 +245,25 @@ func test_after_a_lunge_he_is_open_and_does_not_answer_a_jump() -> void:
 	var above := brain.position() + Vector2(-30.0, -60.0)
 	var events := _run(tuning.recover_time * 0.8, above, false)
 	assert_false(&"rising_mark" in events, "recovering, he can't answer a jump slash")
+
+
+func test_in_phase_three_hopmaru_out_of_reach_on_a_ledge_draws_a_small_wave_from_the_floor() -> void:
+	_to_phase(3)
+	var floor_spot := brain.position()
+	var on_ledge := Vector2(floor_spot.x - 200.0, CLING_Y)
+	assert_gt(_until(&"fan_mark", on_ledge), 0.0, "a tell first")
+	assert_gt(_until(&"fan", on_ledge), 0.0)
+	assert_eq(brain.fan.size(), tuning.small_fan_count)
+	assert_gt((brain.fan[1] as Vector2).normalized().dot((on_ledge - brain.position()).normalized()), 0.99, "up at him")
+	assert_eq(brain.position().y, FLOOR - KagariBrain.HALF.y, "thrown from the floor")
+	_run(1.0, on_ledge)
+	assert_eq(brain.position().y, FLOOR - KagariBrain.HALF.y, "and still on the floor after")
+
+
+func test_in_phase_three_hopmaru_on_the_floor_draws_no_wave() -> void:
+	_to_phase(3)
+	var far := Vector2(brain.position().x - 300.0, ON_FLOOR.y)
+	assert_false(&"fan_mark" in _run(1.0, far), "he walks up instead")
 
 
 func test_jumping_at_him_while_he_is_ready_sets_off_his_rising_slash() -> void:

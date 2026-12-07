@@ -1,5 +1,5 @@
 # ABOUTME: Kagari the Canopy Hook's own tunable numbers on top of BossTuning: clinging to walls and throwing shuriken
-# ABOUTME: waves, swinging between walls, the hook charge, and his ground lunges and anti-air slash. kagari_tuning.tres.
+# ABOUTME: waves, swinging ring to ring, the hook charge, and his ground lunges and anti-air slash. kagari_tuning.tres.
 class_name KagariTuning
 extends BossTuning
 
@@ -19,13 +19,17 @@ extends BossTuning
 @export var small_fan_speed: float = 300.0
 @export var big_fan_speed: float = 360.0
 ## Stars fade out this far from his hand: the far side of the clearing is out of their reach.
-@export var star_range: float = 640.0
+@export var star_range: float = 560.0
 ## Seconds between the two waves.
 @export var wave_pause: float = 0.6
 
 @export_group("Swing")
-## Seconds a swing from one wall to the other takes.
-@export var swing_time: float = 1.4
+## Seconds each leap takes: off his wall to the first ring, and from the last ring onto the other wall.
+@export var swing_leap_time: float = 0.2
+## Seconds each short arc under a ring takes.
+@export var swing_arc_time: float = 0.45
+## How high a leap hops above the straight line between its ends.
+@export var swing_leap_height: float = 16.0
 
 @export_group("Hook charge")
 ## Seconds of tell before the hook flies, then while the latched rope draws taut.
@@ -56,3 +60,5 @@ extends BossTuning
 @export var anti_air_reach: Vector2 = Vector2(80.0, 140.0)
 @export var rising_windup: float = 0.15
 @export var rising_time: float = 0.2
+## Hopmaru standing more than this far above him (up on a ledge) is out of his blade's reach: he throws a small wave.
+@export var ledge_rise: float = 48.0

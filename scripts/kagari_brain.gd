@@ -1,5 +1,5 @@
-# ABOUTME: Pure fight logic for Kagari the Canopy Hook: shuriken waves from a wall and swings between walls (phase 1),
-# ABOUTME: a hook charge that a well-timed dash crashes (phase 2), and ground lunges with an anti-air slash (phase 3).
+# ABOUTME: Pure fight logic for Kagari the Canopy Hook: shuriken waves from a wall and ring-to-ring swings (phase 1), a
+# ABOUTME: hook charge that a well-timed dash crashes (phase 2), and ground lunges with an anti-air slash (phase 3).
 class_name KagariBrain
 extends RefCounted
 
@@ -29,7 +29,8 @@ var _left: float = 0.0
 var _right: float = 0.0
 var _floor: float = 0.0
 var _cling_y: float = 0.0
-var _ring: Vector2 = Vector2.ZERO
+## The hook rings he swings from, left to right.
+var _rings: Array[Vector2] = []
 ## The wall he clings to (or is heading for): 1.0 the right one, -1.0 the left one.
 var _side: float = 1.0
 var _on_wall: bool = true
@@ -49,13 +50,15 @@ func _init(boss_tuning: KagariTuning, lost_runs: int = 0) -> void:
 	rage = clampi(lost_runs, 0, tuning.max_rage)
 
 
-## The arena: its inner walls, its floor's top, the height he clings to the walls at, and the hook ring he swings from.
-func setup(arena_left: float, arena_right: float, floor_y: float, cling_y: float, ring: Vector2) -> void:
+## The arena: its inner walls, its floor's top, the height he clings to the walls at, and the hook rings he swings
+## from. Each ring's rope reaches down to his clinging height, so every arc bottoms out there.
+func setup(arena_left: float, arena_right: float, floor_y: float, cling_y: float, rings: Array[Vector2]) -> void:
 	_left = arena_left
 	_right = arena_right
 	_floor = floor_y
 	_cling_y = cling_y
-	_ring = ring
+	_rings = rings.duplicate()
+	_rings.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	_pos = _wall_point(_side)
 
 
@@ -119,11 +122,13 @@ func tick(delta: float, player: Vector2, player_on_floor: bool, player_dashing: 
 		State.WAVE_PAUSE:
 			if _count_down(delta):
 				_wave += 1
-				if _wave < 2:
+				if phase >= 3:
+					_enter(State.STALK, 0.0)
+				elif _wave < 2:
 					_wind_up_fan(events)
 				else:
 					_on_wall = false
-					_enter(State.SWING, tuning.swing_time)
+					_enter(State.SWING, _swing_time())
 					events.append(&"swing")
 		State.SWING:
 			if _count_down(delta):
@@ -186,9 +191,22 @@ func tick(delta: float, player: Vector2, player_on_floor: bool, player_dashing: 
 	return events
 
 
-## True while he swings from the hook ring across the arena.
+## True while he swings across the arena: leaping off his wall, ring to ring, and onto the other wall.
 func is_swinging() -> bool:
 	return state == State.SWING
+
+
+## True while a ring holds his rope (during a swing's arcs, not its leaps).
+func is_on_rope() -> bool:
+	return is_swinging() and _arc_at(_swing_elapsed()) >= 0
+
+
+## The ring holding his rope, or Vector2.ZERO when none does.
+func rope_anchor() -> Vector2:
+	if not is_swinging():
+		return Vector2.ZERO
+	var arc := _arc_at(_swing_elapsed())
+	return _travel_rings()[arc] if arc >= 0 else Vector2.ZERO
 
 
 ## True while his hook holds Hopmaru: the rope drawing taut, then the charge down it.
@@ -321,7 +339,8 @@ func _return(player_x: float) -> void:
 	_enter(State.RETURN, tuning.return_time)
 
 
-## On the floor: a rising slash at a jump from close by, a lunge when Hopmaru is near, otherwise a walk toward him.
+## On the floor: a rising slash at a jump from close by, a small wave at Hopmaru standing up on a ledge out of reach, a
+## lunge when he is near, otherwise a walk toward him.
 func _stalk(delta: float, player: Vector2, player_on_floor: bool, events: Array[StringName]) -> void:
 	_face(player.x)
 	var to := player - _pos
@@ -329,6 +348,9 @@ func _stalk(delta: float, player: Vector2, player_on_floor: bool, events: Array[
 	if not player_on_floor and absf(to.x) <= reach.x and to.y < 0.0 and -to.y <= reach.y:
 		_enter(State.RISING_WINDUP, windup(tuning.rising_windup))
 		events.append(&"rising_mark")
+	elif player_on_floor and -to.y > tuning.ledge_rise:
+		_wave = 0
+		_wind_up_fan(events)
 	elif absf(to.x) <= tuning.lunge_range:
 		_enter(State.LUNGE_WINDUP, windup(tuning.lunge_windup))
 		events.append(&"lunge_mark")
@@ -347,9 +369,10 @@ func _roar(events: Array[StringName]) -> void:
 func _place() -> void:
 	match state:
 		State.WAITING, State.CLING, State.FAN_WINDUP, State.WAVE_PAUSE, State.HOOK_WINDUP, State.LATCH:
-			_pos = _wall_point(_side)
+			if _on_wall:
+				_pos = _wall_point(_side)
 		State.SWING:
-			_pos = _swing_point(1.0 - _timer / tuning.swing_time)
+			_pos = _swing_point(_swing_elapsed())
 		State.RETURN:
 			var t := clampf(1.0 - _timer / tuning.return_time, 0.0, 1.0)
 			_pos = _from.lerp(_wall_point(_side), t) + Vector2(0.0, -4.0 * _arc * t * (1.0 - t))
@@ -369,17 +392,65 @@ func _wall_point(side: float) -> Vector2:
 	return Vector2(_right - HALF.x if side > 0.0 else _left + HALF.x, _cling_y)
 
 
-## A point u (0..1) of the way along a pendulum swing from the ring, from his wall to the other: slow at the walls,
-## fastest at the bottom of the arc.
-func _swing_point(u: float) -> Vector2:
-	var start := _wall_point(_side)
-	var end := _wall_point(-_side)
-	var rope := _ring.distance_to(start)
-	var a0 := atan2(start.x - _ring.x, start.y - _ring.y)
-	var a1 := atan2(end.x - _ring.x, end.y - _ring.y)
-	var mid := (a0 + a1) / 2.0
-	var angle := mid + (a0 - mid) * cos(PI * clampf(u, 0.0, 1.0))
-	return _ring + rope * Vector2(sin(angle), cos(angle))
+## A whole swing: a leap off his wall, one arc under each ring, and a leap onto the other wall.
+func _swing_time() -> float:
+	return 2.0 * tuning.swing_leap_time + _rings.size() * tuning.swing_arc_time
+
+
+func _swing_elapsed() -> float:
+	return clampf(_swing_time() - _timer, 0.0, _swing_time())
+
+
+## The rings in the order he swings through them, from the wall he set off from.
+func _travel_rings() -> Array[Vector2]:
+	var rings := _rings.duplicate()
+	if _side > 0.0:
+		rings.reverse()
+	return rings
+
+
+## The arc (index into _travel_rings) he is on `elapsed` seconds into the swing, or -1 while he leaps.
+func _arc_at(elapsed: float) -> int:
+	var on_rings := elapsed - tuning.swing_leap_time
+	if on_rings < 0.0 or on_rings >= _rings.size() * tuning.swing_arc_time:
+		return -1
+	return mini(int(on_rings / tuning.swing_arc_time), _rings.size() - 1)
+
+
+## Where he is `elapsed` seconds into a swing. Each arc runs under its ring at a rope's length (the ring down to his
+## clinging height), from halfway back to the ring before it to halfway on to the next, so the arcs meet; it is a
+## little faster at the bottom, as a pendulum is. The leaps hop between those ends and the walls.
+func _swing_point(elapsed: float) -> Vector2:
+	var rings := _travel_rings()
+	var arc := _arc_at(elapsed)
+	if arc < 0:
+		var leaving := elapsed < tuning.swing_leap_time
+		var landing_from := tuning.swing_leap_time + rings.size() * tuning.swing_arc_time
+		var t := clampf((elapsed if leaving else elapsed - landing_from) / tuning.swing_leap_time, 0.0, 1.0)
+		var from := _wall_point(_side) if leaving else _arc_end(rings, rings.size() - 1, 1.0)
+		var to := _arc_end(rings, 0, -1.0) if leaving else _wall_point(-_side)
+		return from.lerp(to, t) + Vector2(0.0, -4.0 * tuning.swing_leap_height * t * (1.0 - t))
+	var u := (elapsed - tuning.swing_leap_time - arc * tuning.swing_arc_time) / tuning.swing_arc_time
+	var s := u - 0.3 * sin(TAU * u) / TAU
+	var ring := rings[arc]
+	var start := _arc_end(rings, arc, -1.0)
+	var end := _arc_end(rings, arc, 1.0)
+	var angle := lerpf(atan2(start.x - ring.x, start.y - ring.y), atan2(end.x - ring.x, end.y - ring.y), s)
+	return ring + (_cling_y - ring.y) * Vector2(sin(angle), cos(angle))
+
+
+## One end of the arc under rings[index]: its start (end -1.0) or its finish (end 1.0), on the rope, halfway to the
+## neighbouring ring on that side (the first and last arcs reach as far out as they do inward).
+func _arc_end(rings: Array[Vector2], index: int, end: float) -> Vector2:
+	var ring := rings[index]
+	var rope := _cling_y - ring.y
+	var neighbour := index + int(end)
+	if neighbour < 0 or neighbour >= rings.size():
+		neighbour = index - int(end)
+	var half := rope * 0.85
+	if neighbour >= 0 and neighbour < rings.size():
+		half = minf(absf(rings[neighbour].x - ring.x) / 2.0, rope * 0.95)
+	return ring + Vector2(-_side * end * half, sqrt(rope * rope - half * half))
 
 
 ## A drop from where he set off straight down to the floor, t (0..1) of the way.

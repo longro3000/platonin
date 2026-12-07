@@ -1,5 +1,5 @@
 # ABOUTME: Chapter 3's boss, Kagari the Canopy Hook: runs KagariBrain in a walled clearing, throws shuriken waves, swings
-# ABOUTME: from the arena's hook ring, hooks Hopmaru and charges down the rope, lunges and slashes up; ground slashes clang.
+# ABOUTME: ring to ring across the arena, hooks Hopmaru and charges down the rope, lunges and slashes up; ground slashes clang.
 class_name CanopyHook
 extends Boss
 
@@ -13,6 +13,8 @@ const HAND := Vector2(14, -4)
 const SPRITE_OFFSET := Vector2(0, KagariBrain.HALF.y - 24.0)
 ## Stars fly on until they reach a wall, the floor, or this far above the floor.
 const STAR_CEILING := 900.0
+## Without rings in the arena, he swings from three this far above his clinging height, evenly across it.
+const DEFAULT_ROPE := 112.0
 const PHASE_TWO_TINT := Color(1.1, 0.95, 0.85)
 const PHASE_THREE_TINT := Color(1.2, 0.8, 0.8)
 const ROPE_COLOR := Color(0.94, 0.49, 0.34)
@@ -20,18 +22,16 @@ const TAUT_ROPE_COLOR := Color(1.0, 0.8, 0.46)
 
 ## The top of the arena's floor.
 @export var floor_y: float = 760.0
-## The height (his center) he clings to the arena's walls at.
-@export var cling_y: float = 464.0
-## The hook ring he swings from, in the middle of the arena.
-@export var ring_path: NodePath
+## The height (his center) he clings to the arena's walls at: that of Hopmaru standing on the arena's ledges.
+@export var cling_y: float = 654.0
+## The hook rings he swings from, across the arena; each hangs his rope down to cling_y.
+@export var ring_paths: Array[NodePath] = []
 
 var brain: KagariBrain
 ## His tuning with the Canopy Hook's own moves (tuning, typed as his).
 var kagari_tuning: KagariTuning:
 	get:
 		return tuning as KagariTuning
-
-var _ring: Vector2 = Vector2.ZERO
 
 @onready var _visual: Node2D = $Visual
 @onready var _sprite: AnimatedSprite2D = $Visual/Sprite
@@ -49,12 +49,18 @@ func _ready() -> void:
 	prepare(0, global_position.x - 500.0, global_position.x + 500.0)
 
 
-## Sets how many lost runs he has to answer for and the arena's walls, and finds his hook ring. Called before the fight.
+## Sets how many lost runs he has to answer for and the arena's walls, and finds his hook rings. Called before the fight.
 func prepare(rage: int, arena_left: float, arena_right: float) -> void:
-	var ring := get_node_or_null(ring_path) as HookRing
-	_ring = ring.anchor() if ring else Vector2((arena_left + arena_right) / 2.0, cling_y - 280.0)
+	var rings: Array[Vector2] = []
+	for path in ring_paths:
+		var ring := get_node_or_null(path) as HookRing
+		if ring:
+			rings.append(ring.anchor())
+	if rings.is_empty():
+		for quarter in [1.0, 2.0, 3.0]:
+			rings.append(Vector2(lerpf(arena_left, arena_right, quarter / 4.0), cling_y - DEFAULT_ROPE))
 	brain = KagariBrain.new(kagari_tuning, rage)
-	brain.setup(arena_left, arena_right, floor_y, cling_y, _ring)
+	brain.setup(arena_left, arena_right, floor_y, cling_y, rings)
 	health = Health.new(brain.max_hp())
 	_follow_brain()
 	_update_hitboxes()
@@ -82,17 +88,10 @@ func _physics_process(delta: float) -> void:
 		return
 	for event in brain.tick(delta, player.global_position, player.is_on_floor(), player.is_dashing()):
 		_on_event(event, player)
-	player.held_by_hook = brain.is_hooking()
 	_follow_brain()
 	_update_hitboxes()
 	_update_rope(player)
 	_sprite.play(_pose())
-
-
-func _exit_tree() -> void:
-	var player := _player()
-	if player:
-		player.held_by_hook = false
 
 
 ## A hit from something that isn't a katana: Hopmaru's shuriken.
@@ -216,14 +215,15 @@ func _set_live(hitbox: Hazard, live: bool) -> void:
 		hitbox.set_deferred("monitoring", live)
 
 
-## His rope: up to the hook ring while he swings, out to Hopmaru while the hook holds him (glowing while it draws taut).
+## His rope: up to the ring holding it while he swings, out to Hopmaru while his hook is latched on (glowing while it
+## draws taut). The hook only marks Hopmaru for the charge; it never holds him back.
 func _update_rope(player: Player) -> void:
-	var swinging := brain.is_swinging()
+	var on_rope := brain.is_on_rope()
 	var hooking := brain.is_hooking()
-	_rope.visible = swinging or hooking
+	_rope.visible = on_rope or hooking
 	_hook_head.visible = hooking
-	if swinging:
-		_rope.points = [_hand(), _ring]
+	if on_rope:
+		_rope.points = [_hand(), brain.rope_anchor()]
 		_rope.default_color = ROPE_COLOR
 	elif hooking:
 		_rope.points = [_hand(), player.global_position]
