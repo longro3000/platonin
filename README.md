@@ -13,7 +13,8 @@ The game opens on the **chapter map** (see below). Pick a level there to play it
 
 Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher; press it against a wall to wall jump),
 Z/L to dash. C/J swings the katana, X/K throws a shuriken. Both attack in the direction Hopmaru faces. Once the
-dive strike is learned, holding Down/S while pressing C/J in the air plunges straight down.
+dive strike is learned, holding Down/S while pressing C/J in the air plunges straight down. Once the Hook is learned,
+I hooks the nearest ring or foe the way Hopmaru faces (Up/W + I aims overhead).
 
 **Ledge peek.** Once Hopmaru has stood still for half a second near a ledge he faces, the camera gently eases down
 (up to 160px) until the floor below is in view, or all the way over a pit with nothing below. Standing under or
@@ -84,7 +85,7 @@ the boss, an entry gate, an exit gate and an intro camera:
   which is one screen wide, so every wind-up can be seen.
 - **Intro:** the first time, the camera pans to the boss under his name card (about 2s, no control). R and lost runs
   skip it.
-- **Boss bar** along the bottom of the HUD, with a mark at half health; it turns red in phase two.
+- **Boss bar** along the bottom of the HUD, with a mark where each phase starts (half health, or thirds for Kagari); it turns red in phase two.
 - **Defeat:** slow motion and a white flash, he kneels and fades, and the exit gate sinks to open the way to the
   torii. M still leaves for the map mid-fight.
 
@@ -139,6 +140,29 @@ sends a second wave into the first wave's gaps. Tuning is in `resources/roof_sta
 
 **Reward: the Dive Strike** (see Combat), with its own demo on the skill card: a leap over the dummy and a plunge
 onto it.
+
+### Kagari, the Canopy Hook (3-7 Clearing of a Hundred Stalks)
+
+A rope ninja's master with a hook on a long rope, 24 HP, in a clearing 1000px wide between two mossy walls. A
+bamboo walkway (y 480, his height on the walls) stands near each wall, each with a bending bamboo beside it; the
+clearing's middle stalk carries the **hook ring** he swings from. The bar has two marks: he roars into a new phase
+at 2/3 and 1/3 of his health. Each of his attacks costs one heart; touching him is harmless. A dash slips through
+his stars, his swing and his lunge. **Ground katana slashes clang off him in every phase** (no damage, a small push
+back): only air spins and dash slashes (2 damage), and in phase one shuriken, get through.
+
+| Phase | Move | Wind-up | What it does | Answer |
+|---|---|---|---|---|
+| 1 | Shuriken waves | 0.5s "!" | from the wall: a 3-star fan, then a faster 5-star fan, aimed at Hopmaru; stars fade out 640px from his hand | dash through, or stand where none come down |
+| 1 | Swing | - | from the ring across to the other wall in 1.4s, dipping to the floor in the middle | keep clear of the middle (or dash through), and throw shuriken as he comes down to Hopmaru's height (or from a walkway while he clings) |
+| 2 | Hook charge | 0.7s "!", then a glowing rope for 0.45s | his hook always latches and holds Hopmaru (only a dash still works), then he charges down the rope | dash as he arrives: he flies past, crashes and is stunned for 1.5s; air spin or dash slash him. Otherwise a heart, and he goes back to a wall |
+| 3 | Lunge | 0.5s "!" | drops to the floor, walks up and lunges 130px with his blade | dash through it, then air spin or dash slash him in his 0.9s recovery |
+| 3 | Rising slash | 0.15s | catches Hopmaru jumping at him while he is ready (not recovering) | only jump at him while he recovers |
+
+Wind-ups are 30% shorter from phase two on. Tuning is in `resources/kagari_tuning.tres` (`scripts/kagari_tuning.gd`);
+the rules are in `scripts/kagari_brain.gd` (pure, unit tested) and the scene is `scenes/canopy_hook.tscn`
+(`scripts/canopy_hook.gd`, whose `StrikeHurtbox` hears which kind of katana hit it took).
+
+**Reward: the Hook** (see Combat), with its own demo on the skill card: a hook to a ring, a swing and a jump off.
 
 ## The chapter map
 
@@ -201,8 +225,8 @@ Opens once chapter 2 is cleared (`resources/chapter_3.tres`). A bamboo forest at
 a pale sun, misty hills and two layers of bamboo); the sky brightens toward morning level after level. Every level
 has a mossy forest floor (y 760, `Platform.Style.MOSS`) cut by ravines, lashed bamboo walkways in the canopy (y 480,
 `Platform.Style.BAMBOO`) out of a jump's reach, **bending bamboo** to get up to them, and **rope ninjas**. Its theme is
-**swinging**: every level swings a log (hung from a walkway's underside) among spikes or crumbling planks. Its boss
-level, 3-7, is still to be designed; for now 3-6 ends the chapter. Its last two levels reach further, down into
+**swinging**: every level swings a log (hung from a walkway's underside) among spikes or crumbling planks, and its boss
+swings too (3-7, see Boss fights). Its levels before the boss reach further at the end, down into
 **root caves** under the forest floor (`Platform.Style.CAVE`: a rocky rim over dark earth and roots, floor at y 1040,
 reached through sinkholes, left by a bending bamboo flinging up through one) and up onto **high ground** (cliffs and
 ridges at y 260, reached by a bamboo standing on a walkway).
@@ -215,6 +239,7 @@ ridges at y 260, reached by a bamboo standing on a walkway).
 | 3-4 Misty Ravine | `scenes/levels/level_3_4.tscn` | 8 | 3 | a log, a bamboo raft over the ravine, an archer guarding a ninja's walkway, a last bamboo up to a walkway ending in a cliff; **hidden gate** in its cracked face |
 | 3-5 Root Hollow | `scenes/levels/level_3_5.tscn` | 9 | 3 | a sinkhole into a root cave (a log, a samurai, a ninja), a bamboo flinging back out, bamboos up a walkway to a cliff; **hidden gate** in the cracked face of the crag at the cliff's end |
 | 3-6 Ridge Tunnel | `scenes/levels/level_3_6.tscn` | 9 | 3 | bamboos up to a ridge, crumbling planks over a gorge, down to the floor and a sinkhole into the tunnel: a log, then a ninja swinging in before the gate |
+| 3-7 Clearing of a Hundred Stalks | `scenes/levels/level_3_7.tscn` | boss | - | out of the tunnel by a bamboo into a walled clearing: Kagari, two walkways at his height, hook rings on the stalks (see Boss fights) |
 
 - **Bending bamboo** (`scenes/bending_bamboo.tscn`): a springy stalk 80px tall with a leafy, lashed top. Standing on
   the top bends it down 20px over 0.4s, then it **flings Hopmaru 260px up**, whether or not jump is held (a launch,
@@ -267,6 +292,14 @@ generators live in `tools/levels/` (`python3 tools/levels/make_chapter2.py`, run
   3 damage; on landing, everything else within 48px of his feet takes a 2-damage burst (crates included). The katana
   is ready 0.3s after landing (`dive_strike_*` and `dive_burst_*` in `resources/combat_tuning.tres`). Before it is
   learned, and without Down, the katana key in the air stays the air spin.
+- **Hook** (learned by beating Kagari): I fires the Hook the way Hopmaru faces, or overhead while Up/W is held. It
+  catches the nearest **hook ring** or foe within 260px along that aim (within 50 degrees of it) and in plain sight;
+  the ring it would catch glows. On a ring he is reeled in to a 120px rope and swings like a pendulum (left/right
+  pump it); Jump lets go with the swing's speed and a lift, Dash lets go and dashes, and a hit or a wall ends it. On
+  a foe he is pulled straight to it at 720px/s and strikes it for 2 damage, bouncing off (`hook_*` and
+  `swing_*` in `scripts/movement_tuning.gd`, `hook_strike_damage` in `resources/combat_tuning.tres`). The rules are
+  `scripts/hook_aim.gd` (picking the target) and `scripts/hook_swing.gd` (the pendulum), both pure and unit tested;
+  rings are `scenes/hook_ring.tscn` (a bamboo stalk with an iron ring on top).
 - **Air spin slash:** pressing the katana key in the air spins the blade in a full circle around Hopmaru,
   hitting everything on both sides (2 damage, 44px radius). Every jump or fall allows 1 spin right away; after
   0.4s in the air a 2nd unlocks; never more than 2 per stay in the air, and landing resets the count. Spins
@@ -377,7 +410,7 @@ screen shake, and a fade-out on defeat.
   dash jump, which moving platforms to ride, which shafts to wall-jump up, where to dash through shoji screens,
   and when in a log's swing it is safe to dash past it), hops barrels, smashes crates in its way, and fights enemies on its own
   platform that it has a clear shot at
-- `tests/e2e/beat_boss.gd -- <n>` — fights chapter n's boss (the Gate Warden in 1-6, Tsukikage in 2-5) at rage 3
+- `tests/e2e/beat_boss.gd -- <n>` — fights chapter n's boss (the Gate Warden in 1-6, Tsukikage in 2-5, Kagari in 3-7) at rage 3
   (three earlier lost runs) with real key presses and must win without losing the run: the gate must shut, the
   intro must hold Hopmaru, the boss must roar into phase two, the final blow must play in slow motion, the skill
   card must hold him while the boss's skill is learned and saved, and the goal must then clear the chapter
@@ -385,6 +418,12 @@ screen shake, and a fade-out on defeat.
   phase two's bounce) and the sweep, punishes the stun from close up, runs from a slam's landing and jumps its waves
 - `tests/e2e/stalker_bot.gd` — the bot's Roof Stalker brain: stays on the street, steps clear of the dive mark, the
   tile shadows and the fan's star paths, jumps the chain, and slashes Tsukikage while he is stuck after a dive
+- `tests/e2e/kagari_bot.gd` — the bot's Canopy Hook brain: in phase one waits on the floor clear of the swing,
+  sidesteps where his stars come down (or turns and dashes through one), and throws so the star meets him at the
+  bottom of his swing; dashes as his hook charge arrives and air spins him while he is stunned; dashes through his
+  lunge and air spins him in his recovery
+- `tests/e2e/hook.gd` — in 3-7 with real keys: I must do nothing before the Hook is learned; once learned, W + I must
+  catch the shrine ring overhead, swing Hopmaru a rope's length below it, and Space must let go and land him
 - `tests/e2e/dive_strike.gd` — Down + C in the air must spin before the skill is learned; once learned, S + C in the
   air must plunge straight down at full speed onto the training dummy and land
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
@@ -414,6 +453,8 @@ pixel, one block per frame):
 | `forest_tiles.pxl` | `assets/tiles/*.png` | `Platform` styles MOSS (forest floor), BAMBOO (lashed walkways) and CAVE (root caves) |
 | `bamboo.pxl` | `assets/bamboo/*.png` | the bending bamboo's stalk and leafy top, and the leaves over a rope ninja's anchor |
 | `rope_ninja.pxl` | `assets/sprites/rope_ninja.png` (sheet) | the rope ninja (perch, windup, swing, hang, climb, hurt) |
+| `kagari.pxl` | `assets/sprites/kagari.png` (sheet) | Kagari (24x24 frames, drawn at 2x: cling, windup, throw, swing, charge, stunned, lunge, rising, roar, hurt, defeated) |
+| `hook_ring.pxl` | `assets/sprites/hook_ring.png` (sheet) | the hook ring (plain and lit) and the Hook's head |
 
 After editing any `.pxl`, rebuild:
 
