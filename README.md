@@ -143,20 +143,23 @@ onto it.
 
 ### Kagari, the Canopy Hook (3-7 Clearing of a Hundred Stalks)
 
-A rope ninja's master with a hook on a long rope, 24 HP, in a clearing 1000px wide between two mossy walls. A
-bamboo walkway (y 480, his height on the walls) stands near each wall, each with a bending bamboo beside it; the
-clearing's middle stalk carries the **hook ring** he swings from. The bar has two marks: he roars into a new phase
-at 2/3 and 1/3 of his health. Each of his attacks costs one heart; touching him is harmless. A dash slips through
-his stars, his swing and his lunge. **Ground katana slashes clang off him in every phase** (no damage, a small push
+A rope ninja's master with a hook on a long rope, 24 HP, in a clearing 760px wide between two stone gates, so the
+whole fight fits on one screen (the camera's bottom is raised to just below the floor for the fight,
+`BossArena.fight_limit_bottom`). Two wide bamboo ledges (220px, one plain jump up) stand left and right of the
+middle, each in shuriken range of its wall; he clings to the walls at their height. Three stalks across the clearing
+carry the **hook rings** he swings from. The bar has two marks: he roars into a new phase at 2/3 and 1/3 of his
+health. Each of his attacks costs one heart; touching him is harmless. A dash slips through his stars, his swing
+and his lunge. **Ground katana slashes clang off him in every phase** (no damage, a small push
 back): only air spins and dash slashes (2 damage), and in phase one shuriken, get through.
 
 | Phase | Move | Wind-up | What it does | Answer |
 |---|---|---|---|---|
-| 1 | Shuriken waves | 0.5s "!" | from the wall: a 3-star fan, then a faster 5-star fan, aimed at Hopmaru; stars fade out 640px from his hand | dash through, or stand where none come down |
-| 1 | Swing | - | from the ring across to the other wall in 1.4s, dipping to the floor in the middle | keep clear of the middle (or dash through), and throw shuriken as he comes down to Hopmaru's height (or from a walkway while he clings) |
-| 2 | Hook charge | 0.7s "!", then a glowing rope for 0.45s | his hook always latches and holds Hopmaru (only a dash still works), then he charges down the rope | dash as he arrives: he flies past, crashes and is stunned for 1.5s; air spin or dash slash him. Otherwise a heart, and he goes back to a wall |
+| 1 | Shuriken waves | 0.5s "!" | from the wall: a 3-star fan, then a faster 5-star fan, aimed at Hopmaru; stars fade out 560px from his hand | dash through (from the ledge by his wall, throwing back at him between waves) |
+| 1 | Swing | - | after the big wave: a leap off the wall, three short arcs ring to ring (0.45s each), a leap onto the other wall; each arc dips to ledge height under its ring | dash through an arc, or drop off the ledge: the floor is below his reach |
+| 2 | Hook charge | 0.7s "!", then a glowing rope for 0.45s | his hook always latches on Hopmaru (who still runs and jumps freely), then he charges down the rope, homing in faster than Hopmaru runs | dash as he arrives: he flies past, crashes and is stunned for 1.5s; air spin or dash slash him. Otherwise a heart, and he goes back to a wall |
 | 3 | Lunge | 0.5s "!" | drops to the floor, walks up and lunges 130px with his blade | dash through it, then air spin or dash slash him in his 0.9s recovery |
 | 3 | Rising slash | 0.15s | catches Hopmaru jumping at him while he is ready (not recovering) | only jump at him while he recovers |
+| 3 | Ledge wave | 0.5s "!" | Hopmaru standing up on a ledge out of his reach draws a 3-star fan from the floor | come down and fight |
 
 Wind-ups are 30% shorter from phase two on. Tuning is in `resources/kagari_tuning.tres` (`scripts/kagari_tuning.gd`);
 the rules are in `scripts/kagari_brain.gd` (pure, unit tested) and the scene is `scenes/canopy_hook.tscn`
@@ -239,7 +242,7 @@ ridges at y 260, reached by a bamboo standing on a walkway).
 | 3-4 Misty Ravine | `scenes/levels/level_3_4.tscn` | 8 | 3 | a log, a bamboo raft over the ravine, an archer guarding a ninja's walkway, a last bamboo up to a walkway ending in a cliff; **hidden gate** in its cracked face |
 | 3-5 Root Hollow | `scenes/levels/level_3_5.tscn` | 9 | 3 | a sinkhole into a root cave (a log, a samurai, a ninja), a bamboo flinging back out, bamboos up a walkway to a cliff; **hidden gate** in the cracked face of the crag at the cliff's end |
 | 3-6 Ridge Tunnel | `scenes/levels/level_3_6.tscn` | 9 | 3 | bamboos up to a ridge, crumbling planks over a gorge, down to the floor and a sinkhole into the tunnel: a log, then a ninja swinging in before the gate |
-| 3-7 Clearing of a Hundred Stalks | `scenes/levels/level_3_7.tscn` | boss | - | out of the tunnel by a bamboo into a walled clearing: Kagari, two walkways at his height, hook rings on the stalks (see Boss fights) |
+| 3-7 Clearing of a Hundred Stalks | `scenes/levels/level_3_7.tscn` | boss | - | out of the tunnel by a bamboo into a walled clearing: Kagari, two ledges at his height, three hook rings on the stalks (see Boss fights) |
 
 - **Bending bamboo** (`scenes/bending_bamboo.tscn`): a springy stalk 80px tall with a leafy, lashed top. Standing on
   the top bends it down 20px over 0.4s, then it **flings Hopmaru 260px up**, whether or not jump is held (a launch,
@@ -418,10 +421,10 @@ screen shake, and a fade-out on defeat.
   phase two's bounce) and the sweep, punishes the stun from close up, runs from a slam's landing and jumps its waves
 - `tests/e2e/stalker_bot.gd` — the bot's Roof Stalker brain: stays on the street, steps clear of the dive mark, the
   tile shadows and the fan's star paths, jumps the chain, and slashes Tsukikage while he is stuck after a dive
-- `tests/e2e/kagari_bot.gd` — the bot's Canopy Hook brain: in phase one waits on the floor clear of the swing,
-  sidesteps where his stars come down (or turns and dashes through one), and throws so the star meets him at the
-  bottom of his swing; dashes as his hook charge arrives and air spins him while he is stunned; dashes through his
-  lunge and air spins him in his recovery
+- `tests/e2e/kagari_bot.gd` — the bot's Canopy Hook brain: in phase one climbs onto the ledge by his wall, throws
+  from within range, turns and dashes through his stars, dashes off the ledge once his big wave is out and waits
+  out the swing on the floor beside the next ledge; dashes as his hook charge arrives and air spins him while he is
+  stunned; dashes through his lunge and air spins him in his recovery
 - `tests/e2e/hook.gd` — in 3-7 with real keys: I must do nothing before the Hook is learned; once learned, W + I must
   catch the shrine ring overhead, swing Hopmaru a rope's length below it, and Space must let go and land him
 - `tests/e2e/dive_strike.gd` — Down + C in the air must spin before the skill is learned; once learned, S + C in the

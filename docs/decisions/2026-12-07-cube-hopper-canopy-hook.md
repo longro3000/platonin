@@ -54,13 +54,29 @@ around to dodge. Beating it teaches a hook to swing and charge with.
 - The boss becomes 3-7 (`chapter_3.tres` gains `boss_level`); 3-6 no longer ends the chapter.
 - The Hook is a new movement state (swinging) and a new input (I), with its own skill card demo.
 
+## Revision after the first playtest (2026-12-07)
+Nguyen Bui found the fight awkward: the arena was wider than the screen (1000px at zoom 1.5, which shows 853px),
+the single big swing looked like a circus act, the 160px walkways were too narrow to throw from, and Hopmaru hung
+frozen in the air when the hook caught him mid-jump. Agreed changes:
+- **Arena:** 760px between the gates, so it fits on one screen; the camera's bottom is raised to just below the floor
+  for the fight (`BossArena.fight_limit_bottom`). The walkways and arena bamboos are gone.
+- **Ledges:** two 220px bamboo ledges one plain jump up (90px), left and right of the middle, each in shuriken range
+  of its wall. Kagari clings at the height of Hopmaru standing on them.
+- **Swing:** ring to ring. A leap off the wall, three short arcs (one under each of three rings), a leap onto the
+  other wall. Each arc bottoms out at ledge height, so a player on a ledge dashes through or drops off; the floor is
+  safe.
+- **Hook charge:** the hook latches but never holds Hopmaru. He runs, jumps and falls freely; the charge homes in
+  faster than he runs, so the timed dash is still the answer. `Player.held_by_hook` is gone.
+- **Phase 3 addition:** standing on a ledge out of his reach draws a small wave from the floor, so the ledges can't
+  be used to wait the fight out.
+- Stars fade at 560px (was 640px) to suit the smaller arena.
+
 ## Related Code
 - Kagari: `scripts/kagari_brain.gd`, `scripts/kagari_tuning.gd`, `resources/kagari_tuning.tres`,
   `scripts/canopy_hook.gd`, `scenes/canopy_hook.tscn`, `scripts/strike_hurtbox.gd` (katana hit kinds from
-  `Combat.melee_hit`), `scripts/boss_bar.gd` (several phase marks).
+  `Combat.melee_hit`), `scripts/boss_bar.gd` (several phase marks), `scripts/boss_arena.gd` (fight camera bottom).
 - Arena: `scenes/levels/level_3_7.tscn`, `resources/chapter_3.tres`.
 - The Hook: `scripts/hook_ring.gd`, `scenes/hook_ring.tscn`, `scripts/hook_aim.gd`, `scripts/hook_swing.gd`,
   `scripts/player.gd`, `scripts/skill_demo.gd`, the `hook` and `move_up` actions in `project.godot`.
 - Tests: `tests/unit/test_kagari_brain.gd`, `tests/unit/test_hook_aim.gd`, `tests/unit/test_hook_swing.gd`,
-  `tests/integration/test_canopy_hook.gd`, `tests/integration/test_hooked_player.gd`,
-  `tests/integration/test_hook.gd`, `tests/e2e/kagari_bot.gd`, `tests/e2e/hook.gd`.
+  `tests/integration/test_canopy_hook.gd`, `tests/integration/test_hook.gd`, `tests/e2e/kagari_bot.gd`, `tests/e2e/hook.gd`.
