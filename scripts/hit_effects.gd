@@ -1,4 +1,4 @@
-# ABOUTME: Shared hit feedback: white flash, floating damage numbers, spark bursts and camera shake.
+# ABOUTME: Shared hit feedback: white flash, floating damage numbers, spark bursts, camera shake and blocked hits.
 # ABOUTME: Static helpers so the player, enemies and dummies all react to hits the same way.
 class_name HitEffects
 extends RefCounted
@@ -10,6 +10,11 @@ const ENEMY_HURT_COLOR := Color(1.0, 0.95, 0.7)
 ## Sneak attacks (melee hits on a foe that hasn't noticed Hopmaru) show gold numbers and sparks.
 const SNEAK_COLOR := Color(1.0, 0.78, 0.15)
 const SPARK_LIFETIME := 0.35
+## Hits a guard stops (doing no damage) say BLOCK in this steel color, with sparks thrown back at the striker.
+const BLOCK_COLOR := Color(0.7, 0.85, 1.0)
+const BLOCK_SPARK_COLOR := Color(0.92, 0.96, 1.0)
+## How far out toward the striker a block's arc springs from the struck point.
+const BLOCK_ARC_OFFSET := 14.0
 
 
 ## Flashes a sprite that uses the hit_flash shader material.
@@ -30,6 +35,21 @@ static func damage_number(parent: Node, world_position: Vector2, amount: int, co
 	label.setup(amount, SNEAK_COLOR if sneak else color, sneak)
 	parent.add_child(label)
 	label.global_position = world_position + Vector2(-label.size.x * label.scale.x / 2.0, -36.0)
+
+
+## A hit struck home but a guard stopped it: BLOCK over the target, a steel arc springing toward the striker, and sparks
+## thrown back at them (from_direction is the way the hit pushed: 1.0 when struck from the left).
+static func blocked(parent: Node, world_position: Vector2, from_direction: float) -> void:
+	var toward_striker := -from_direction if from_direction != 0.0 else -1.0
+	var label: DamageNumber = DamageNumberScene.instantiate()
+	label.setup_word("BLOCK", BLOCK_COLOR)
+	parent.add_child(label)
+	label.global_position = world_position + Vector2(-label.size.x * label.scale.x / 2.0, -36.0)
+	var arc := BlockFlash.new()
+	arc.facing = toward_striker
+	parent.add_child(arc)
+	arc.global_position = world_position + Vector2(toward_striker * BLOCK_ARC_OFFSET, 0.0)
+	sparks(parent, world_position, toward_striker, BLOCK_SPARK_COLOR, 12)
 
 
 ## A one-shot burst of pixel sparks flying away from the hit (direction 1.0 = right, -1.0 = left).
