@@ -42,6 +42,22 @@ extends Resource
 ## Pressed further apart they are two moves: a short dash then a plain jump, or a short jump then an air dash.
 @export var dash_jump_window: float = 0.1
 
+@export_group("Hook")
+## How far the Hook reaches, and how far off his aim (degrees either side) a ring or foe can be and still be caught.
+@export var hook_reach: float = 260.0
+@export var hook_cone_degrees: float = 50.0
+## A caught ring reels him in to this rope length at hook_reel_speed (pixels per second).
+@export var hook_rope_length: float = 120.0
+@export var hook_reel_speed: float = 600.0
+## How hard left / right pumps a swing along its path (pixels per second squared).
+@export var swing_pump: float = 700.0
+## Upward speed added when Jump lets go of a swing.
+@export var swing_release_lift: float = 220.0
+## How fast the Hook pulls him to a caught foe, how close counts as reaching it, and the longest a pull lasts.
+@export var hook_pull_speed: float = 720.0
+@export var hook_contact: float = 44.0
+@export var hook_pull_time: float = 0.6
+
 @export_group("Wall")
 ## Top fall speed while pressing into a wall in the air.
 @export var wall_slide_speed: float = 140.0

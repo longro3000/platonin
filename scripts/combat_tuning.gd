@@ -61,6 +61,8 @@ extends Resource
 
 ## Shuriken damage per hit.
 @export var shuriken_damage: int = 1
+## Damage the Hook's strike does to a foe it pulls Hopmaru to.
+@export var hook_strike_damage: int = 2
 ## Shuriken flight speed in pixels per second.
 @export var shuriken_speed: float = 700.0
 ## Distance a shuriken flies before vanishing (the player is 32px, so 256 is 8 character lengths).

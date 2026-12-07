@@ -1,11 +1,12 @@
 # ABOUTME: A small looping demo on the skill card for a boss's skill: the spear charge through a tossed training dummy,
-# ABOUTME: or the dive strike leaping over it and plunging onto it; built from the real sprite sheets, on its own clock.
+# ABOUTME: the dive strike plunging onto it, or the Hook swinging from a ring; real sprite sheets, on its own clock.
 class_name SkillDemo
 extends Control
 
 const HOPMARU_SHEET := preload("res://assets/sprites/hopmaru.png")
 const SPEAR_SHEET := preload("res://assets/sprites/spear_thrust.png")
 const DUMMY_SHEET := preload("res://assets/sprites/training_dummy.png")
+const RING_SHEET := preload("res://assets/sprites/hook_ring.png")
 ## Column of each Hopmaru frame used, in assets/sprites/hopmaru.png (16px frames).
 const IDLE_FRAMES := [0, 1]
 const RUN_FRAMES := [2, 3, 4, 5]
@@ -35,6 +36,20 @@ const BURST_RADIUS := 60.0
 const BURST_COLOR := Color(0.85, 0.9, 1.0)
 const GROUND_COLOR := Color(0.36, 0.25, 0.2)
 const ANIM_FPS := 12.0
+## Hook loop: he runs to HOOK_X by HOOK_AT, catches the ring and is reeled in till REELED, swings under it till LET_GO,
+## then flies off to land at LAND_X by LAND_AT. The ring (drawn at RING_SCALE) and its center, the rope he swings on,
+## and how high the flight arcs over its straight line.
+const HOOK_AT := 0.35
+const REELED := 0.47
+const HOOK_X := 80.0
+const LET_GO := 1.0
+const LAND_AT := 1.4
+const LAND_X := 260.0
+const RING_SCALE := 2.0
+const RING_AT := Vector2(160.0, 10.0)
+const ROPE := 46.0
+const FLIGHT_ARC := 44.0
+const ROPE_COLOR := Color(0.94, 0.49, 0.34)
 
 var _t: float = 0.0
 var _playing: bool = false
@@ -42,6 +57,7 @@ var _skill: StringName = &"spear_charge"
 var _hopmaru: Sprite2D
 var _spear: Sprite2D
 var _dummy: Sprite2D
+var _ring: Sprite2D
 
 
 func _ready() -> void:
@@ -49,10 +65,14 @@ func _ready() -> void:
 	_spear = _sprite(SPEAR_SHEET, Vector2(40, 16))
 	_dummy = _sprite(DUMMY_SHEET, Vector2(16, 24))
 	_dummy.position = Vector2(DUMMY_X, GROUND_Y - 12.0 * PIXEL_SCALE)
+	_ring = _sprite(RING_SHEET, Vector2(16, 16))
+	# The ring's center sits 4 art pixels above its frame's middle.
+	_ring.scale = Vector2(RING_SCALE, RING_SCALE)
+	_ring.position = RING_AT + Vector2(0.0, 4.0 * RING_SCALE)
 	_show_frame(0.0)
 
 
-## Starts the loop for a skill: &"spear_charge" or &"dive_strike".
+## Starts the loop for a skill: &"spear_charge", &"dive_strike" or &"hook".
 func play(which: StringName = &"spear_charge") -> void:
 	_skill = which
 	_t = 0.0
@@ -88,15 +108,49 @@ func _draw() -> void:
 		var color := BURST_COLOR
 		color.a = 1.0 - grow
 		draw_arc(Vector2(DUMMY_X, GROUND_Y), BURST_RADIUS * grow, PI, TAU, 24, color, 3.0)
+	if _skill == &"hook" and _t >= HOOK_AT and _t < LET_GO:
+		draw_line(_hopmaru.position, RING_AT, ROPE_COLOR, 2.0)
 
 
 ## Poses everything for time t into the loop.
 func _show_frame(t: float) -> void:
+	_ring.visible = _skill == &"hook"
+	_dummy.visible = _skill != &"hook"
 	if _skill == &"dive_strike":
 		_show_dive_strike(t)
+	elif _skill == &"hook":
+		_show_hook(t)
 	else:
 		_show_spear_charge(t)
 	queue_redraw()
+
+
+## Hopmaru runs up, hooks the ring, swings under it to the far side, lets go and flies off to land past it.
+func _show_hook(t: float) -> void:
+	var tick := int(t * ANIM_FPS)
+	var stand_y := GROUND_Y - 8.0 * PIXEL_SCALE
+	var catch := Vector2(HOOK_X, stand_y)
+	var start_angle := atan2(catch.x - RING_AT.x, catch.y - RING_AT.y)
+	var at := Vector2(lerpf(START_X, HOOK_X, clampf(t / HOOK_AT, 0.0, 1.0)), stand_y)
+	var frames: Array = RUN_FRAMES
+	if t >= HOOK_AT and t < REELED:
+		at = catch.lerp(RING_AT + ROPE * Vector2(sin(start_angle), cos(start_angle)), (t - HOOK_AT) / (REELED - HOOK_AT))
+		frames = JUMP_FRAMES
+	elif t >= REELED and t < LET_GO:
+		var angle := start_angle * cos(PI * (t - REELED) / (LET_GO - REELED))
+		at = RING_AT + ROPE * Vector2(sin(angle), cos(angle))
+		frames = JUMP_FRAMES
+	elif t >= LET_GO and t < LAND_AT:
+		var from := RING_AT + ROPE * Vector2(sin(-start_angle), cos(-start_angle))
+		var k := (t - LET_GO) / (LAND_AT - LET_GO)
+		at = from.lerp(Vector2(LAND_X, stand_y), k) + Vector2(0.0, -4.0 * FLIGHT_ARC * k * (1.0 - k))
+		frames = JUMP_FRAMES
+	elif t >= LAND_AT:
+		at = Vector2(LAND_X, stand_y)
+		frames = IDLE_FRAMES
+	_hopmaru.region_rect = Rect2(16.0 * frames[tick % frames.size()], 0, 16, 16)
+	_hopmaru.position = at
+	_spear.visible = false
 
 
 ## Hopmaru leaps from the start up over the dummy, plunges straight onto it (a flash, a squash, the burst ring), stands.

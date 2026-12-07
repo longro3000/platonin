@@ -16,12 +16,15 @@ signal spear_charged
 ## Emitted when a dive strike starts, and when it lands (with its burst).
 signal dive_struck
 signal dive_landed
+## Emitted when the Hook catches a ring or a foe.
+signal hooked
 
 const ShurikenScene := preload("res://scenes/shuriken.tscn")
 ## Where a thrown shuriken appears, relative to the player when facing right.
 const THROW_OFFSET := Vector2(20, -2)
 ## Seconds per on/off step of the invulnerability blink.
 const BLINK_STEP := 0.08
+const HOOK_ROPE_COLOR := Color(0.94, 0.49, 0.34)
 
 @export var tuning: MovementTuning
 @export var combat: CombatTuning
@@ -29,6 +32,8 @@ const BLINK_STEP := 0.08
 var health: Health
 ## Off while a cutscene (a boss intro) holds him still: no moves, jumps, dashes or attacks, but he still falls.
 var controls_enabled: bool = true
+## On while a boss's hook holds him (Kagari's hook charge): he can't walk, jump or fall, but a dash still goes.
+var held_by_hook: bool = false
 
 var _motion: PlatformerMotion
 var _combat: CombatState
@@ -48,8 +53,16 @@ var _dash_slash_strike: int = -1
 var _spear_hits: Array[Area2D] = []
 ## Targets the current dive strike already struck on the way down.
 var _dive_hits: Array[Area2D] = []
-## Skills learned from bosses (&"spear_charge", &"dive_strike"), name -> true.
+## Skills learned from bosses (&"spear_charge", &"dive_strike", &"hook"), name -> true.
 var _skills: Dictionary = {}
+## The Hook: his swing on a caught ring and that ring, or the foe it pulls him to and the seconds that pull has left.
+var _swing: HookSwing = null
+var _hooked_ring: HookRing = null
+var _pull_target: Area2D = null
+var _pull_left: float = 0.0
+## The ring the Hook would catch right now, lit up for him to see.
+var _lit_ring: HookRing = null
+var _hook_rope: Line2D
 
 @onready var _sprite: AnimatedSprite2D = $Sprite
 @onready var _body_shape: CollisionShape2D = $CollisionShape2D
@@ -78,6 +91,12 @@ func _ready() -> void:
 	_dash_slash_arc.animation_finished.connect(_dash_slash_arc.hide)
 	_fit_dash_slash_hitbox()
 	_fit_spear_hitbox()
+	_hook_rope = Line2D.new()
+	_hook_rope.top_level = true
+	_hook_rope.width = 2.0
+	_hook_rope.default_color = HOOK_ROPE_COLOR
+	_hook_rope.visible = false
+	add_child(_hook_rope)
 
 
 func _physics_process(delta: float) -> void:
@@ -86,16 +105,26 @@ func _physics_process(delta: float) -> void:
 	_pass_through_timer = maxf(_pass_through_timer - delta, 0.0)
 	_update_enemy_collision()
 	var stunned := _hurt_timer > 0.0 or not controls_enabled
+	var hooking_now := not stunned and not held_by_hook and knows_skill(&"hook") and Input.is_action_just_pressed("hook")
+	if hooking_now:
+		_fire_hook()
+	if _hook_step(delta, stunned, hooking_now):
+		_remember_floor()
+		_air_slashes.tick(delta, is_on_floor())
+		_update_combat(delta, stunned)
+		_update_hook_visuals()
+		_update_sprite()
+		return
 
-	var input_dir := 0.0 if stunned else Input.get_axis("move_left", "move_right")
+	var input_dir := 0.0 if stunned or held_by_hook else Input.get_axis("move_left", "move_right")
 	var was_dashing := _motion.is_dashing()
 	var was_carrying := _motion.carries_dash()
 	var wall := wall_side()
 	velocity = _motion.step(
 		velocity,
 		input_dir,
-		not stunned and Input.is_action_just_pressed("jump"),
-		not stunned and Input.is_action_pressed("jump"),
+		not stunned and not held_by_hook and Input.is_action_just_pressed("jump"),
+		not stunned and not held_by_hook and Input.is_action_pressed("jump"),
 		is_on_floor(),
 		delta,
 		not stunned and Input.is_action_just_pressed("dash"),
@@ -108,6 +137,8 @@ func _physics_process(delta: float) -> void:
 		dashed.emit()
 	if _combat.is_dive_striking():
 		velocity = Vector2(0.0, combat.dive_strike_speed)
+	if held_by_hook and not _motion.is_dashing():
+		velocity = Vector2.ZERO
 	move_and_slide()
 	_remember_floor()
 	if is_dashing():
@@ -115,11 +146,13 @@ func _physics_process(delta: float) -> void:
 	_air_slashes.tick(delta, is_on_floor())
 	_facing_left = PlayerAnimation.faces_left(input_dir, _facing_left)
 	_update_combat(delta, stunned)
+	_update_hook_visuals()
 	_update_sprite()
 
 
 func respawn_at(spawn_position: Vector2) -> void:
 	_combat.end_dive_strike()
+	_drop_hook()
 	global_position = spawn_position
 	velocity = Vector2.ZERO
 	_standing_on = null
@@ -177,6 +210,21 @@ func raise_max_hearts(count: int) -> void:
 ## The platform the player last stood on (still that one mid-jump), or null before landing anywhere.
 func standing_on() -> Node:
 	return _standing_on
+
+
+## True while he swings from a ring the Hook caught.
+func is_swinging() -> bool:
+	return _swing != null
+
+
+## True while the Hook pulls him to a foe it caught.
+func is_hook_pulling() -> bool:
+	return _pull_target != null
+
+
+## The ring he swings from, or null.
+func hooked_ring() -> HookRing:
+	return _hooked_ring
 
 
 ## True during a ground or air dash.
@@ -252,6 +300,127 @@ func _overlaps_enemy_body() -> bool:
 	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
+## The Hook (I): catches what HookAim picks the way he aims (Up held: overhead; otherwise the way he faces). A ring
+## starts a swing; a foe starts a pull toward it.
+func _fire_hook() -> void:
+	var target := _hook_target()
+	if target == null:
+		return
+	_drop_hook()
+	if target is HookRing:
+		_hooked_ring = target
+		_swing = HookSwing.new(_hooked_ring.anchor(), global_position, velocity)
+		_combat.end_dive_strike()
+	else:
+		_pull_target = target
+		_pull_left = tuning.hook_pull_time
+	hooked.emit()
+
+
+## What the Hook would catch right now: the nearest ring or foe in reach along his aim, in plain sight, or null.
+func _hook_target() -> Node2D:
+	var aim := Vector2.UP if Input.is_action_pressed("move_up") else Vector2(facing(), 0.0)
+	var targets: Array[Node2D] = []
+	var points: Array[Vector2] = []
+	for ring: HookRing in get_tree().get_nodes_in_group(HookRing.GROUP):
+		if ring != _hooked_ring and _in_sight(ring.anchor()):
+			targets.append(ring)
+			points.append(ring.anchor())
+	for foe in get_tree().get_nodes_in_group("enemies"):
+		if foe is Area2D and foe.is_inside_tree() and not foe.health.is_dead() and _in_sight(foe.global_position):
+			targets.append(foe)
+			points.append(foe.global_position)
+	var picked := HookAim.pick(global_position, aim, points, tuning.hook_reach, tuning.hook_cone_degrees)
+	return targets[picked] if picked >= 0 else null
+
+
+## True when no level wall or platform stands between him and point.
+func _in_sight(point: Vector2) -> bool:
+	var query := PhysicsRayQueryParameters2D.create(global_position, point, Combat.WORLD_LAYER, [get_rid()])
+	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## Moves him along a swing or a pull. Returns true when it did, so the usual running and jumping sit this frame out.
+## A hit or a boss's hook knocks him off; Jump lets go of a swing with its speed and a lift, Dash lets go and dashes.
+## On the frame the Hook catches (just_hooked), a Jump press is the one that comes with Up (W and the Up arrow aim and
+## jump alike), so it doesn't let go.
+func _hook_step(delta: float, stunned: bool, just_hooked: bool) -> bool:
+	if _swing:
+		if stunned or held_by_hook:
+			_let_go(false)
+			return false
+		if Input.is_action_just_pressed("dash"):
+			_let_go(false)
+			return false
+		if Input.is_action_just_pressed("jump") and not just_hooked:
+			_let_go(true)
+			move_and_slide()
+			return true
+		_swing.reel(delta, tuning.hook_rope_length, tuning.hook_reel_speed)
+		_swing.step(delta, Input.get_axis("move_left", "move_right"), tuning.gravity, tuning.swing_pump)
+		velocity = (_swing.position() - global_position) / delta
+		move_and_slide()
+		if get_slide_collision_count() > 0:
+			_let_go(false)
+		return true
+	if _pull_target:
+		_pull_left -= delta
+		if stunned or held_by_hook or _pull_left <= 0.0 or not is_instance_valid(_pull_target) \
+				or not _pull_target.is_inside_tree():
+			_pull_target = null
+			return false
+		velocity = (_pull_target.global_position - global_position).normalized() * tuning.hook_pull_speed
+		move_and_slide()
+		if global_position.distance_to(_pull_target.global_position) <= tuning.hook_contact:
+			_strike_pulled_foe()
+		return true
+	return false
+
+
+## Lets go of the swing, flying on with its speed (and a lift upward when he jumped off).
+func _let_go(lift: bool) -> void:
+	velocity = _swing.velocity() + (Vector2(0.0, -tuning.swing_release_lift) if lift else Vector2.ZERO)
+	_swing = null
+	_hooked_ring = null
+	_motion.launch()
+
+
+## The pull reaches its foe: the Hook strikes it, and he bounces back off it.
+func _strike_pulled_foe() -> void:
+	var direction := Combat.away_from(global_position.x, _pull_target.global_position.x, facing())
+	Combat.melee_hit(_pull_target, combat.hook_strike_damage, direction, &"hook")
+	velocity = Vector2(-direction * 150.0, -260.0)
+	_pull_target = null
+	_motion.launch()
+
+
+func _drop_hook() -> void:
+	_swing = null
+	_hooked_ring = null
+	_pull_target = null
+
+
+## The rope out to his ring or foe, and the glow on the ring the Hook would catch next.
+func _update_hook_visuals() -> void:
+	var end := Vector2.ZERO
+	if _swing:
+		end = _swing.anchor
+	elif _pull_target and is_instance_valid(_pull_target):
+		end = _pull_target.global_position
+	_hook_rope.visible = end != Vector2.ZERO
+	if _hook_rope.visible:
+		_hook_rope.points = [global_position, end]
+	var ring: HookRing = null
+	if knows_skill(&"hook") and _pull_target == null:
+		ring = _hook_target() as HookRing
+	if ring != _lit_ring:
+		if is_instance_valid(_lit_ring):
+			_lit_ring.lit = false
+		_lit_ring = ring
+		if ring:
+			ring.lit = true
+
+
 ## A dash tears through anything it runs into that only dashes can break (shoji screens).
 func _tear_through_what_was_dashed_into() -> void:
 	for i in get_slide_collision_count():
@@ -325,7 +494,8 @@ func _on_spin_area_entered(area: Area2D) -> void:
 	if area in _slash_hits or not area.has_method("take_hit"):
 		return
 	_slash_hits.append(area)
-	Combat.melee_hit(area, combat.spin_damage, Combat.away_from(global_position.x, area.global_position.x, facing()))
+	Combat.melee_hit(area, combat.spin_damage, Combat.away_from(global_position.x, area.global_position.x, facing()),
+		&"spin")
 
 
 func _start_dash_slash() -> void:
@@ -362,7 +532,7 @@ func _update_spear_charge() -> void:
 		if area in _spear_hits or not area.has_method("take_hit"):
 			continue
 		_spear_hits.append(area)
-		Combat.melee_hit(area, combat.spear_charge_damage, facing())
+		Combat.melee_hit(area, combat.spear_charge_damage, facing(), &"spear_charge")
 		if area.has_method("shove"):
 			area.shove(-facing(), combat.spear_charge_shove)
 
@@ -385,7 +555,7 @@ func _update_dive_strike() -> void:
 			if area in _dive_hits or not area.has_method("take_hit"):
 				continue
 			_dive_hits.append(area)
-			Combat.melee_hit(area, combat.dive_strike_damage, facing())
+			Combat.melee_hit(area, combat.dive_strike_damage, facing(), &"dive_strike")
 	if is_on_floor():
 		_land_dive_strike()
 
@@ -408,7 +578,8 @@ func _land_dive_strike() -> void:
 		if area == null or area in _dive_hits or not area.has_method("take_hit"):
 			continue
 		_dive_hits.append(area)
-		Combat.melee_hit(area, combat.dive_burst_damage, Combat.away_from(feet.x, area.global_position.x, facing()))
+		Combat.melee_hit(area, combat.dive_burst_damage, Combat.away_from(feet.x, area.global_position.x, facing()),
+			&"dive_strike")
 	HitEffects.sparks(get_parent(), feet, 0.0, Color(0.85, 0.9, 1.0), 14)
 	HitEffects.shake(get_tree(), 0.35)
 	dive_landed.emit()
@@ -442,7 +613,7 @@ func _update_dash_slash() -> void:
 		if area in _dash_slash_hits or not area.has_method("take_hit"):
 			continue
 		_dash_slash_hits.append(area)
-		Combat.melee_hit(area, combat.dash_slash_damage, facing())
+		Combat.melee_hit(area, combat.dash_slash_damage, facing(), &"dash_slash")
 
 
 ## Sizes the dash slash hitbox to reach dash_slash_reach ahead of Hopmaru's center.
@@ -471,7 +642,7 @@ func _on_katana_area_entered(area: Area2D) -> void:
 	if area in _slash_hits or not area.has_method("take_hit"):
 		return
 	_slash_hits.append(area)
-	Combat.melee_hit(area, combat.slash_damage, facing())
+	Combat.melee_hit(area, combat.slash_damage, facing(), &"slash")
 
 
 func _update_sprite() -> void:
