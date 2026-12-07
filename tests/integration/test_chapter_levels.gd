@@ -434,6 +434,50 @@ func test_shipped_chapter_three_is_the_bamboo_forest_with_seven_levels_ending_wi
 	assert_eq(campaign.chapters[-1], three, "the campaign goes on into the forest")
 
 
+func test_kagari_s_arena_fits_one_screen_between_its_gates() -> void:
+	var level := _open(_chapter_three().boss_level)
+	var zoom := (level.player.get_node("Camera2D") as Camera2D).zoom.x
+	var arena := level.boss_arena
+	var width := arena.exit_gate().world_rect().end.x - arena.entry_gate().world_rect().position.x
+	var screen: float = ProjectSettings.get_setting("display/window/size/viewport_width") / zoom
+	assert_lte(width, screen, "gate to gate, the arena fits on one screen at zoom %.1f" % zoom)
+	var kagari := arena.boss() as CanopyHook
+	assert_almost_eq(arena.fight_limit_bottom - kagari.floor_y, 80.0, 1.0,
+		"during the fight the camera stops below the floor, with room for the boss bar, so the rings stay in view")
+
+
+func test_kagari_s_arena_has_two_wide_ledges_one_jump_up_at_his_height_each_in_shuriken_range_of_a_wall() -> void:
+	var level := _open(_chapter_three().boss_level)
+	var arena := level.boss_arena
+	var kagari := arena.boss() as CanopyHook
+	var inner_left := arena.entry_gate().world_rect().end.x
+	var inner_right := arena.exit_gate().world_rect().position.x
+	var ledges := _platforms(level).filter(func(p: Platform) -> bool:
+		return _left(p) > inner_left and _left(p) + p.size.x < inner_right and _top(p) < kagari.floor_y - 1.0)
+	assert_eq(ledges.size(), 2, "two ledges in the arena")
+	var reach := level.player.combat.shuriken_range - 40.0
+	for ledge: Platform in ledges:
+		assert_gte(ledge.size.x, 200.0, "%s is wide" % ledge.name)
+		assert_lte(kagari.floor_y - _top(ledge), PLAIN_JUMP_HEIGHT - 10.0, "%s is one plain jump up" % ledge.name)
+		assert_eq(_top(ledge) - 16.0, kagari.cling_y, "Kagari clings at the height of Hopmaru on %s" % ledge.name)
+		var near_wall := inner_left if ledge.position.x < (inner_left + inner_right) / 2.0 else inner_right
+		var gap := minf(absf(_left(ledge) - near_wall), absf(_left(ledge) + ledge.size.x - near_wall))
+		assert_lte(gap + KagariBrain.HALF.x, reach, "%s is in shuriken range of its wall" % ledge.name)
+
+
+func test_kagari_swings_from_three_rings_across_his_arena() -> void:
+	var level := _open(_chapter_three().boss_level)
+	var kagari := level.boss_arena.boss() as CanopyHook
+	assert_eq(kagari.ring_paths.size(), 3)
+	var xs: Array[float] = []
+	for path in kagari.ring_paths:
+		var ring := kagari.get_node(path) as HookRing
+		assert_lt(ring.anchor().y, kagari.cling_y - 60.0, "%s hangs his rope down from above the ledges" % ring.name)
+		xs.append(ring.anchor().x)
+	xs.sort()
+	assert_almost_eq(xs[1] - xs[0], xs[2] - xs[1], 1.0, "evenly spaced, so the arcs meet")
+
+
 func test_the_forest_sky_brightens_toward_morning_level_after_level() -> void:
 	var brightness: Array[float] = []
 	for path in _chapter_three().levels:

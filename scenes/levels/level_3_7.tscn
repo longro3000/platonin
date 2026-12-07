@@ -58,35 +58,27 @@ position = Vector2(1500, 1030)
 size = Vector2(1600, 540)
 style = 3
 
-[node name="WalkwayLeft" parent="." instance=ExtResource("3_platform")]
-position = Vector2(1000, 496)
-size = Vector2(160, 32)
+[node name="LedgeLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1070, 686)
+size = Vector2(220, 32)
 style = 4
 
-[node name="WalkwayRight" parent="." instance=ExtResource("3_platform")]
-position = Vector2(1800, 496)
-size = Vector2(160, 32)
+[node name="LedgeRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1490, 686)
+size = Vector2(220, 32)
 style = 4
-
-[node name="BambooLeft" parent="." instance=ExtResource("15_bamboo")]
-position = Vector2(1140, 760)
-height = 80.0
-
-[node name="BambooRight" parent="." instance=ExtResource("15_bamboo")]
-position = Vector2(1660, 760)
-height = 80.0
-
-[node name="RingHigh" parent="." instance=ExtResource("11_ring")]
-position = Vector2(1400, 178)
-stalk_height = 582.0
 
 [node name="RingLeft" parent="." instance=ExtResource("11_ring")]
-position = Vector2(1240, 300)
-stalk_height = 460.0
+position = Vector2(1090, 542)
+stalk_height = 218.0
+
+[node name="RingMiddle" parent="." instance=ExtResource("11_ring")]
+position = Vector2(1280, 542)
+stalk_height = 218.0
 
 [node name="RingRight" parent="." instance=ExtResource("11_ring")]
-position = Vector2(1560, 300)
-stalk_height = 460.0
+position = Vector2(1470, 542)
+stalk_height = 218.0
 
 [node name="RingShrine" parent="." instance=ExtResource("11_ring")]
 position = Vector2(2080, 520)
@@ -109,6 +101,7 @@ position = Vector2(2200, 760)
 [node name="BossArena" type="Node2D" parent="."]
 script = ExtResource("9_arena")
 trigger_x = 960.0
+fight_limit_bottom = 840
 
 [node name="EntryGate" parent="BossArena" instance=ExtResource("3_platform")]
 position = Vector2(880, 460)
@@ -116,13 +109,14 @@ size = Vector2(40, 600)
 style = 3
 
 [node name="ExitGate" parent="BossArena" instance=ExtResource("3_platform")]
-position = Vector2(1920, 460)
+position = Vector2(1680, 460)
 size = Vector2(40, 600)
 style = 3
 
 [node name="CanopyHook" parent="BossArena" instance=ExtResource("10_kagari")]
-position = Vector2(1884, 464)
-ring_path = NodePath("../../RingHigh")
+position = Vector2(1644, 654)
+cling_y = 654.0
+ring_paths = Array[NodePath]([NodePath("../../RingLeft"), NodePath("../../RingMiddle"), NodePath("../../RingRight")])
 
 [node name="IntroCamera" type="Camera2D" parent="BossArena"]
 enabled = false
