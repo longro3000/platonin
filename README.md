@@ -15,9 +15,10 @@ Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher; press it a
 Z/L to dash. C/J swings the katana, X/K throws a shuriken. Both attack in the direction Hopmaru faces. Once the
 dive strike is learned, holding Down/S while pressing C/J in the air plunges straight down.
 
-**Ledge peek.** Standing near a ledge he faces, the camera eases down (up to 160px) until the floor below is in
-view, or all the way over a pit with nothing below. Standing under or just before a platform whose top is out of
-view, it eases up instead. In the air it eases back onto Hopmaru. The rules are in `scripts/ledge_peek.gd` (pure,
+**Ledge peek.** Once Hopmaru has stood still for half a second near a ledge he faces, the camera gently eases down
+(up to 160px) until the floor below is in view, or all the way over a pit with nothing below. Standing under or
+just before a platform whose top is out of view, it eases up instead. A wall he hugs is never mistaken for a ledge.
+Moving or in the air, it eases back onto him, so running past edges never moves the camera. The rules are in `scripts/ledge_peek.gd` (pure,
 unit tested), and the level camera (`scripts/shake_camera.gd`) measures the world and adds its shake on top.
 
 ## Movement
