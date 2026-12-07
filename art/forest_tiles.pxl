@@ -1,4 +1,4 @@
-# Bamboo forest platform tiles, 16x16, drawn at 2x: mossy forest floor and lashed bamboo walkways.
+# Bamboo forest platform tiles, 16x16, drawn at 2x: mossy forest floor, lashed bamboo walkways and root caves.
 # Each frame is built to its own PNG in assets/tiles/ so it can repeat.
 
 size 16 16
@@ -26,6 +26,14 @@ color p 38b764
 color P 257179
 # lashing
 color y ffcd75
+# cave rock light
+color c 94b0c2
+# cave rock
+color s 566c86
+# cave rock shade
+color S 333c57
+# cave earth
+color e 241b17
 
 frame moss_top
 m..m...mg..m...m
@@ -98,3 +106,39 @@ llllllllllllllll
 pppyppppppppyppp
 PPPyPPPPPPKPyPPP
 KKKyKKKKKKKKyKKK
+
+frame cave_top
+cc.ccsc..csc.ccs
+scscssccsscsscss
+ssSsssSsssSssSss
+SSKSSSKSSSSKSSSS
+eSeeSeKeeSeeeKee
+eeeeeeeeeeeeeeee
+eerreeeeeeeeseee
+eeeerreeeDeeeeee
+eDeeeereeeeeeeee
+eeeeeeeeeeerreee
+eeeeseeeeeeeeree
+eeeeeeeeDeeeeeee
+erreeeeeeeeeeeeD
+eeerreeeeeseeeee
+eeeeeeeeeeeeeeee
+eeDeeeeeeeeerree
+
+frame cave_fill
+eeeeeeeeeeeeeeee
+eeeseeeeeerreeee
+eeeeeeeDeeeereee
+eerreeeeeeeeeeee
+eeeerreeeeeeeeSe
+eeeeeeeeeeeeeeee
+eDeeeeeeeseeeeee
+eeeeeeeeeeeeerre
+eeeeeeSeeeeeeeer
+eerreeeeeeeeeeee
+eeerreeeeeeDeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeerreeee
+eSeeeeeeeeeerree
+eeeeeeDeeeeeeeee
+eeeeeeeeeeeeeeee

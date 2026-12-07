@@ -5,7 +5,7 @@ class_name Platform
 extends AnimatableBody2D
 
 ## MOSS (forest floor) and BAMBOO (lashed pole walkways) are the bamboo forest's.
-enum Style { GROUND, WOOD, STONE, MOSS, BAMBOO }
+enum Style { GROUND, WOOD, STONE, MOSS, BAMBOO, CAVE }
 
 ## Tiles are 16px art drawn at this scale, matching the player sprite.
 const PIXEL_SCALE := 2.0
@@ -17,6 +17,7 @@ const TILES := {
 	Style.STONE: [preload("res://assets/tiles/stone.png"), preload("res://assets/tiles/stone.png")],
 	Style.MOSS: [preload("res://assets/tiles/moss_top.png"), preload("res://assets/tiles/moss_fill.png")],
 	Style.BAMBOO: [preload("res://assets/tiles/bamboo_top.png"), preload("res://assets/tiles/bamboo_fill.png")],
+	Style.CAVE: [preload("res://assets/tiles/cave_top.png"), preload("res://assets/tiles/cave_fill.png")],
 }
 
 @export var size: Vector2 = Vector2(200, 40):

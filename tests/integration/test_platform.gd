@@ -56,6 +56,12 @@ func test_bamboo_style_uses_lashed_pole_tiles() -> void:
 	assert_eq(tiles[1].resource_path, "res://assets/tiles/bamboo_fill.png")
 
 
+func test_cave_style_uses_root_cave_tiles() -> void:
+	var tiles := _make(Platform.Style.CAVE, Vector2(64, 64)).tile_textures()
+	assert_eq(tiles[0].resource_path, "res://assets/tiles/cave_top.png")
+	assert_eq(tiles[1].resource_path, "res://assets/tiles/cave_fill.png")
+
+
 func test_tiles_repeat_across_platform() -> void:
 	var platform := _make(Platform.Style.WOOD, Vector2(140, 32))
 	assert_eq(platform.texture_repeat, CanvasItem.TEXTURE_REPEAT_ENABLED)
