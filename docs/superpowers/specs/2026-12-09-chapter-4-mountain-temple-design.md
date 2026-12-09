@@ -99,8 +99,10 @@ Nguyen Bui picked A.
 - **Down/S + I aims the Hook straight down**, mirroring Up/W + I aiming straight up: the same 260px reach and 50 degree
   cone, around straight down. Without Up or Down it still aims the way Hopmaru faces. Down + C stays the Dive Strike;
   the I key is separate, so the two don't clash.
-- **The platform Hopmaru stands on doesn't block the Hook**: not its line of sight when picking a target, and not the
-  pull toward a caught foe (the pull passes down through it). Every other wall and platform still blocks as before.
+- **The one-way ledge Hopmaru stands on (a tree's canopy) doesn't block the Hook**: not its line of sight when picking
+  a target, and not the pull toward a caught foe (the pull passes down through it). A solid floor under him still
+  blocks, so Down + I never hooks a foe through rock (refined while planning). Every other wall and platform still
+  blocks as before.
 - This works everywhere the Hook does, not only from trees. The Hook's README entry, the skill card's how-to text
   (`skill_how_to` in `resources/kagari_tuning.tres`) and the hook tests are updated to match.
 
