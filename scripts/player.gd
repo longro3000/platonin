@@ -60,8 +60,8 @@ var _swing: HookSwing = null
 var _hooked_ring: HookRing = null
 var _pull_target: Area2D = null
 var _pull_left: float = 0.0
-## The see-through ledge he stands on as a pull starts: he passes through it until the pull ends.
-var _pull_through: PhysicsBody2D = null
+## The see-through ledge he stands on as a swing or pull starts: he passes through it until that ends.
+var _hook_through: PhysicsBody2D = null
 ## Seconds the last I press has left to catch something (see hook_catch_window).
 var _hook_catch_left: float = 0.0
 ## The ring the Hook would catch right now, lit up for him to see.
@@ -317,14 +317,16 @@ func _try_hook(delta: float, stunned: bool) -> bool:
 
 
 ## The Hook (I): catches what HookAim picks the way he aims (Up held: overhead; Down held: straight down; otherwise the
-## way he faces). A ring
-## starts a swing; a foe starts a pull toward it.
+## way he faces). A ring starts a swing; a foe starts a pull toward it.
 ## False when there is nothing to catch.
 func _fire_hook() -> bool:
 	var target := _hook_target()
 	if target == null:
 		return false
 	_drop_hook()
+	_hook_through = _see_through_ledge()
+	if _hook_through:
+		add_collision_exception_with(_hook_through)
 	if target is HookRing:
 		_hooked_ring = target
 		_swing = HookSwing.new(_hooked_ring.anchor(), global_position, velocity)
@@ -332,9 +334,6 @@ func _fire_hook() -> bool:
 	else:
 		_pull_target = target
 		_pull_left = tuning.hook_pull_time
-		_pull_through = _see_through_ledge()
-		if _pull_through:
-			add_collision_exception_with(_pull_through)
 	hooked.emit()
 	return true
 
@@ -405,7 +404,8 @@ func _hook_step(delta: float, stunned: bool, just_hooked: bool) -> bool:
 		_pull_left -= delta
 		if stunned or _pull_left <= 0.0 or not is_instance_valid(_pull_target) \
 				or not _pull_target.is_inside_tree():
-			_end_pull()
+			_pull_target = null
+			_release_ledge()
 			return false
 		velocity = (_pull_target.global_position - global_position).normalized() * tuning.hook_pull_speed
 		move_and_slide()
@@ -420,6 +420,7 @@ func _let_go(lift: bool) -> void:
 	velocity = _swing.velocity() + (Vector2(0.0, -tuning.swing_release_lift) if lift else Vector2.ZERO)
 	_swing = null
 	_hooked_ring = null
+	_release_ledge()
 	_motion.launch()
 
 
@@ -428,22 +429,23 @@ func _strike_pulled_foe() -> void:
 	var direction := Combat.away_from(global_position.x, _pull_target.global_position.x, facing())
 	Combat.melee_hit(_pull_target, combat.hook_strike_damage, direction, &"hook")
 	velocity = Vector2(-direction * 150.0, -260.0)
-	_end_pull()
+	_pull_target = null
+	_release_ledge()
 	_motion.launch()
 
 
 func _drop_hook() -> void:
 	_swing = null
 	_hooked_ring = null
-	_end_pull()
-
-
-## Ends a pull and makes the ledge he passed through solid again.
-func _end_pull() -> void:
 	_pull_target = null
-	if _pull_through and is_instance_valid(_pull_through):
-		remove_collision_exception_with(_pull_through)
-	_pull_through = null
+	_release_ledge()
+
+
+## Makes the ledge he passed through solid again.
+func _release_ledge() -> void:
+	if _hook_through and is_instance_valid(_hook_through):
+		remove_collision_exception_with(_hook_through)
+	_hook_through = null
 
 
 ## The rope out to his ring or foe, and the glow on the ring the Hook would catch next.

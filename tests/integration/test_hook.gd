@@ -239,6 +239,8 @@ func test_down_aims_the_hook_straight_below() -> void:
 	_send(&"move_down", true)
 	await _hook()
 	assert_signal_emitted(player, "hooked")
+	await wait_physics_frames(5)
+	assert_true(player.is_swinging(), "the ledge doesn't snag the swing")
 
 
 func test_down_from_a_see_through_ledge_pulls_him_down_onto_a_foe_and_strikes_it() -> void:
@@ -302,3 +304,22 @@ func test_a_respawn_in_the_middle_of_a_pull_makes_the_ledge_solid_again() -> voi
 	assert_eq(player.get_collision_exceptions().size(), 1, "passing through the ledge")
 	player.respawn_at(Vector2(0, STAND_Y))
 	assert_eq(player.get_collision_exceptions().size(), 0)
+
+
+func test_after_a_swing_from_a_ledge_ends_he_can_land_on_it_again() -> void:
+	var ledge := await _stand_on_see_through_ledge()
+	_ring(Vector2(0, LEDGE_Y + 150.0))
+	_send(&"move_down", true)
+	await _hook()
+	_send(&"move_down", false)
+	assert_true(player.is_swinging())
+	assert_eq(player.get_collision_exceptions().size(), 1, "passing through the ledge")
+	_send(&"jump", true)
+	await wait_physics_frames(2)
+	_send(&"jump", false)
+	assert_false(player.is_swinging())
+	assert_eq(player.get_collision_exceptions().size(), 0, "the ledge solid again")
+	player.global_position = Vector2(0, LEDGE_Y + 60.0)
+	player.velocity = Vector2(0, -1500.0)
+	await wait_seconds(1.5)
+	assert_eq(player.standing_on(), ledge)
