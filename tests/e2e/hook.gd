@@ -1,5 +1,5 @@
 # ABOUTME: End-to-end test for the Hook in 3-7 with real keys: before it is learned I does nothing; once learned, W + I
-# ABOUTME: catches the shrine ring overhead, Hopmaru swings a rope's length below it, and Space lets go and he flies on.
+# ABOUTME: catches the shrine ring overhead, Space lets go, and an I pressed just before he falls into reach still catches.
 extends SceneTree
 
 const LEVEL_PATH := "res://scenes/levels/level_3_7.tscn"
@@ -8,6 +8,8 @@ const MAX_FRAMES := 600
 ## Beneath and a little right of the shrine ring, on the clearing floor past the arena.
 const STAND_AT := Vector2(2150, 744)
 const ROPE_SLACK := 4.0
+## Up and left of the shrine ring, just out of the Hook's reach: falling from here brings the ring into reach.
+const DROP_AT := Vector2(1870, 330)
 
 var _progress: ProgressStore
 var _level: Level
@@ -16,6 +18,8 @@ var _frame := 0
 ## Frames since the level handed Hopmaru his controls (after its opening); the steps below count these.
 var _step := 0
 var _hooks := 0
+## The step the Hook last caught something on.
+var _hooked_step := 0
 var _finished := false
 
 
@@ -34,7 +38,9 @@ func _physics_process(_delta: float) -> bool:
 	var player := _level.player
 	if _frame == 1:
 		_ring = _level.get_node("RingShrine")
-		player.hooked.connect(func() -> void: _hooks += 1)
+		player.hooked.connect(func() -> void:
+			_hooks += 1
+			_hooked_step = _step)
 		player.respawn_at(STAND_AT)
 	if player.controls_enabled:
 		_step += 1
@@ -78,9 +84,28 @@ func _physics_process(_delta: float) -> bool:
 		200:
 			if not player.is_on_floor():
 				_fail("Hopmaru should land after letting go")
-			else:
-				print("E2E PASS: I did nothing before the skill; once learned W + I swung from the shrine ring and Space let go")
-				_finish(0)
+				return false
+			_press(KEY_D, true)
+		202:
+			_press(KEY_D, false)
+		210:
+			player.respawn_at(DROP_AT)
+			if player.global_position.distance_to(_ring.anchor()) <= player.tuning.hook_reach:
+				_fail("the drop should start out of the Hook's reach")
+				return false
+			_press(KEY_I, true)
+		212:
+			_press(KEY_I, false)
+		240:
+			if not player.is_swinging() or player.hooked_ring() != _ring:
+				_fail("an I pressed just before he fell into reach should catch the shrine ring (swinging %s)" % player.is_swinging())
+				return false
+			if _hooked_step <= 212:
+				_fail("the catch should come after the press, once the ring is in reach (step %d)" % _hooked_step)
+				return false
+			print("E2E PASS: I did nothing before the skill; once learned W + I swung from the shrine ring, Space let go,"
+				+ " and an early I caught the ring once he fell into reach")
+			_finish(0)
 	if _frame > MAX_FRAMES and not _finished:
 		_fail("timed out")
 	return false
