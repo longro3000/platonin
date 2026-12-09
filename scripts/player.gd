@@ -348,7 +348,7 @@ func _hook_target() -> Node2D:
 	var targets: Array[Node2D] = []
 	var points: Array[Vector2] = []
 	for ring: HookRing in get_tree().get_nodes_in_group(HookRing.GROUP):
-		if ring != _hooked_ring and _in_sight(ring.anchor()):
+		if ring != _hooked_ring and not _is_own_tree_point(ring) and _in_sight(ring.anchor()):
 			targets.append(ring)
 			points.append(ring.anchor())
 	for foe in get_tree().get_nodes_in_group("enemies"):
@@ -357,6 +357,11 @@ func _hook_target() -> Node2D:
 			points.append(foe.global_position)
 	var picked := HookAim.pick(global_position, aim, points, tuning.hook_reach, tuning.hook_cone_degrees)
 	return targets[picked] if picked >= 0 else null
+
+
+## True for a ring hanging from the ledge he stands on: a tree's own point, which he never hooks by accident.
+func _is_own_tree_point(ring: HookRing) -> bool:
+	return ring.ledge != null and ring.ledge == _standing_on
 
 
 ## The ledge he stands on when it is in SEE_THROUGH_GROUP, else null.
