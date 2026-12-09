@@ -121,6 +121,47 @@ func test_the_ring_the_hook_would_catch_glows() -> void:
 	assert_false(behind.lit)
 
 
+func test_a_press_just_before_a_ring_comes_into_reach_still_catches_it() -> void:
+	player.learn_skill(&"hook")
+	await _tap(&"hook")
+	await wait_physics_frames(4)
+	assert_false(player.is_swinging(), "nothing in reach yet")
+	var ring := _ring(Vector2(150, STAND_Y - 150))
+	await wait_physics_frames(2)
+	assert_true(player.is_swinging(), "the press keeps looking for a ring for hook_catch_window")
+	assert_eq(player.hooked_ring(), ring)
+
+
+func test_a_press_older_than_the_catch_window_catches_nothing() -> void:
+	player.learn_skill(&"hook")
+	await _tap(&"hook")
+	await wait_seconds(player.tuning.hook_catch_window + 0.1)
+	_ring(Vector2(150, STAND_Y - 150))
+	await wait_physics_frames(2)
+	assert_false(player.is_swinging())
+
+
+func test_with_no_catch_window_a_press_still_catches_what_is_in_reach_right_then() -> void:
+	var tuning: MovementTuning = player.tuning.duplicate()
+	tuning.hook_catch_window = 0.0
+	player.tuning = tuning
+	_ring(Vector2(150, STAND_Y - 150))
+	await _hook()
+	assert_true(player.is_swinging())
+
+
+func test_a_press_mid_swing_catches_the_next_ring_as_it_comes_into_reach() -> void:
+	var first := _ring(Vector2(150, STAND_Y - 150))
+	await _hook()
+	assert_eq(player.hooked_ring(), first)
+	await _tap(&"hook")
+	await wait_physics_frames(3)
+	assert_eq(player.hooked_ring(), first, "no other ring in reach yet")
+	var next := _ring(Vector2(player.global_position.x + 150.0, player.global_position.y - 100.0))
+	await wait_physics_frames(2)
+	assert_eq(player.hooked_ring(), next, "the press carries over to the next ring")
+
+
 func test_out_of_reach_the_hook_catches_nothing() -> void:
 	_ring(Vector2(player.tuning.hook_reach + 60.0, STAND_Y - 60))
 	await _hook()

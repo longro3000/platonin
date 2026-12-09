@@ -58,6 +58,8 @@ var _swing: HookSwing = null
 var _hooked_ring: HookRing = null
 var _pull_target: Area2D = null
 var _pull_left: float = 0.0
+## Seconds the last I press has left to catch something (see hook_catch_window).
+var _hook_catch_left: float = 0.0
 ## The ring the Hook would catch right now, lit up for him to see.
 var _lit_ring: HookRing = null
 var _hook_rope: Line2D
@@ -103,9 +105,7 @@ func _physics_process(delta: float) -> void:
 	_pass_through_timer = maxf(_pass_through_timer - delta, 0.0)
 	_update_enemy_collision()
 	var stunned := _hurt_timer > 0.0 or not controls_enabled
-	var hooking_now := not stunned and knows_skill(&"hook") and Input.is_action_just_pressed("hook")
-	if hooking_now:
-		_fire_hook()
+	var hooking_now := _try_hook(delta, stunned)
 	if _hook_step(delta, stunned, hooking_now):
 		_remember_floor()
 		_air_slashes.tick(delta, is_on_floor())
@@ -296,12 +296,29 @@ func _overlaps_enemy_body() -> bool:
 	return not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
+## An I press keeps trying to catch something for hook_catch_window. True on the frame the Hook catches.
+func _try_hook(delta: float, stunned: bool) -> bool:
+	if stunned or not knows_skill(&"hook"):
+		_hook_catch_left = 0.0
+		return false
+	if Input.is_action_just_pressed("hook"):
+		_hook_catch_left = tuning.hook_catch_window
+	elif _hook_catch_left <= 0.0:
+		return false
+	if _fire_hook():
+		_hook_catch_left = 0.0
+		return true
+	_hook_catch_left -= delta
+	return false
+
+
 ## The Hook (I): catches what HookAim picks the way he aims (Up held: overhead; otherwise the way he faces). A ring
 ## starts a swing; a foe starts a pull toward it.
-func _fire_hook() -> void:
+## False when there is nothing to catch.
+func _fire_hook() -> bool:
 	var target := _hook_target()
 	if target == null:
-		return
+		return false
 	_drop_hook()
 	if target is HookRing:
 		_hooked_ring = target
@@ -311,6 +328,7 @@ func _fire_hook() -> void:
 		_pull_target = target
 		_pull_left = tuning.hook_pull_time
 	hooked.emit()
+	return true
 
 
 ## What the Hook would catch right now: the nearest ring or foe in reach along his aim, in plain sight, or null.

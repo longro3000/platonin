@@ -46,6 +46,9 @@ extends Resource
 ## How far the Hook reaches, and how far off his aim (degrees either side) a ring or foe can be and still be caught.
 @export var hook_reach: float = 260.0
 @export var hook_cone_degrees: float = 50.0
+## Seconds an I press keeps looking for something to catch, so a press just before a ring comes into reach (or mid
+## swing, before the next ring does) still catches it.
+@export var hook_catch_window: float = 0.25
 ## A caught ring reels him in to this rope length at hook_reel_speed (pixels per second).
 @export var hook_rope_length: float = 120.0
 @export var hook_reel_speed: float = 600.0
