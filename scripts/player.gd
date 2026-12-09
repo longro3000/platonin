@@ -20,6 +20,8 @@ signal dive_landed
 signal hooked
 
 const ShurikenScene := preload("res://scenes/shuriken.tscn")
+## Bodies in this group (a tree's one-way canopy) don't block the Hook's sight or pull while he stands on them.
+const SEE_THROUGH_GROUP := &"hook_see_through"
 ## Where a thrown shuriken appears, relative to the player when facing right.
 const THROW_OFFSET := Vector2(20, -2)
 ## Seconds per on/off step of the invulnerability blink.
@@ -58,6 +60,8 @@ var _swing: HookSwing = null
 var _hooked_ring: HookRing = null
 var _pull_target: Area2D = null
 var _pull_left: float = 0.0
+## The see-through ledge he stands on as a pull starts: he passes through it until the pull ends.
+var _pull_through: PhysicsBody2D = null
 ## Seconds the last I press has left to catch something (see hook_catch_window).
 var _hook_catch_left: float = 0.0
 ## The ring the Hook would catch right now, lit up for him to see.
@@ -312,7 +316,8 @@ func _try_hook(delta: float, stunned: bool) -> bool:
 	return false
 
 
-## The Hook (I): catches what HookAim picks the way he aims (Up held: overhead; otherwise the way he faces). A ring
+## The Hook (I): catches what HookAim picks the way he aims (Up held: overhead; Down held: straight down; otherwise the
+## way he faces). A ring
 ## starts a swing; a foe starts a pull toward it.
 ## False when there is nothing to catch.
 func _fire_hook() -> bool:
@@ -327,13 +332,20 @@ func _fire_hook() -> bool:
 	else:
 		_pull_target = target
 		_pull_left = tuning.hook_pull_time
+		_pull_through = _see_through_ledge()
+		if _pull_through:
+			add_collision_exception_with(_pull_through)
 	hooked.emit()
 	return true
 
 
 ## What the Hook would catch right now: the nearest ring or foe in reach along his aim, in plain sight, or null.
 func _hook_target() -> Node2D:
-	var aim := Vector2.UP if Input.is_action_pressed("move_up") else Vector2(facing(), 0.0)
+	var aim := Vector2(facing(), 0.0)
+	if Input.is_action_pressed("move_up"):
+		aim = Vector2.UP
+	elif Input.is_action_pressed("move_down"):
+		aim = Vector2.DOWN
 	var targets: Array[Node2D] = []
 	var points: Array[Vector2] = []
 	for ring: HookRing in get_tree().get_nodes_in_group(HookRing.GROUP):
@@ -348,9 +360,21 @@ func _hook_target() -> Node2D:
 	return targets[picked] if picked >= 0 else null
 
 
-## True when no level wall or platform stands between him and point.
+## The ledge he stands on when it is in SEE_THROUGH_GROUP, else null.
+func _see_through_ledge() -> PhysicsBody2D:
+	var ledge := _standing_on as PhysicsBody2D
+	if is_on_floor() and ledge and ledge.is_in_group(SEE_THROUGH_GROUP):
+		return ledge
+	return null
+
+
+## True when no level wall or platform stands between him and point. The ledge he stands on may be see-through.
 func _in_sight(point: Vector2) -> bool:
-	var query := PhysicsRayQueryParameters2D.create(global_position, point, Combat.WORLD_LAYER, [get_rid()])
+	var excluded: Array[RID] = [get_rid()]
+	var ledge := _see_through_ledge()
+	if ledge:
+		excluded.append(ledge.get_rid())
+	var query := PhysicsRayQueryParameters2D.create(global_position, point, Combat.WORLD_LAYER, excluded)
 	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
@@ -381,7 +405,7 @@ func _hook_step(delta: float, stunned: bool, just_hooked: bool) -> bool:
 		_pull_left -= delta
 		if stunned or _pull_left <= 0.0 or not is_instance_valid(_pull_target) \
 				or not _pull_target.is_inside_tree():
-			_pull_target = null
+			_end_pull()
 			return false
 		velocity = (_pull_target.global_position - global_position).normalized() * tuning.hook_pull_speed
 		move_and_slide()
@@ -404,14 +428,22 @@ func _strike_pulled_foe() -> void:
 	var direction := Combat.away_from(global_position.x, _pull_target.global_position.x, facing())
 	Combat.melee_hit(_pull_target, combat.hook_strike_damage, direction, &"hook")
 	velocity = Vector2(-direction * 150.0, -260.0)
-	_pull_target = null
+	_end_pull()
 	_motion.launch()
 
 
 func _drop_hook() -> void:
 	_swing = null
 	_hooked_ring = null
+	_end_pull()
+
+
+## Ends a pull and makes the ledge he passed through solid again.
+func _end_pull() -> void:
 	_pull_target = null
+	if _pull_through and is_instance_valid(_pull_through):
+		remove_collision_exception_with(_pull_through)
+	_pull_through = null
 
 
 ## The rope out to his ring or foe, and the glow on the ring the Hook would catch next.

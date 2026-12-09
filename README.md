@@ -297,7 +297,8 @@ generators live in `tools/levels/` (`python3 tools/levels/make_chapter2.py`, run
   3 damage; on landing, everything else within 48px of his feet takes a 2-damage burst (crates included). The katana
   is ready 0.3s after landing (`dive_strike_*` and `dive_burst_*` in `resources/combat_tuning.tres`). Before it is
   learned, and without Down, the katana key in the air stays the air spin.
-- **Hook** (learned by beating Kagari): I fires the Hook the way Hopmaru faces, or overhead while Up/W is held. It
+- **Hook** (learned by beating Kagari): I fires the Hook the way Hopmaru faces, or overhead while Up/W is held, or
+  straight down while Down/S is held; a one-way ledge he stands on (a tree's canopy) doesn't block it. It
   catches the nearest **hook ring** or foe within 260px along that aim (within 50 degrees of it) and in plain sight;
   the ring it would catch glows. A press with nothing to catch keeps looking for 0.25s (`hook_catch_window`), so I
   pressed just before a ring comes into reach (falling toward it, or mid swing before the next ring) still catches

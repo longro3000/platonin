@@ -10,4 +10,4 @@ epithet = "the Canopy Hook"
 max_hp = 24
 skill = &"hook"
 skill_name = "Hook"
-skill_how_to = "I (Up + I aims up): hook a ring to swing, or a foe to fly straight at it"
+skill_how_to = "I (Up + I aims up, Down + I aims down): hook a ring to swing, or a foe to fly straight at it"

@@ -8,7 +8,8 @@ const RingScene := preload("res://scenes/hook_ring.tscn")
 const SamuraiScene := preload("res://scenes/samurai.tscn")
 const FLOOR_Y := 600.0
 const STAND_Y := FLOOR_Y - 16.0
-const ACTIONS := ["move_left", "move_right", "move_up", "jump", "dash", "hook"]
+const ACTIONS := ["move_left", "move_right", "move_up", "move_down", "jump", "dash", "hook"]
+const LEDGE_Y := STAND_Y - 200.0
 
 var player: Player
 
@@ -195,3 +196,109 @@ func test_a_swing_into_a_wall_ends_it() -> void:
 	assert_true(player.is_swinging())
 	await wait_seconds(1.0)
 	assert_false(player.is_swinging())
+
+
+## A one-way ledge 160px wide that the Hook sees through, with Hopmaru standing on it.
+func _stand_on_see_through_ledge() -> StaticBody2D:
+	var ledge := StaticBody2D.new()
+	ledge.collision_layer = Combat.WORLD_LAYER
+	ledge.position = Vector2(0, LEDGE_Y + 8.0)
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(160, 16)
+	shape.shape = rect
+	shape.one_way_collision = true
+	ledge.add_child(shape)
+	ledge.add_to_group(Player.SEE_THROUGH_GROUP)
+	add_child_autofree(ledge)
+	player.position = Vector2(0, LEDGE_Y - 20.0)
+	player.velocity = Vector2.ZERO
+	await wait_physics_frames(10)
+	return ledge
+
+
+func _foe_below(x: float) -> Enemy:
+	var samurai: Enemy = SamuraiScene.instantiate()
+	var tuning: EnemyTuning = samurai.tuning.duplicate()
+	tuning.patrol_distance = 0.0
+	tuning.max_hp = 20
+	samurai.tuning = tuning
+	samurai.position = Vector2(x, STAND_Y)
+	add_child_autofree(samurai)
+	await wait_physics_frames(2)
+	return samurai
+
+
+func test_down_aims_the_hook_straight_below() -> void:
+	var ledge := await _stand_on_see_through_ledge()
+	assert_eq(player.standing_on(), ledge)
+	_ring(Vector2(0, LEDGE_Y + 150.0))
+	watch_signals(player)
+	await _hook()
+	assert_signal_not_emitted(player, "hooked", "facing right, Down not held")
+	_send(&"move_down", true)
+	await _hook()
+	assert_signal_emitted(player, "hooked")
+
+
+func test_down_from_a_see_through_ledge_pulls_him_down_onto_a_foe_and_strikes_it() -> void:
+	await _stand_on_see_through_ledge()
+	var samurai := await _foe_below(30.0)
+	_send(&"move_down", true)
+	await _hook()
+	assert_true(player.is_hook_pulling())
+	await wait_seconds(0.5)
+	assert_lt(samurai.health.hp, 20, "struck")
+	assert_gt(player.global_position.y, LEDGE_Y + 16.0, "pulled down through the ledge")
+
+
+func test_a_solid_floor_under_him_still_blocks_the_hook() -> void:
+	var rock: Platform = PlatformScene.instantiate()
+	rock.size = Vector2(300, 40)
+	rock.position = Vector2(0, LEDGE_Y + 20.0)
+	add_child_autofree(rock)
+	player.position = Vector2(0, LEDGE_Y - 20.0 - 16.0)
+	await wait_physics_frames(10)
+	assert_eq(player.standing_on(), rock)
+	await _foe_below(0.0)
+	_send(&"move_down", true)
+	await _hook()
+	assert_false(player.is_hook_pulling())
+
+
+func test_after_a_pull_through_a_ledge_he_can_land_on_it_again() -> void:
+	var ledge := await _stand_on_see_through_ledge()
+	var samurai := await _foe_below(30.0)
+	_send(&"move_down", true)
+	await _hook()
+	await wait_seconds(1.0)
+	samurai.queue_free()
+	_send(&"move_down", false)
+	assert_ne(player.standing_on(), ledge)
+	assert_eq(player.get_collision_exceptions().size(), 0, "the ledge solid again")
+	player.global_position = Vector2(0, LEDGE_Y + 60.0)
+	player.velocity = Vector2(0, -1500.0)
+	await wait_seconds(1.5)
+	assert_eq(player.standing_on(), ledge)
+
+
+func test_up_still_wins_over_down() -> void:
+	_ring(Vector2(20, STAND_Y - 200))
+	var below := _ring(Vector2(0, STAND_Y + 100.0))
+	below.stalk_height = 0.0
+	_send(&"move_up", true)
+	_send(&"move_down", true)
+	await _hook()
+	assert_true(player.is_swinging())
+	assert_ne(player.hooked_ring(), below)
+
+
+func test_a_respawn_in_the_middle_of_a_pull_makes_the_ledge_solid_again() -> void:
+	await _stand_on_see_through_ledge()
+	await _foe_below(30.0)
+	_send(&"move_down", true)
+	await _hook()
+	assert_true(player.is_hook_pulling())
+	assert_eq(player.get_collision_exceptions().size(), 1, "passing through the ledge")
+	player.respawn_at(Vector2(0, STAND_Y))
+	assert_eq(player.get_collision_exceptions().size(), 0)
