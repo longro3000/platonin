@@ -1,0 +1,127 @@
+# Temple monk (melee, long glaive), 16x16, facing right, drawn at 2x.
+# Frames: idle (glaive upright), windup (glaive raised), attack (glaive thrust), hurt, walk_0/walk_1 (stride, passing).
+
+size 16 16
+
+color . transparent
+# outline
+color K 1a1c2c
+# shaved head and hands
+color S f4c9a0
+# white robe
+color W f4f4f4
+# saffron shawl and sash, and its shadow
+color O e8a33d
+color o b86f1f
+# glaive pole, blade steel and its edge
+color b 6e4428
+color L f4f4f4
+color l 566c86
+
+frame idle
+..............L.
+......KKKK....Ll
+.....KSSSSK...l.
+.....KSSKSK...b.
+.....KSSSSK...b.
+....KOOSSOOK..b.
+...KOOOOOOOOK.b.
+..KWOOOOOOOOWKb.
+..KWWOOOOOWWWKb.
+..KWWWOooWWWWKb.
+..KSWWWOOWWWSSb.
+...KWWWWWWWWK.b.
+...KWWWWWWWWK.b.
+...KWWWKKWWWK.b.
+...KWWK..KWWK.b.
+..KKKK....KKKKb.
+
+frame windup
+..............Ll
+......KKKK....L.
+.....KSSSSK...b.
+.....KSSKSK...b.
+.....KSSSSK...b.
+....KOOSSOOK..b.
+...KOOOOOOOOK.b.
+..KWOOOOOOOOWKb.
+..KWWOOOOOWWWKb.
+..KWWWOooWWWWSb.
+..KSWWWOOWWWS.b.
+...KWWWWWWWWK.b.
+...KWWWWWWWWK...
+...KWWWKKWWWK...
+...KWWK..KWWK...
+..KKKK....KKKK..
+
+frame attack
+................
+......KKKK......
+.....KSSSSK.....
+.....KSSKSK.....
+.....KSSSSK.....
+....KOOSSOOK....
+...KOOOOOOOOK...
+..KWOOOOOOOOWK..
+..KWWOOOOOWWWK..
+..KWWWOooWWWWK.l
+..KSWWWOOWWWSSbL
+...KWWWWWWWWK..l
+...KWWWWWWWWK...
+...KWWWKKWWWK...
+...KWWK..KWWK...
+..KKKK....KKKK..
+
+frame hurt
+..............L.
+......KKKK....Ll
+.....KSSSSK...l.
+.....KSKKSK...b.
+.....KSSSSK...b.
+....KOOSSOOK..b.
+...KOOOOOOOOK.b.
+..KWOOOOOOOOWKb.
+..KWWOOOOOWWWKb.
+..KWWWOooWWWWKb.
+..KSWWWOOWWWSSb.
+...KWWWWWWWWK.b.
+...KWWWWWWWWK.b.
+...KWWWKKWWWK.b.
+...KWWK..KWWK.b.
+..KKKK....KKKKb.
+
+frame walk_0
+..............L.
+......KKKK....Ll
+.....KSSSSK...l.
+.....KSSKSK...b.
+.....KSSSSK...b.
+....KOOSSOOK..b.
+...KOOOOOOOOK.b.
+..KWOOOOOOOOWKb.
+..KWWOOOOOWWWKb.
+..KWWWOooWWWWKb.
+..KSWWWOOWWWSSb.
+...KWWWWWWWWK.b.
+...KWWWWWWWWK.b.
+..KWWWKKKKWWWKb.
+..KWWK....KWWKb.
+.KKKK......KKKb.
+
+frame walk_1
+..............L.
+......KKKK....Ll
+.....KSSSSK...l.
+.....KSSKSK...b.
+.....KSSSSK...b.
+....KOOSSOOK..b.
+...KOOOOOOOOK.b.
+..KWOOOOOOOOWKb.
+..KWWOOOOOWWWKb.
+..KWWWOooWWWWKb.
+..KSWWWOOWWWSSb.
+...KWWWWWWWWK.b.
+...KWWWWWWWWK.b.
+....KWWWWWWK..b.
+....KWWKKWWK..b.
+...KKKK..KKKK.b.

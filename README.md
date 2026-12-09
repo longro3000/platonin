@@ -356,6 +356,7 @@ frame (its synced `global_position` only catches up after the physics step).
 | Samurai | 4 | 640px | Chases at 150px/s until within slashing range | Melee katana slash (red arc), 0.5s wind-up | Armored: keeps swinging | `resources/samurai_tuning.tres` |
 | Archer | 2 | 480px | Walks into arrow range; backs away while reloading if Hopmaru is within 140px | Straight-line arrow, 400px range, 0.6s draw | Staggered out of the draw | `resources/archer_tuning.tres` |
 | Rope ninja | 4 | Hopmaru below and ahead of his perch, within 220px of his anchor | Hangs from a rope in the bamboo canopy, perched 65 degrees up to the right | Swings down through the bottom and back up the far side (1.5 passes, 1.2s), 0.5s wind-up | Hangs dazed and harmless at the bottom for 1.2s, then climbs back up (0.7s) and rests (1s) | `resources/rope_ninja_tuning.tres` |
+| Temple monk | 4 | 640px | Patrols at 40px/s, chases at 120px/s until within glaive reach | Long glaive sweep (90px reach), 0.6s wind-up, 1s cooldown | Guarded: while he has noticed Hopmaru, slashes, air spins, Dash Slashes, Spear Charges and shuriken from his front are blocked (BLOCK). The Hook and the Dive Strike get through, and a Hook strike breaks his guard for 1.2s | `resources/temple_monk_tuning.tres` |
 
 **The rope ninja** (`scenes/rope_ninja.tscn`, chapter 3) is placed at his rope's anchor; the bottom of his
 170px rope is a standing ninja's height over the floor. Once Hopmaru comes within range below, a "!" wind-up, then
@@ -363,6 +364,12 @@ he swings across. Only the swing is dangerous, and **a dash slips through it**; 
 Wait out the swing at the edge of its reach, then cut him down while he hangs dazed (two slashes, or one dive strike
 plus anything). The rules are in `scripts/rope_ninja_brain.gd` (pure, unit tested); he is an `Enemy`, so lost runs
 add extra rope ninjas like any other foe.
+
+**The temple monk** (`scenes/temple_monk.tscn`, chapter 4) is a samurai with a glaive that outreaches him by 34px. His
+guard (`scripts/monk_guard.gd`, pure and unit tested) shows as a shimmering shell while it is up; a blocked Spear Charge
+doesn't shove him. Hit him from behind, from above with the Dive Strike, or with the Hook, which breaks his guard so a
+slash from his front lands. Unaware, he has no guard: a sneak slash fells him, and so does a Hook dropped from a tree
+canopy (S + I).
 
 ## Level features
 
@@ -468,6 +475,7 @@ pixel, one block per frame):
 | `forest_tiles.pxl` | `assets/tiles/*.png` | `Platform` styles MOSS (forest floor), BAMBOO (lashed walkways) and CAVE (root caves) |
 | `bamboo.pxl` | `assets/bamboo/*.png` | the bending bamboo's stalk and leafy top, and the leaves over a rope ninja's anchor |
 | `rope_ninja.pxl` | `assets/sprites/rope_ninja.png` (sheet) | the rope ninja (perch, windup, swing, hang, climb, hurt) |
+| `temple_monk.pxl` | `assets/sprites/temple_monk.png` (sheet) | the temple monk (idle, windup, attack, hurt, walk) |
 | `kagari.pxl` | `assets/sprites/kagari.png` (sheet) | Kagari (24x24 frames, drawn at 2x: cling, windup, throw, swing, charge, stunned, lunge, rising, roar, hurt, defeated) |
 | `hook_ring.pxl` | `assets/sprites/hook_ring.png` (sheet) | the hook ring (plain and lit) and the Hook's head |
 

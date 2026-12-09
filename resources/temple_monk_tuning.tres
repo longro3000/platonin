@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="TempleMonkTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/temple_monk_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+max_hp = 4
+attack_kind = 0
+damage = 1
+attack_range = 90.0
+vertical_reach = 40.0
+sight_range = 640.0
+sight_height = 120.0
+windup_time = 0.6
+active_time = 0.15
+cooldown = 1.0
+stagger_time = 0.0
+patrol_speed = 40.0
+patrol_distance = 60.0
+chase_speed = 120.0
+keep_away = 0.0
+guard_break_time = 1.2

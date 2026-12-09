@@ -21,6 +21,7 @@ const SHEETS := {
 	"res://art/rope_ninja.pxl": "res://assets/sprites/rope_ninja.png",
 	"res://art/kagari.pxl": "res://assets/sprites/kagari.png",
 	"res://art/hook_ring.pxl": "res://assets/sprites/hook_ring.png",
+	"res://art/temple_monk.pxl": "res://assets/sprites/temple_monk.png",
 }
 
 ## Tile and prop sources: each frame becomes its own PNG named after the frame, in the given folder.
