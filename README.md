@@ -299,7 +299,9 @@ generators live in `tools/levels/` (`python3 tools/levels/make_chapter2.py`, run
   learned, and without Down, the katana key in the air stays the air spin.
 - **Hook** (learned by beating Kagari): I fires the Hook the way Hopmaru faces, or overhead while Up/W is held. It
   catches the nearest **hook ring** or foe within 260px along that aim (within 50 degrees of it) and in plain sight;
-  the ring it would catch glows. On a ring he is reeled in to a 120px rope and swings like a pendulum (left/right
+  the ring it would catch glows. A press with nothing to catch keeps looking for 0.25s (`hook_catch_window`), so I
+  pressed just before a ring comes into reach (falling toward it, or mid swing before the next ring) still catches
+  it. On a ring he is reeled in to a 120px rope and swings like a pendulum (left/right
   pump it); Jump lets go with the swing's speed and a lift, Dash lets go and dashes, and a hit or a wall ends it. On
   a foe he is pulled straight to it at 720px/s and strikes it for 2 damage, bouncing off (`hook_*` and
   `swing_*` in `scripts/movement_tuning.gd`, `hook_strike_damage` in `resources/combat_tuning.tres`). The rules are
