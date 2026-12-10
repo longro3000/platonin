@@ -48,6 +48,7 @@ const SPLITS := {
 	"res://art/temple_mid.pxl": "res://assets/background",
 	"res://art/temple_near.pxl": "res://assets/background",
 	"res://art/temple_cloud.pxl": "res://assets/background",
+	"res://art/rubble.pxl": "res://assets/sprites",
 }
 
 

@@ -1,0 +1,22 @@
+# Rubble, 24x8, drawn at 2x: a low pile of broken stone blocks at the foot of (or on top of) a breakable wall.
+# Built to its own PNG in assets/sprites/.
+
+size 24 8
+
+color . transparent
+# outline
+color K 1a1c2c
+# stone
+color s 8b9bb4
+# stone shadow
+color S 566c86
+
+frame rubble
+.........KKK............
+........KssSK.....KK....
+..KKK...KsSSK...KsSK....
+.KssSK.KKSSKKK.KssSSK...
+.KsSSKKssKKsSSKKsSSSSKK.
+KKSSKKsSSSKsSSSKSSKKssSK
+KsSSKsSSSSKSSSSKSKsSSSSK
+KKKKKKKKKKKKKKKKKKKKKKKK
