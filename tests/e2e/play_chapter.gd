@@ -48,8 +48,12 @@ func _initialize() -> void:
 		for chapter in campaign.chapters.slice(0, campaign.chapters.find(_target)):
 			for path in chapter.levels:
 				_progress.mark_cleared(path)
-			var skill := _boss_skill(chapter.boss_level) if chapter.boss_level != "" else &""
-			if skill != &"":
+			if chapter.boss_level != "":
+				var skill := _boss_skill(chapter.boss_level)
+				if skill == &"":
+					_fail("no boss skill found in %s" % chapter.boss_level)
+					return
+				print("E2E learned %s from chapter %d's boss" % [skill, chapter.number])
 				_progress.learn_skill(skill)
 		map.just_cleared = earlier.levels[-1]
 		_walking_on = true
@@ -60,14 +64,14 @@ func _initialize() -> void:
 	_chapter = earlier if earlier else _target
 
 
-## The skill the boss of a boss level teaches, read from the level scene's boss without instantiating it.
+## The skill the boss of a boss level teaches: the level is instantiated (not added to the tree) to read its boss's tuning.
 func _boss_skill(boss_level: String) -> StringName:
-	var state := (load(boss_level) as PackedScene).get_state()
-	for node in state.get_node_count():
-		for i in state.get_node_property_count(node):
-			if state.get_node_property_name(node, i) == &"tuning" and state.get_node_property_value(node, i) is BossTuning:
-				return (state.get_node_property_value(node, i) as BossTuning).skill
-	return &""
+	var level: Node = load(boss_level).instantiate()
+	var skill := &""
+	for boss: Boss in level.find_children("*", "Boss", true, false):
+		skill = boss.tuning.skill
+	level.free()
+	return skill
 
 
 func _show_map(map: ChapterMap) -> void:

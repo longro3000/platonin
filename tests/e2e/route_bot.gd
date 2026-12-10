@@ -602,7 +602,7 @@ func _fight(enemy: Enemy) -> void:
 		_set_move(-toward if absf(dx) < enemy.tuning.attack_range + DODGE_MARGIN else 0)
 		return
 	if enemy is TempleMonk and (enemy as TempleMonk).is_guarded():
-		_hook_guarded_monk(toward)
+		_hook_guarded_monk(enemy as TempleMonk, toward)
 		return
 	if melee and absf(dx) < TOO_CLOSE:
 		_set_move(-toward)
@@ -629,10 +629,18 @@ static func _boss_bot_for(fresh: Level) -> RefCounted:
 	return WardenBot.new(fresh)
 
 
-## A monk with his guard up blocks the katana from his front, so the Hook (his own reach, along the way Hopmaru faces) goes
-## first: its strike breaks his guard, and the usual slashing follows while it is down.
-func _hook_guarded_monk(toward: int) -> void:
-	if level.player.facing() != float(toward):
+## A monk with his guard up blocks the katana from his front, so the Hook goes first: its strike breaks his guard, and the
+## usual slashing follows while it is down. The Hook is tapped only with him in reach, inside the cone along the way Hopmaru
+## faces and in plain sight; otherwise the bot closes in.
+func _hook_guarded_monk(monk: TempleMonk, toward: int) -> void:
+	var player := level.player
+	if player.facing() != float(toward):
+		_set_move(toward)
+		return
+	var offset := monk.global_position - player.global_position
+	var tuning := player.tuning
+	var ahead := offset.normalized().dot(Vector2(toward, 0.0)) >= cos(deg_to_rad(tuning.hook_cone_degrees))
+	if offset.length() > tuning.hook_reach or not ahead or _world_hit(player.global_position, monk.global_position):
 		_set_move(toward)
 		return
 	_set_move(0)
