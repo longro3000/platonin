@@ -172,7 +172,7 @@ the rules are in `scripts/kagari_brain.gd` (pure, unit tested) and the scene is 
 ## The chapter map
 
 `scenes/chapter_map.tscn` (the main scene) shows one chapter at a time as a road with one stop per level, laid out
-from the chapter's `map_stops`, in front of the chapter's `backdrop` (the village, or the bamboo grove for chapter 3)
+from the chapter's `map_stops`, in front of the chapter's `backdrop` (the village, the bamboo grove for chapter 3, or the mountain temple for chapter 4)
 tinted with its `map_tint`. Under the title it shows
 how many levels are cleared and whether the chapter's secret heart is found; the selected level shows its extra
 foes (or, for the boss level, how much tougher the boss is). The boss level's stop is bigger and red. Grey stone stops with a keyhole are **locked**, red stops are **open**, and gold stops with a check are
@@ -276,6 +276,45 @@ the rules: three tiers, a climbable shaft, at least two kinds of hazard per leve
 hanging over) a floor, crumbling planks bridging floors at their height, a moving platform in every level, and gates
 guarded and on different floors level to level (`tests/integration/test_hidden_gates.gd` checks the hidden ones). The
 generators live in `tools/levels/` (`python3 tools/levels/make_chapter2.py`, run from the project root).
+
+## Chapter 4: Mountain Temple
+
+Opens once chapter 3 is cleared (`resources/chapter_4.tres`, foe pace 0.65 like chapter 3). Three levels are built so
+far (4-1 to 4-3); the chapter map shows them until the rest and the boss arrive. A mountain temple in the afternoon
+(`scenes/temple_backdrop.tscn`: a gold-to-violet sky, a far ridge, a great wooden stage on pillars with a pagoda, red
+maples and a thin waterfall). Its platforms are lacquered planks (`Platform.Style.TEMPLE`, with a red edge) over grey
+stone (`STONE`), and its tunnels are cave rock (`CAVE`). Its theme is **the Hook**: every level has a swing only the
+Hook makes, and its foes include the **temple monk** (see Enemies), who is guarded from the front.
+
+| Level | Scene | Enemies | What's new |
+|---|---|---|---|
+| 4-1 Temple Approach | `scenes/levels/level_4_1.tscn` | 10 (4 samurai, 2 archers, 2 rope ninjas, 2 monks) | stone steps under red gates up to a veranda, three **hook trees**, a 520px gap crossed only by the Hook (near maple's branch, then the far maple's, chained), a drop from a canopy onto the courtyard's monk; the gate stands on the temple stage, guarded by a samurai, a monk and an archer |
+| 4-2 The Great Stage | `scenes/levels/level_4_2.tscn` | 11 (3 samurai, 3 archers, 3 monks, 2 rope ninjas) | a walkway stage on pillars with crumbling planks and spikes, two 520px gaps swung in chains (ring, ring, then tree, ring) with an archer covering each landing, a drop onto the lower deck's monk; **hidden gate** in the cracked foot of the cliff, and the **secret heart** |
+| 4-3 Into the Mountain | `scenes/levels/level_4_3.tscn` | 12 (4 samurai, 2 archers, 3 rope ninjas, 3 monks) | a stone stairway into the mountain, tunnels with a log, a 520px chasm swung by two rings bolted under the cavern roof, a rock ledge, and a bending bamboo flinging him out of the last tunnel up a shaft to the gate |
+
+- **Hook tree** (`scenes/hook_tree.tscn`, `scripts/hook_tree.gd`): a maple whose canopy is a one-way platform he can
+  stand on, with a branch to swing from (`trunk_height`, `canopy_width` and the branch's side, reach and drop are
+  exports). The canopy is in `Player.SEE_THROUGH_GROUP`, so the Hook fired from it (Down + I) isn't blocked by the
+  ledge he stands on, and a swing or pull started from it ends without snagging on it. A tree never catches a Hook
+  fired from its own canopy. Standing over an unaware foe, S + I drops on him for a sneak kill. A canopy must be a plain
+  hop above a still floor, with 60px of headroom, and have a foe it can drop on (all checked by
+  `test_chapter_levels.gd`); a tree that is only scenery is a bug.
+- **Required Hook swings:** every gap he can only cross by the Hook is at least 40px (`HOOK_ONLY_MARGIN`) wider than
+  the longest dash jump, which `test_chapter_levels.gd` simulates from `PlatformerMotion` (about 444px), and has
+  points within the Hook's reach of the takeoff edge, of each other and of the landing. All four required gaps are
+  520px. The swings are chained: the second point is caught mid-swing. `tests/e2e/early_hook.gd` presses I 0.2s early
+  at each of them.
+- **Bolted rings:** in 4-3's cavern the rings hang under spurs of the roof, with no pole.
+- **Secret heart:** back under 4-2's second veranda, walk left along the lower deck into its stone pier. 4-1 and 4-3
+  have no hidden gate or secret heart: a single random roll gave both to 4-2. The 40-60% hidden gate share for the
+  chapter is checked once all six levels exist (`SHARE_WAITS_FOR_LEVELS` in `test_hidden_gates.gd`).
+- **Tuning for the playtest:** the monk's numbers, whether the archers cover the gaps (they see Hopmaru only on their
+  own floor), the bamboo stub under bolted rings, the shaded scenery torii (it can read as a goal) and the bamboo art
+  reused for ring poles are open for the playtest.
+
+The levels are generated from compact specs (`python3 tools/levels/make_chapter4.py`, run from the project root, then
+reimport), and `tests/integration/test_chapter_levels.gd` checks the rules above, that every hook point is spaced for a
+swing, and that foes never get fewer level after level.
 
 ## Combat
 
@@ -446,6 +485,14 @@ screen shake, and a fade-out on defeat.
   then from the left ledge, a short hop and J as his last arc swings in must strike him and cost Hopmaru no heart
 - `tests/e2e/hook.gd` — in 3-7 with real keys: I must do nothing before the Hook is learned; once learned, W + I must
   catch the shrine ring overhead, swing Hopmaru a rope's length below it, and Space must let go and land him
+- `tests/e2e/temple_monk.gd` — real keys against a monk: J from his front must say BLOCK and do nothing, the Hook must
+  break his guard, a slash must then land within 1.2s, and a Hook dropped from a tree canopy onto an unaware monk
+  must fell him
+- `tests/e2e/hook_course.gd` — RouteBot with the Hook learned crosses two ring pits (one ring then a tree's branch),
+  drops from a canopy onto a monk and breaks a guarded monk's guard (at least 3 swings and 2 pulls)
+- `tests/e2e/early_hook.gd -- <case>` — in 4-1, 4-2 (`4-2-rings` and `4-2-tree`) and 4-3 (`4-3-cave`): running at a
+  required swing, I pressed 0.2s before the near point is in reach catches it, and I pressed mid-swing before the far
+  one is in reach catches that, landing him across the gap
 - `tests/e2e/dive_strike.gd` — Down + C in the air must spin before the skill is learned; once learned, S + C in the
   air must plunge straight down at full speed onto the training dummy and land
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
