@@ -775,6 +775,17 @@ func _drops_on(level: Level, tree: HookTree, foe: Vector2) -> bool:
 	return false
 
 
+func test_hook_rings_and_trees_appear_only_in_3_7_and_chapter_4() -> void:
+	var hook_boss := _chapter_three().boss_level
+	assert_false(_hook_points(_open(hook_boss)).is_empty(), "3-7, where he learns the Hook, has rings to catch")
+	for path in _levels_of([CHAPTER_PATH, CHAPTER_TWO_PATH, CHAPTER_THREE_PATH]):
+		if path == hook_boss:
+			continue
+		var level := _open(path)
+		assert_eq(_hook_points(level).size(), 0, "%s comes before the Hook: no hook rings" % path)
+		assert_eq(level.find_children("*", "HookTree", true, false).size(), 0, "%s: no hook trees" % path)
+
+
 func test_shipped_chapter_four_is_the_mountain_temple() -> void:
 	var four := _chapter_four()
 	assert_eq(four.number, 4)
