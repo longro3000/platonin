@@ -360,8 +360,9 @@ func _hook_target() -> Node2D:
 
 
 ## True for a ring hanging from the ledge he stands on: a tree's own point, which he never hooks by accident.
+## Once he leaves that ledge (jumping off toward the branch), its point is fair game again.
 func _is_own_tree_point(ring: HookRing) -> bool:
-	return ring.ledge != null and ring.ledge == _standing_on
+	return ring.ledge != null and is_on_floor() and ring.ledge == _standing_on
 
 
 ## The ledge he stands on when it is in SEE_THROUGH_GROUP, else null.

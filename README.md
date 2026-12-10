@@ -296,9 +296,9 @@ Hook makes, and its foes include the **temple monk** (see Enemies), who is guard
   stand on, with a branch to swing from (`trunk_height`, `canopy_width` and the branch's side, reach and drop are
   exports). The canopy is in `Player.SEE_THROUGH_GROUP`, so the Hook fired from it (Down + I) isn't blocked by the
   ledge he stands on, and a swing or pull started from it ends without snagging on it. A tree never catches a Hook
-  fired from its own canopy. Standing over an unaware foe, S + I drops on him for a sneak kill. A canopy must be a plain
-  hop above a still floor, with 60px of headroom, and have a foe it can drop on (all checked by
-  `test_chapter_levels.gd`); a tree that is only scenery is a bug.
+  fired while standing on its own canopy; once he jumps off, its branch catches as usual. Standing over an unaware
+  foe, S + I drops on him for a sneak kill. A canopy must be a plain hop above a still floor, with 60px of headroom,
+  and have a foe it can drop on (all checked by `test_chapter_levels.gd`); a tree that is only scenery is a bug.
 - **Required Hook swings:** every gap he can only cross by the Hook is at least 40px (`HOOK_ONLY_MARGIN`) wider than
   the longest dash jump, which `test_chapter_levels.gd` simulates from `PlatformerMotion` (about 444px), and has
   points within the Hook's reach of the takeoff edge, of each other and of the landing. All four required gaps are

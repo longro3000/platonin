@@ -89,6 +89,26 @@ func test_standing_on_its_canopy_the_hook_skips_its_own_point() -> void:
 	assert_false(player.is_swinging())
 
 
+func test_jumping_off_its_canopy_toward_the_branch_the_hook_catches_it() -> void:
+	tree.trunk_height = 200.0
+	tree.branch_reach = 160.0
+	player.learn_skill(&"hook")
+	player.position = Vector2(40, tree.canopy_top() - 20.0)
+	player.velocity = Vector2.ZERO
+	await wait_physics_frames(10)
+	assert_eq(player.standing_on(), tree.get_node("Canopy"))
+	_send(&"move_right", true)
+	_send(&"jump", true)
+	await wait_physics_frames(6)
+	_send(&"jump", false)
+	var frames := 0
+	while frames < 40 and not player.is_swinging():
+		await _tap(&"hook")
+		frames += 1
+	assert_true(player.is_swinging(), "off the canopy, I catches the branch he jumped toward")
+	assert_eq(player.hooked_ring(), tree.get_node("HookPoint"))
+
+
 func test_from_its_canopy_down_and_hook_strikes_a_foe_below() -> void:
 	var samurai: Enemy = SamuraiScene.instantiate()
 	var tuning: EnemyTuning = samurai.tuning.duplicate()
