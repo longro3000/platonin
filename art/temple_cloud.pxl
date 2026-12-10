@@ -1,0 +1,17 @@
+# A faint dusk cloud, 32x8, drawn at 4x in the temple sky.
+
+size 32 8
+
+color . transparent
+color p f0b8a8
+color q ffd8c0
+
+frame temple_cloud
+................................
+................................
+................p...............
+.....ppppppppppppppppppppppp....
+..ppppppqqqqqqqqqqqqqqqqqpppppp.
+.ppppppqqqqqqqqqqqqqqqqqqqpppppp
+..ppppppqqqqqqqqqqqqqqqqqpppppp.
+.....ppppppppppppppppppppppp....
