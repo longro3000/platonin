@@ -1,6 +1,8 @@
-# ABOUTME: Shared e2e driver that plays a level with real input events, following its route in tests/e2e/routes.gd:
-# ABOUTME: runs right, jumps, dashes and wall-jump climbs where told, rides platforms and bamboo springs, swings and drops with the Hook,
-# ABOUTME: smashes crates, hops obstacles, fights foes (waiting out rope ninjas' swings, breaking monks' guards), and hands a boss fight over.
+# ABOUTME: Shared e2e driver that plays a level with real input events, following its route in tests/e2e/routes.gd.
+# ABOUTME: It runs, jumps, dashes, climbs, rides, swings and drops with the Hook, fights foes, and hands a boss fight over.
+# Along the route it runs right, jumps, dashes and wall-jump climbs where told, rides platforms and bamboo springs, swings
+# and drops with the Hook, smashes crates, hops obstacles, fights foes (waiting out rope ninjas' swings, breaking monks'
+# guards), and hands a boss fight over.
 extends RefCounted
 
 const Routes := preload("res://tests/e2e/routes.gd")

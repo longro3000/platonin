@@ -1,6 +1,7 @@
-# ABOUTME: Integration tests for the layout rules every level follows (its chapter's backdrop, the HUD, goal right of the
-# ABOUTME: spawn, fair enemy posts, near-end movers, the sky), chapter 1's difficulty, chapter 2's tiers, chapter 3's forest,
-# ABOUTME: and chapter 4's mountain temple (hook trees to stand on and drop from, monks, and swings the Hook must make).
+# ABOUTME: Integration tests for the layout rules every level follows, chapter 1's difficulty, chapter 2's tiers,
+# ABOUTME: chapter 3's forest, and chapter 4's mountain temple.
+# Every level: its chapter's backdrop, the HUD, goal right of the spawn, fair enemy posts, near-end movers, the sky.
+# Chapter 4: hook trees to stand on and drop from, monks, and swings the Hook must make.
 extends GutTest
 
 const CHAPTER_PATH := "res://resources/chapter_1.tres"

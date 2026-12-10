@@ -1,6 +1,7 @@
-# ABOUTME: End-to-end test that a chapter 4 chained swing forgives an early I, with real keys (`-- 4-1` (the default),
-# ABOUTME: `-- 4-2-rings`, `-- 4-2-tree` or `-- 4-3-cave`): running at the gap, I pressed 0.2s before the near point is in reach catches it;
-# ABOUTME: I pressed mid-swing before the far one is in reach catches that, and he lands across the gap.
+# ABOUTME: End-to-end test that a chapter 4 chained swing forgives an early I, with real keys: I pressed 0.2s before the
+# ABOUTME: near point is in reach catches it, I pressed mid-swing before the far one is in reach catches that, and he lands.
+# Pick the swing with `-- 4-1` (the default), `-- 4-2-rings`, `-- 4-2-tree` or `-- 4-3-cave`; each run starts running
+# at the gap.
 extends SceneTree
 
 const E2E_SAVE := "user://e2e_progress.cfg"

@@ -1,6 +1,7 @@
-# ABOUTME: End-to-end test for a chapter from the map (`-- 2` for chapter 2, else 1): the bot picks each level with real key
-# ABOUTME: presses, clears it and comes back; locked stops can't be picked. Later chapters are reached by walking on into them,
-# ABOUTME: with every earlier boss's skill learned.
+# ABOUTME: End-to-end test for a chapter from the map: the bot picks each level with real key presses, clears it and
+# ABOUTME: comes back; locked stops can't be picked.
+# Pick the chapter with `-- 2` for chapter 2 (and so on), else 1. Later chapters are reached by walking on into them,
+# with every earlier boss's skill learned.
 extends SceneTree
 
 const RouteBot := preload("res://tests/e2e/route_bot.gd")
