@@ -12,7 +12,7 @@ first three levels (4-1 to 4-3), the look, the new foe and the tree; 4-4 to 4-6 
 - **Levels:** 4-1 Temple Approach (10 foes), 4-2 The Great Stage (11), 4-3 Into the Mountain (12). Each has a required
   Hook swing, and the foe count never drops level after level.
 - **Hidden gate and secret heart:** one random roll for the batch gave both to 4-2 (the gate in the cracked foot of
-  the cliff, the heart in a stone pier under the second veranda). 4-1 and 4-3 have visible gates.
+  the cliff, the heart in a stone pier under the veranda). 4-1 and 4-3 have visible gates.
   `test_hidden_gates.gd` defers the 40-60% share check for chapter 4 until all six levels exist
   (`SHARE_WAITS_FOR_LEVELS`).
 - **Hook down-aim:** Down + I fires the Hook straight down. A ledge in `Player.SEE_THROUGH_GROUP` (a tree's canopy)
