@@ -77,7 +77,7 @@ canopy_width = 200.0
 [node name="MonkYard" parent="." instance=ExtResource("16_monk")]
 position = Vector2(2900, 804)
 
-[node name="MonkGuard" parent="." instance=ExtResource("16_monk")]
+[node name="MonkFloor" parent="." instance=ExtResource("16_monk")]
 position = Vector2(3450, 744)
 
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
