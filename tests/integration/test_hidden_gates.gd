@@ -124,12 +124,12 @@ func test_every_hidden_gate_sits_behind_a_cracked_wall_and_under_its_face() -> v
 			level.free()
 
 
-func test_only_a_chapter_still_short_of_its_levels_skips_the_share() -> void:
-	for chapter_path in GATE_RULE_CHAPTERS:
-		var chapter: Chapter = load(chapter_path)
-		var planned: int = SHARE_WAITS_FOR_LEVELS.get(chapter_path, 0)
-		assert_eq(_share_waits(chapter_path), chapter.levels.size() < planned,
-			"%s: %d of %d levels built" % [chapter_path, chapter.levels.size(), planned])
+func test_only_chapter_4_s_first_batch_skips_the_share() -> void:
+	assert_false(_share_waits("res://resources/chapter_2.tres"), "chapter 2 is whole, so its share is checked")
+	assert_false(_share_waits("res://resources/chapter_3.tres"), "chapter 3 is whole, so its share is checked")
+	var four: Chapter = load("res://resources/chapter_4.tres")
+	assert_eq(four.levels.size(), 3, "chapter 4 has its first batch, 4-1..4-3")
+	assert_true(_share_waits("res://resources/chapter_4.tres"), "3 of its 6 levels, so its share waits")
 
 
 func test_secret_heart_walls_stay_plain() -> void:
