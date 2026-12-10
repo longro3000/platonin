@@ -1,0 +1,97 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/bamboo_backdrop.tscn" id="6_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Resource" path="res://resources/chapter_3.tres" id="8_chapter"]
+[ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
+[ext_resource type="PackedScene" path="res://scenes/hook_ring.tscn" id="14_ring"]
+[ext_resource type="PackedScene" path="res://scenes/hook_tree.tscn" id="15_tree"]
+[ext_resource type="PackedScene" path="res://scenes/temple_monk.tscn" id="16_monk"]
+
+[node name="HookCourse" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 1000.0
+chapter = ExtResource("8_chapter")
+level_title = "Hook Course"
+
+[node name="Backdrop" parent="." instance=ExtResource("6_backdrop")]
+position = Vector2(0, 200)
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(260, 720)
+
+[node name="WallLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(-20, 450)
+size = Vector2(40, 1100)
+style = 2
+
+[node name="FloorA" parent="." instance=ExtResource("3_platform")]
+position = Vector2(450, 880)
+size = Vector2(900, 240)
+style = 3
+
+[node name="FloorB" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1450, 880)
+size = Vector2(500, 240)
+style = 3
+
+[node name="FloorC" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2500, 880)
+size = Vector2(400, 240)
+style = 3
+
+[node name="FloorD" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2900, 940)
+size = Vector2(400, 240)
+style = 3
+
+[node name="FloorE" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3400, 880)
+size = Vector2(600, 240)
+style = 3
+
+[node name="WallRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3720, 450)
+size = Vector2(40, 1100)
+style = 2
+
+[node name="Ring1" parent="." instance=ExtResource("14_ring")]
+position = Vector2(1050, 590)
+
+[node name="Ring2" parent="." instance=ExtResource("14_ring")]
+position = Vector2(1900, 590)
+
+[node name="TreeFar" parent="." instance=ExtResource("15_tree")]
+position = Vector2(2400, 760)
+branch_side = -1
+
+[node name="TreeYard" parent="." instance=ExtResource("15_tree")]
+position = Vector2(2900, 820)
+trunk_height = 110.0
+canopy_width = 200.0
+
+[node name="MonkYard" parent="." instance=ExtResource("16_monk")]
+position = Vector2(2900, 804)
+
+[node name="MonkGuard" parent="." instance=ExtResource("16_monk")]
+position = Vector2(3450, 744)
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(3650, 704)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+zoom = Vector2(1.5, 1.5)
+limit_left = -40
+limit_top = 140
+limit_right = 3740
+limit_bottom = 900
+position_smoothing_enabled = true
+script = ExtResource("13_camera")
+
+[node name="HUD" parent="." instance=ExtResource("7_hud")]

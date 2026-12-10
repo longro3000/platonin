@@ -20,6 +20,14 @@ extends RefCounted
 ## turns: in route order, {"on": "FloorName", "x": ..., "dir": -1 or 1}: once standing on that floor past x (the way the
 ##   bot is heading), it heads dir from then on, to double back to a gate. Jumps, dashes and climbs listed after a turn
 ##   trigger once the bot passes their x the new way. Rope ninjas, bamboo and crates are only met heading right.
+## hooks: the Hook, in route order: {"x": ..., "on": "FloorName" (optional), "aim": &"ahead", &"up" or &"down", "ring": "NodePath",
+##   "release": degrees, "land": "FloorName" (optional)}. Past x (and standing on "on", when given; without it the hook may be
+##   fired in the air) the bot holds the aim and taps I until it catches the ring (a HookRing, or a tree's HookTree/HookPoint).
+##   While swinging it holds its heading to pump, and jumps off once the swing is "release" degrees (default 35) past straight
+##   down on the heading side and moving that way. Then it steers until its feet are over the "land" floor, or, without "land",
+##   leaves it to the next hook (which has no "on") or the rest of the bot.
+## hook_drops: {"tree": "TreeName", "foe": "EnemyName"}, in route order. Once on that tree's canopy (a jump or hook before it
+##   puts him there), the bot waits until the foe is in the Hook's reach straight below, then holds S and taps I.
 ## dummies: training dummy attacks, {"x": ..., "action": &"throw" or &"slash"}, made while running past x.
 const ROUTES := {
 	"res://scenes/main.tscn": {
@@ -114,6 +122,16 @@ const ROUTES := {
 		"climbs": [{"on": "StreetC", "x": 2530.0, "first": 1}],
 		"dashes": [{"x": 4820.0, "on": "StreetD2"}],  # the shoji screen before the goal
 		"off_route": ["SamuraiStreetD"],  # the street under the roof rafts
+	},
+	"res://tests/e2e/fixtures/hook_course.tscn": {
+		# Across a pit by a ring, across a second by a ring and then a tree's branch, onto a canopy over a monk, past a guarded monk.
+		"hooks": [
+			{"x": 880.0, "on": "FloorA", "aim": &"up", "ring": "Ring1", "land": "FloorB"},
+			{"x": 1680.0, "on": "FloorB", "aim": &"up", "ring": "Ring2"},
+			{"x": 2060.0, "aim": &"ahead", "ring": "TreeFar/HookPoint", "land": "FloorC"},
+		],
+		"jumps": [{"x": 2680.0, "on": "FloorC"}],
+		"hook_drops": [{"tree": "TreeYard", "foe": "MonkYard"}],
 	},
 	# Each log's "when" is the middle of its widest safe window, worked out by simulating the swing and the dash.
 	"res://scenes/levels/level_3_1.tscn": {

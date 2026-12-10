@@ -1,6 +1,6 @@
 # ABOUTME: Shared e2e driver that plays a level with real input events, following its route in tests/e2e/routes.gd:
-# ABOUTME: runs right, jumps, dashes and wall-jump climbs where told, rides platforms and bamboo springs, smashes crates, hops
-# ABOUTME: obstacles, fights foes (waiting out rope ninjas' swings), and hands a boss fight to that boss's bot.
+# ABOUTME: runs right, jumps, dashes and wall-jump climbs where told, rides platforms and bamboo springs, swings and drops with the Hook,
+# ABOUTME: smashes crates, hops obstacles, fights foes (waiting out rope ninjas' swings, breaking monks' guards), and hands a boss fight over.
 extends RefCounted
 
 const Routes := preload("res://tests/e2e/routes.gd")
@@ -44,6 +44,16 @@ const NINJA_WAIT := 180.0
 const NINJA_WAIT_SLACK := 6.0
 ## While jumping onto a bamboo spring, how close to its stalk counts as over it.
 const SPRING_BOARD_REACH := 110.0
+## Frames between I presses while a hook has not caught anything yet; a little longer than the Hook's catch window.
+const HOOK_RETRY_FRAMES := 24
+## Degrees past straight down at which a swing lets go when the route's hook gives no "release".
+const DEFAULT_RELEASE_DEGREES := 35.0
+## While steering for a landing floor after a swing, stop pressing once this far inside the floor's edge.
+const LAND_MARGIN := 24.0
+
+## A route hook runs from casting (holding the aim and pressing I until the ring is caught), through swinging (pumping until
+## the release angle) to landing (steering for the "land" floor).
+enum HookStage { CASTING, SWINGING, LANDING }
 
 var level: Level
 ## When false, the bot ignores enemies and just runs the route.
@@ -78,6 +88,14 @@ var _climb_dir := 1
 ## Index of the route's bamboo spring in progress (or next up), and whether the bot has been flung by it.
 var _spring := 0
 var _flung := false
+## Index of the route's hook in progress (or next up), where it has got to, and frames until I may be pressed again.
+var _hook := 0
+var _hook_stage := HookStage.CASTING
+var _hook_wait := 0
+## Index of the route's tree drop in progress (or next up).
+var _drop := 0
+## The aim key (move_up or move_down) the bot is holding for the Hook, or &"" for none.
+var _aim_held := &""
 ## Which way the bot walks when nothing else steers it (1 right, -1 left), and the next route turn to make.
 var _heading := 1
 var _next_turn := 0
@@ -108,6 +126,11 @@ func restart_on(fresh: Level) -> void:
 	_climbing = false
 	_spring = 0
 	_flung = false
+	_hook = 0
+	_hook_stage = HookStage.CASTING
+	_hook_wait = 0
+	_drop = 0
+	_hold_aim(&"")
 	_heading = 1
 	_next_turn = 0
 
@@ -117,6 +140,7 @@ func step() -> void:
 	_tick_releases()
 	_tick_jump_hold()
 	_attack_wait = maxi(_attack_wait - 1, 0)
+	_hook_wait = maxi(_hook_wait - 1, 0)
 	if _boss_bot == null:
 		_boss_bot = _boss_bot_for(level)
 	if _boss_bot.fighting():
@@ -133,6 +157,10 @@ func step() -> void:
 	if fights and _drive_rope_ninjas():
 		return
 	if _drive_springs():
+		return
+	if _drive_hooks():
+		return
+	if _drive_hook_drops():
 		return
 	if _drive_rides():
 		return
@@ -328,6 +356,132 @@ func _drive_springs() -> bool:
 	return true
 
 
+## Hooks in route order. Casting: once past x (and on the "on" floor, when given), holds the aim and presses I until the
+## Hook catches the ring. Swinging: holds the heading to pump, and jumps off once past the release angle moving the heading
+## way. Landing (when the hook has a "land" floor): steers until over it, then stands. Returns true while in charge of movement.
+func _drive_hooks() -> bool:
+	var hooks: Array = _route.get("hooks", [])
+	if _hook >= hooks.size():
+		return false
+	var hook: Dictionary = hooks[_hook]
+	match _hook_stage:
+		HookStage.CASTING:
+			return _cast_hook(hook)
+		HookStage.SWINGING:
+			return _swing_on_hook(hook)
+	return _land_after_hook(hook)
+
+
+func _cast_hook(hook: Dictionary) -> bool:
+	var player := level.player
+	if player.is_swinging() and player.hooked_ring() == level.get_node(hook.ring):
+		_hold_aim(&"")
+		_hook_stage = HookStage.SWINGING
+		return _swing_on_hook(hook)
+	if not _past(hook.x) or (hook.has("on") and not _stands_on(hook.on)):
+		return false
+	_hold_aim(&"move_up" if hook.aim == &"up" else &"move_down" if hook.aim == &"down" else &"")
+	_set_move(_heading)
+	if _hook_wait == 0:
+		_tap(&"hook")
+		_hook_wait = HOOK_RETRY_FRAMES
+	return true
+
+
+func _swing_on_hook(hook: Dictionary) -> bool:
+	var player := level.player
+	var ring: HookRing = level.get_node(hook.ring)
+	if not player.is_swinging():
+		_finish_swing(hook)  # let go (by a hit or the ground) before the release angle
+		return _hook_stage == HookStage.LANDING and _land_after_hook(hook)
+	_set_move(_heading)
+	var offset := player.global_position - ring.anchor()
+	var degrees := rad_to_deg(atan2(offset.x * _heading, offset.y))
+	if degrees >= hook.get("release", DEFAULT_RELEASE_DEGREES) and player.velocity.x * _heading > 0.0:
+		_press_jump_again()
+		_finish_swing(hook)
+	return true
+
+
+## The swing is over: on to landing when the hook names a floor, else on to the next hook.
+func _finish_swing(hook: Dictionary) -> void:
+	if hook.has("land"):
+		_hook_stage = HookStage.LANDING
+	else:
+		_next_hook()
+
+
+func _land_after_hook(hook: Dictionary) -> bool:
+	var player := level.player
+	var land: Platform = level.get_node(hook.land)
+	if player.is_on_floor():
+		var landed := player.standing_on() == land
+		_next_hook() if landed else _restart_hook()
+		return false
+	var rect := land.world_rect()
+	var inside := player.global_position.x > rect.position.x + LAND_MARGIN and player.global_position.x < rect.end.x - LAND_MARGIN
+	_set_move(0 if inside else _heading)
+	return true
+
+
+func _next_hook() -> void:
+	_hook += 1
+	_restart_hook()
+
+
+func _restart_hook() -> void:
+	_hook_stage = HookStage.CASTING
+	_hook_wait = 0
+
+
+## Drops on foes from trees in route order: once standing on the tree's canopy, steers over the foe, and when it is in the
+## Hook's reach straight below, holds S and presses I until the Hook pulls him down onto it. Returns true while it acts.
+func _drive_hook_drops() -> bool:
+	var drops: Array = _route.get("hook_drops", [])
+	if _drop >= drops.size():
+		return false
+	var drop: Dictionary = drops[_drop]
+	var foe := level.get_node(drop.foe) as Enemy
+	if not is_instance_valid(foe) or foe.health.is_dead():
+		_hold_aim(&"")
+		_drop += 1
+		return false
+	var player := level.player
+	var canopy := (level.get_node(drop.tree) as HookTree).get_node("Canopy")
+	if not player.is_on_floor() or player.standing_on() != canopy:
+		_hold_aim(&"")
+		return false
+	var offset := foe.global_position - player.global_position
+	var tuning := player.tuning
+	var below := offset.length() <= tuning.hook_reach and offset.normalized().dot(Vector2.DOWN) >= cos(deg_to_rad(tuning.hook_cone_degrees))
+	if not below:
+		_hold_aim(&"")
+		_set_move(int(signf(offset.x)))
+		return true
+	_set_move(0)
+	_hold_aim(&"move_down")
+	if _hook_wait == 0:
+		_tap(&"hook")
+		_hook_wait = HOOK_RETRY_FRAMES
+	return true
+
+
+func _stands_on(floor_name: String) -> bool:
+	var player := level.player
+	return player.is_on_floor() and player.standing_on() == level.get_node(floor_name)
+
+
+## Holds the given aim key for the Hook (move_up or move_down), letting go of the one held before; &"" holds none.
+func _hold_aim(aim: StringName) -> void:
+	if aim == _aim_held:
+		return
+	if _aim_held != &"":
+		send(_aim_held, false)
+	if aim != &"":
+		send(aim, true)
+	_aim_held = aim
+
+
 ## Lets go of jump (if held) and presses it again, so the press counts as new.
 func _press_jump_again() -> void:
 	send(&"jump", false)
@@ -411,7 +565,7 @@ func _nearest_enemy_in_reach() -> Enemy:
 		if enemy.health.is_dead() or enemy is RopeNinja:
 			continue  # rope ninjas are met in _drive_rope_ninjas
 		var offset := enemy.global_position - player.global_position
-		var reach := THROW_REACH if enemy.tuning.attack_kind == EnemyTuning.AttackKind.RANGED else MELEE_ENGAGE
+		var reach := _engage_reach(enemy)
 		if absf(offset.x) > reach or _floor_under(enemy) != player.standing_on():
 			continue  # too far, or on another platform (where it can't see the player either)
 		if _world_hit(player.global_position, enemy.global_position):
@@ -420,6 +574,13 @@ func _nearest_enemy_in_reach() -> Enemy:
 			best = enemy
 			best_dist = absf(offset.x)
 	return best
+
+
+## How far off the bot starts dealing with a foe: archers are shot, monks are hooked, the rest are walked up to.
+func _engage_reach(enemy: Enemy) -> float:
+	if enemy is TempleMonk:
+		return level.player.tuning.hook_reach
+	return THROW_REACH if enemy.tuning.attack_kind == EnemyTuning.AttackKind.RANGED else MELEE_ENGAGE
 
 
 ## The world-layer body right under a node's feet (or null).
@@ -439,6 +600,9 @@ func _fight(enemy: Enemy) -> void:
 	if melee and enemy.brain.state in [EnemyBrain.State.WINDUP, EnemyBrain.State.ATTACK]:
 		# Bait and punish: back out of his reach until the blow has passed.
 		_set_move(-toward if absf(dx) < enemy.tuning.attack_range + DODGE_MARGIN else 0)
+		return
+	if enemy is TempleMonk and (enemy as TempleMonk).is_guarded():
+		_hook_guarded_monk(toward)
 		return
 	if melee and absf(dx) < TOO_CLOSE:
 		_set_move(-toward)
@@ -463,6 +627,18 @@ static func _boss_bot_for(fresh: Level) -> RefCounted:
 	if fresh.boss_arena and fresh.boss_arena.boss() is CanopyHook:
 		return KagariBot.new(fresh)
 	return WardenBot.new(fresh)
+
+
+## A monk with his guard up blocks the katana from his front, so the Hook (his own reach, along the way Hopmaru faces) goes
+## first: its strike breaks his guard, and the usual slashing follows while it is down.
+func _hook_guarded_monk(toward: int) -> void:
+	if level.player.facing() != float(toward):
+		_set_move(toward)
+		return
+	_set_move(0)
+	if _attack_wait == 0:
+		_tap(&"hook")
+		_attack_wait = ATTACK_GAP_FRAMES
 
 
 func _fight_boss() -> void:

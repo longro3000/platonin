@@ -1,5 +1,6 @@
 # ABOUTME: End-to-end test for a chapter from the map (`-- 2` for chapter 2, else 1): the bot picks each level with real key
-# ABOUTME: presses, clears it and comes back; locked stops can't be picked. Later chapters are reached by walking on into them.
+# ABOUTME: presses, clears it and comes back; locked stops can't be picked. Later chapters are reached by walking on into them,
+# ABOUTME: with every earlier boss's skill learned.
 extends SceneTree
 
 const RouteBot := preload("res://tests/e2e/route_bot.gd")
@@ -47,6 +48,9 @@ func _initialize() -> void:
 		for chapter in campaign.chapters.slice(0, campaign.chapters.find(_target)):
 			for path in chapter.levels:
 				_progress.mark_cleared(path)
+			var skill := _boss_skill(chapter.boss_level) if chapter.boss_level != "" else &""
+			if skill != &"":
+				_progress.learn_skill(skill)
 		map.just_cleared = earlier.levels[-1]
 		_walking_on = true
 	_show_map(map)
@@ -54,6 +58,16 @@ func _initialize() -> void:
 	current_scene = _map
 	# The map picks its chapter when it is ready (after this frame); until the bot walks on, it is the one before.
 	_chapter = earlier if earlier else _target
+
+
+## The skill the boss of a boss level teaches, read from the level scene's boss without instantiating it.
+func _boss_skill(boss_level: String) -> StringName:
+	var state := (load(boss_level) as PackedScene).get_state()
+	for node in state.get_node_count():
+		for i in state.get_node_property_count(node):
+			if state.get_node_property_name(node, i) == &"tuning" and state.get_node_property_value(node, i) is BossTuning:
+				return (state.get_node_property_value(node, i) as BossTuning).skill
+	return &""
 
 
 func _show_map(map: ChapterMap) -> void:
