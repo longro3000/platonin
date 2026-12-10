@@ -1,0 +1,81 @@
+# Mountain temple near layer, 64x64, seamless left to right, drawn at 4x: a red maple and a thin waterfall down a cliff.
+
+size 64 64
+
+color . transparent
+color c 3a3258
+color C 2a2444
+color w a8e0f0
+color v e8f8ff
+color F ffffff
+color k 4a2a2a
+color j 6a3a30
+color A b13e53
+color E e8604a
+color O ffa040
+
+frame temple_near
+......................................................CCCwFCCCCC
+......................................................CCcwvccccc
+......................................................CCcwvccccc
+......................................................CCcwvccccc
+......................................................CCcwFccccc
+......................................................CCcwvccccc
+......................................................CCcwvccccc
+......................................................CCCwvCCCCC
+......................................................CCcwFccccc
+......................................................CCcwvccccc
+......................................................CCcwvccccc
+......................................................CCcwvccccc
+......................................................CCcwFccccc
+......................................................CCcwvccccc
+......................................................CCCwvCCCCC
+......................................................CCcwvccccc
+...............A......................................CCcwFccccc
+..........AAAOAAAAOAA.................................CCcwvccccc
+........AAAAOAAAAOAAAAO...............................CCcwvccccc
+......OAAAAOEEEEOEEAAOAAA.............................CCcwvccccc
+.....OAAAAOEEEEOEEEEOAAAAO............................CCcwFccccc
+....OAAAEOEEEEEEEEEOEEEAOAA...........................CCCwvCCCCC
+....AAAEOEEEEEEEEEEEEEEOAAA...........................CCcwvccccc
+...AAAAOEEEEEEEEEEEEEEOEAAAO..........................CCcwvccccc
+...AAAOEEEEEEEEEEEEEEEEEEAOA..........................CCcwFccccc
+...AAOEEEEEEEEEEEEEEEEEEEOAA..........................CCcwvccccc
+..AAOAEEEEEEEEEEEEEEEEEEOAAAA.........................CCcwvccccc
+...OAAEEEEEEEEEEEEEEEEEOEAAA..........................CCcwvccccc
+...AAAEOEEEEEEEEEEEEEEOEEAAO..........................CCCwFCCCCC
+...AAAOEEEEEEEEEEEEEEOEEEEOE..........................CCcwvccccc
+....EOEEEEOEEEEEEEEEOAAAAOAEE.........................CCcwvccccc
+...EOAAAAOAAEEEEEEEOAAAAAAAAEO........................CCcwvccccc
+..EOAAAAAAAAAOEEEEOAAAAAAAAAOE........................CCcwFccccc
+..OEAAAAAAAAOEEEEOAAAAAAAAAOAEE.......................CCcwvccccc
+.OEAAAAAAAAAAAEEOEEAAAAAAAAAEE........................CCcwvccccc
+..EEAAAAAAAAAEEOAEEAOAAAAAAAEE........................CCCwvCCCCC
+..EEOAAAAAAAAEOAk.EOAAAAOAAEE.........................CCcwFccccc
+...OEAAAOAAAEOkjk..EEEEOEEEE..........................CCcwvccccc
+....EEEOEEEEO.kjk......E..............................CCcwvccccc
+........E.....kjk.....................................CCcwvccccc
+..............kjk.....................................CCcwFccccc
+..............kjk.....................................CCcwvccccc
+..............kjk.....................................CCCwvCCCCC
+..............kjk.....................................CCcwvccccc
+..............kjk.....................................CCcwFccccc
+..............kjk.....................................CCcwvccccc
+..............kjk.....................................CCcwvccccc
+..............kjk...........O.........................CCcwvccccc
+..............kjk.........AOEEA.......................CCcwFccccc
+..............kjk........AOEEEEO......................CCCwvCCCCC
+..............kjk.......AOEEEEEAA.....................CCcwvccccc
+..............kjk........AEEEEEA......................CCcwvccccc
+..............kjk.........AEOEA.......................CCcwFccccc
+..............kjk...........A.........................CCcwvccccc
+..............kjk.....................................CCcwvccccc
+..............kjk.....................................CCcwvccccc
+..............kjk.....................................CCCwFCCCCC
+..............kjk.....................................CCcwvccccc
+..............kjk.....................................CCcwvccccc
+..............kjk.....................................CCcwvccccc
+..............kjk.....................................CCcwFccccc
+..............kjk.....................................CFFFFvFFcc
+..............kjk.....................................FFFFFFFFFc
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACFFvFFFFCC

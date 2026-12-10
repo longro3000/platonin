@@ -43,6 +43,10 @@ const SPLITS := {
 	"res://art/grove.pxl": "res://assets/background",
 	"res://art/sun.pxl": "res://assets/background",
 	"res://art/hook_tree.pxl": "res://assets/tree",
+	"res://art/temple_tiles.pxl": "res://assets/tiles",
+	"res://art/temple_far.pxl": "res://assets/background",
+	"res://art/temple_mid.pxl": "res://assets/background",
+	"res://art/temple_near.pxl": "res://assets/background",
 }
 
 
