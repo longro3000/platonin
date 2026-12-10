@@ -1,11 +1,12 @@
-[gd_resource type="Resource" script_class="Campaign" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="Campaign" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/campaign.gd" id="1_campaign"]
 [ext_resource type="Script" path="res://scripts/chapter.gd" id="1_chapter"]
 [ext_resource type="Resource" path="res://resources/chapter_1.tres" id="2_chapter_1"]
 [ext_resource type="Resource" path="res://resources/chapter_2.tres" id="3_chapter_2"]
 [ext_resource type="Resource" path="res://resources/chapter_3.tres" id="4_chapter_3"]
+[ext_resource type="Resource" path="res://resources/chapter_4.tres" id="5_chapter_4"]
 
 [resource]
 script = ExtResource("1_campaign")
-chapters = Array[ExtResource("1_chapter")]([ExtResource("2_chapter_1"), ExtResource("3_chapter_2"), ExtResource("4_chapter_3")])
+chapters = Array[ExtResource("1_chapter")]([ExtResource("2_chapter_1"), ExtResource("3_chapter_2"), ExtResource("4_chapter_3"), ExtResource("5_chapter_4")])

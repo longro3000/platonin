@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Chapter" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/chapter.gd" id="1_chapter"]
+
+[resource]
+script = ExtResource("1_chapter")
+number = 4
+foe_pace = 0.65
+title = "Mountain Temple"
+levels = PackedStringArray("res://scenes/levels/level_4_1.tscn")
+map_stops = PackedVector2Array(120, 580)
+map_tint = Color(1, 0.93, 0.84, 1)
+backdrop = "res://scenes/temple_backdrop.tscn"

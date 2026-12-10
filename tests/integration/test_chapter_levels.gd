@@ -1,12 +1,14 @@
 # ABOUTME: Integration tests for the layout rules every level follows (its chapter's backdrop, the HUD, goal right of the
-# ABOUTME: spawn, fair enemy posts, near-end movers, the sky), chapter 1's difficulty, chapter 2's tiers, chapter 3's forest.
+# ABOUTME: spawn, fair enemy posts, near-end movers, the sky), chapter 1's difficulty, chapter 2's tiers, chapter 3's forest,
+# ABOUTME: and chapter 4's mountain temple (hook trees to stand on and drop from, monks, and swings the Hook must make).
 extends GutTest
 
 const CHAPTER_PATH := "res://resources/chapter_1.tres"
 const CHAPTER_TWO_PATH := "res://resources/chapter_2.tres"
 const CHAPTER_THREE_PATH := "res://resources/chapter_3.tres"
+const CHAPTER_FOUR_PATH := "res://resources/chapter_4.tres"
 ## Every chapter, in play order.
-const ALL_CHAPTERS := [CHAPTER_PATH, CHAPTER_TWO_PATH, CHAPTER_THREE_PATH]
+const ALL_CHAPTERS := [CHAPTER_PATH, CHAPTER_TWO_PATH, CHAPTER_THREE_PATH, CHAPTER_FOUR_PATH]
 ## The chapters whose sky darkens from dusk into night; chapter 3's brightens from dawn into morning.
 const NIGHT_CHAPTERS := [CHAPTER_PATH, CHAPTER_TWO_PATH]
 ## Chapter 2's tiers, by the y of a floor's top: roofs up high, the street, and cellars below it.
@@ -176,7 +178,7 @@ func test_later_chapters_pace_their_foes_faster() -> void:
 
 
 func test_a_level_paces_its_foes_by_its_chapter() -> void:
-	for path in _levels_of([CHAPTER_TWO_PATH, CHAPTER_THREE_PATH]):
+	for path in _levels_of([CHAPTER_TWO_PATH, CHAPTER_THREE_PATH, CHAPTER_FOUR_PATH]):
 		var level := _open(path)
 		var pace := level.chapter.foe_pace
 		for enemy in _enemies(level):
@@ -191,6 +193,8 @@ func test_a_level_paces_its_foes_by_its_chapter() -> void:
 func _base_tuning_path(enemy: Enemy) -> String:
 	if enemy is RopeNinja:
 		return "res://resources/rope_ninja_tuning.tres"
+	if enemy is TempleMonk:
+		return "res://resources/temple_monk_tuning.tres"
 	if enemy.tuning.attack_kind == EnemyTuning.AttackKind.RANGED:
 		return "res://resources/archer_tuning.tres"
 	return "res://resources/samurai_tuning.tres"
@@ -431,7 +435,7 @@ func test_shipped_chapter_three_is_the_bamboo_forest_with_seven_levels_ending_wi
 		assert_true(ResourceLoader.exists(path), "%s exists" % path)
 		assert_eq(_open(path).chapter, three, "%s belongs to chapter 3" % path)
 	var campaign: Campaign = load("res://resources/campaign.tres")
-	assert_eq(campaign.chapters[-1], three, "the campaign goes on into the forest")
+	assert_eq(campaign.chapters[2], three, "the campaign goes on into the forest")
 
 
 func test_kagari_s_arena_fits_one_screen_between_its_gates() -> void:
@@ -558,7 +562,7 @@ const OTHER_FLOOR := 40.0
 
 
 func test_every_gate_is_guarded_by_several_foes() -> void:
-	for path in _without_boss(_chapter_two()) + _without_boss(_chapter_three()):
+	for path in _without_boss(_chapter_two()) + _without_boss(_chapter_three()) + _without_boss(_chapter_four()):
 		var level := _open(path)
 		var gate := level.goal.global_position
 		var guards := _enemies(level).filter(func(enemy: Enemy) -> bool:
@@ -569,7 +573,7 @@ func test_every_gate_is_guarded_by_several_foes() -> void:
 
 
 func test_back_to_back_gates_sit_on_different_floors() -> void:
-	for chapter_levels in [_without_boss(_chapter_two()), _without_boss(_chapter_three())]:
+	for chapter_levels in [_without_boss(_chapter_two()), _without_boss(_chapter_three()), _without_boss(_chapter_four())]:
 		var heights: Array[float] = []
 		for path in chapter_levels:
 			heights.append(_open(path).goal.global_position.y)
@@ -623,3 +627,198 @@ func test_the_last_level_s_gate_waits_in_a_tunnel_where_a_rope_ninja_swings() ->
 		var under := _floor_of(level, ninja)
 		return under != null and under.style == Platform.Style.CAVE and absf(ninja.anchor().x - gate.x) <= 600.0)
 	assert_gt(tunnel_ninjas.size(), 0, "a rope ninja swings in the tunnel before the gate")
+
+
+# --- chapter 4: the mountain temple ---
+
+## A dash jump, its air dash and coyote time carry Hopmaru about this far from edge to edge: a gap wider needs the Hook.
+const DASH_JUMP_REACH := 420.0
+## Nothing solid sits this close above a hook tree's canopy, so Hopmaru can stand and jump on it.
+const CANOPY_HEADROOM := 60.0
+## Hopmaru's (and a foe's) center is this far above the floor under his feet.
+const STANDING_HEIGHT := 16.0
+## Points along a canopy checked for a drop, this far apart.
+const CANOPY_STEP := 8.0
+const LEVEL_PATH_PREFIX := "res://scenes/levels/"
+
+
+func _chapter_four() -> Chapter:
+	return load(CHAPTER_FOUR_PATH)
+
+
+func _player_tuning() -> MovementTuning:
+	return load("res://resources/player_tuning.tres")
+
+
+func _rect_of(platform: Platform) -> Rect2:
+	return Rect2(_left(platform), _top(platform), platform.size.x, platform.size.y)
+
+
+func _canopy_rect(tree: HookTree) -> Rect2:
+	var span := tree.canopy_span()
+	return Rect2(span.x, tree.canopy_top(), span.y - span.x, HookTree.CANOPY_THICKNESS)
+
+
+## Every point the Hook swings from: hook rings and the trees' branch points.
+func _hook_points(level: Level) -> Array[HookRing]:
+	var points: Array[HookRing] = []
+	for node in level.find_children("*", "HookRing", true, false):
+		points.append(node as HookRing)
+	return points
+
+
+## Gaps the Hook must cross, heading right: from a still floor's right edge to the nearest floor or canopy beyond it that
+## lies no higher than a jump, when that is farther than a dash jump. Each is {"takeoff": Platform, "from": the edge on
+## the floor's top, "to": the near edge on the landing's top}. A level's last floor, with only its wall beyond, has none.
+func _hook_pits(level: Level) -> Array[Dictionary]:
+	var landings: Array[Rect2] = []
+	for platform in _still_platforms(level):
+		landings.append(_rect_of(platform))
+	for tree: HookTree in _children_of_type(level, HookTree):
+		landings.append(_canopy_rect(tree))
+	var pits: Array[Dictionary] = []
+	for takeoff in _still_platforms(level):
+		var edge := _right(takeoff)
+		var far := Vector2(INF, 0.0)
+		for rect in landings:
+			if rect.position.y <= _top(takeoff) - PLAIN_JUMP_HEIGHT or rect.end.x <= edge:
+				continue
+			var near := maxf(rect.position.x, edge)
+			if near < far.x:
+				far = Vector2(near, rect.position.y)
+		if far.x != INF and far.x - edge > DASH_JUMP_REACH:
+			pits.append({"takeoff": takeoff, "from": Vector2(edge, _top(takeoff)), "to": far})
+	return pits
+
+
+## The hook points over a pit (or in reach behind its edge) and above its takeoff floor, left to right.
+func _points_over(level: Level, pit: Dictionary) -> Array[Vector2]:
+	var from: Vector2 = pit.from
+	var to: Vector2 = pit.to
+	var reach := _player_tuning().hook_reach
+	var points: Array[Vector2] = []
+	for ring in _hook_points(level):
+		var at := ring.anchor()
+		if at.x > from.x - reach and at.x < to.x and at.y < from.y:
+			points.append(at)
+	points.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	return points
+
+
+## True when a still platform lies across the straight line between two points.
+func _blocked(level: Level, from: Vector2, to: Vector2) -> bool:
+	for platform in _still_platforms(level):
+		var rect := _rect_of(platform)
+		var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+		for i in corners.size():
+			if Geometry2D.segment_intersects_segment(from, to, corners[i], corners[(i + 1) % corners.size()]) != null:
+				return true
+	return false
+
+
+## True when Hopmaru, standing somewhere on the tree's canopy, has the foe in the Hook's reach and cone straight below
+## him, in plain sight.
+func _drops_on(level: Level, tree: HookTree, foe: Vector2) -> bool:
+	var tuning := _player_tuning()
+	var min_dot := cos(deg_to_rad(tuning.hook_cone_degrees))
+	var span := tree.canopy_span()
+	var x := span.x
+	while x <= span.y:
+		var from := Vector2(x, tree.canopy_top() - STANDING_HEIGHT)
+		var offset := foe - from
+		if offset.length() <= tuning.hook_reach and offset.normalized().dot(Vector2.DOWN) >= min_dot \
+				and not _blocked(level, from, foe):
+			return true
+		x += CANOPY_STEP
+	return false
+
+
+func test_shipped_chapter_four_is_the_mountain_temple() -> void:
+	var four := _chapter_four()
+	assert_eq(four.number, 4)
+	assert_eq(four.title, "Mountain Temple")
+	assert_almost_eq(four.foe_pace, 0.65, 0.0001)
+	assert_eq(four.backdrop, "res://scenes/temple_backdrop.tscn")
+	assert_eq(four.boss_level, "", "no boss until he is designed together")
+	assert_eq(four.map_stops.size(), four.levels.size())
+	var built := PackedStringArray()
+	for file in DirAccess.get_files_at(LEVEL_PATH_PREFIX):
+		if file.begins_with("level_4_") and file.ends_with(".tscn"):
+			built.append(LEVEL_PATH_PREFIX + file)
+	built.sort()
+	assert_gt(built.size(), 0, "chapter 4 has level scenes")
+	assert_eq(four.levels, built, "its levels are the chapter 4 scenes that exist, in order")
+	for path in four.levels:
+		assert_eq(_open(path).chapter, four, "%s belongs to chapter 4" % path)
+	var campaign: Campaign = load("res://resources/campaign.tres")
+	assert_eq(campaign.chapters[-1], four, "the campaign climbs on to the temple")
+
+
+func test_every_chapter_four_level_has_hook_trees_monks_and_a_swing_to_make() -> void:
+	for path in _chapter_four().levels:
+		var level := _open(path)
+		assert_gt(_children_of_type(level, HookTree).size(), 0, "%s has a hook tree" % path)
+		assert_gt(_children_of_type(level, TempleMonk).size(), 0, "%s has a temple monk" % path)
+		var swings := _hook_pits(level).filter(func(pit: Dictionary) -> bool: return not _points_over(level, pit).is_empty())
+		assert_gt(swings.size(), 0, "%s: a gap wider than a dash jump that the Hook crosses" % path)
+
+
+func test_every_chapter_four_level_mixes_its_foes_and_outnumbers_the_forest_s_first() -> void:
+	var forest_first := _enemies(_open(_chapter_three().levels[0])).size()
+	for path in _chapter_four().levels:
+		var level := _open(path)
+		var foes := _enemies(level)
+		assert_gt(foes.size(), forest_first, "%s has more foes than 3-1" % path)
+		var archers := foes.filter(func(e: Enemy) -> bool: return e.tuning.attack_kind == EnemyTuning.AttackKind.RANGED)
+		var samurai := foes.filter(func(e: Enemy) -> bool:
+			return not (e is RopeNinja or e is TempleMonk) and e.tuning.attack_kind == EnemyTuning.AttackKind.MELEE)
+		assert_gt(samurai.size(), 0, "%s has samurai" % path)
+		assert_gt(archers.size(), 0, "%s has archers" % path)
+		assert_gt(_children_of_type(level, RopeNinja).size(), 0, "%s has rope ninjas" % path)
+
+
+func test_every_hook_tree_stands_on_a_floor_with_its_canopy_clear_of_ceilings() -> void:
+	for path in _chapter_four().levels:
+		var level := _open(path)
+		for tree: HookTree in _children_of_type(level, HookTree):
+			var label := "%s: %s" % [path, tree.name]
+			assert_not_null(_floor_at(level, tree.position.x, tree.position.y), label + " stands on a floor")
+			var span := tree.canopy_span()
+			var headroom := Rect2(span.x, tree.canopy_top() - CANOPY_HEADROOM, span.y - span.x, CANOPY_HEADROOM)
+			for platform in _still_platforms(level):
+				assert_false(headroom.intersects(_rect_of(platform)), "%s's canopy is clear of %s" % [label, platform.name])
+
+
+func test_every_tree_canopy_overlooks_a_foe_it_can_drop_on() -> void:
+	for path in _chapter_four().levels:
+		var level := _open(path)
+		for tree: HookTree in _children_of_type(level, HookTree):
+			var below := _enemies(level).filter(func(e: Enemy) -> bool:
+				return not (e is RopeNinja) and _drops_on(level, tree, e.position))
+			assert_gt(below.size(), 0, "%s: %s overlooks a foe to drop on" % [path, tree.name])
+
+
+func test_hook_points_are_spaced_for_a_swing() -> void:
+	var reach := _player_tuning().hook_reach
+	for path in _chapter_four().levels:
+		var level := _open(path)
+		for pit in _hook_pits(level):
+			var label := "%s: the gap past %s" % [path, (pit.takeoff as Platform).name]
+			var points := _points_over(level, pit)
+			assert_gt(points.size(), 0, label + " has a point to swing from")
+			if points.is_empty():
+				continue
+			var takeoff: Vector2 = pit.from - Vector2(0.0, STANDING_HEIGHT)
+			var nearest: float = points.map(func(p: Vector2) -> float: return p.distance_to(takeoff)).min()
+			assert_lte(nearest, reach, label + ": a point in reach from the edge")
+			for i in range(1, points.size()):
+				assert_lte(points[i].distance_to(points[i - 1]), reach, "%s: %s to %s" % [label, points[i - 1], points[i]])
+			var landing: Vector2 = pit.to - Vector2(0.0, STANDING_HEIGHT)
+			assert_lte(points[-1].distance_to(landing), reach, label + ": the last point is in reach of the far side")
+
+
+func test_chapter_four_floors_are_temple_stone_or_cave() -> void:
+	var allowed := [Platform.Style.TEMPLE, Platform.Style.STONE, Platform.Style.CAVE]
+	for path in _chapter_four().levels:
+		for platform in _platforms(_open(path)):
+			assert_has(allowed, platform.style, "%s: %s" % [path, platform.name])
