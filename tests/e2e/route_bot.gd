@@ -441,7 +441,7 @@ func _drive_hook_drops() -> bool:
 	if _drop >= drops.size():
 		return false
 	var drop: Dictionary = drops[_drop]
-	var foe := level.get_node(drop.foe) as Enemy
+	var foe := level.get_node_or_null(drop.foe) as Enemy  # gone once felled, maybe before its drop came up
 	if not is_instance_valid(foe) or foe.health.is_dead():
 		_hold_aim(&"")
 		_drop += 1

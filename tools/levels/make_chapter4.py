@@ -6,6 +6,8 @@ ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.pat
 STONE, CAVE, TEMPLE = 2, 5, 6
 # The temple grounds' floor, and the great stage deck up on its pillars.
 FLOOR, STAGE = 760, 520
+# The great stage's lower decks, a tier down from the stage on their own pillars.
+LOWER = 660
 # Tunnels inside the mountain: the floor above them is a slab down to SLAB_BOTTOM, their floor is at CAVE_FLOOR.
 SLAB_BOTTOM, CAVE_FLOOR = 800, 1040
 ROPE = 170          # rope ninja rope_length: the bottom of his swing is a standing ninja's height over the floor
@@ -121,12 +123,16 @@ def level(spec):
             lines.append("branch_reach = %s.0" % tree[6])
         out.append("\n".join(lines) + "\n")
     for name, x, y, stalk_on in spec.get("rings", []):
-        # A ring on a stalk standing on a floor, or (without one) bolted in place, such as into a cave roof.
+        # A ring on a stalk standing on a floor, on a pole rising out of the drop from as low as the given y, or (without
+        # either) bolted in place, such as into a cave roof.
         lines = ['[node name="%s" parent="." instance=ExtResource("24_ring")]' % name, "position = %s" % vec(x, y)]
-        if stalk_on:
+        if isinstance(stalk_on, str):
             left, right = spans[stalk_on]
             assert left < x < right and y < tops[stalk_on], (name, stalk_on)
             lines.append("stalk_height = %s.0" % (tops[stalk_on] - y))
+        elif stalk_on is not None:
+            assert y < stalk_on, name
+            lines.append("stalk_height = %s.0" % (stalk_on - y))
         out.append("\n".join(lines) + "\n")
     for kind, name, x, on in spec["things"]:
         top = tops[on]
@@ -199,6 +205,13 @@ def walkway(name, left, right, top=STAGE):
     return (name, left, right, top, top + 32, TEMPLE)
 
 
+def pillars(prefix, deck, xs):
+    """The tall wooden pillars a deck stands on, 24px wide, from under the deck down to the kill line."""
+    name, left, right, top, bottom = deck[:5]
+    assert all(left + 24 < x < right - 24 for x in xs), (prefix, name)
+    return [("%s%d" % (prefix, i + 1), x - 12, x + 12, bottom, KILL_Y, TEMPLE) for i, x in enumerate(xs)]
+
+
 def ground(name, left, right, top=FLOOR):
     """Stone ground (or a cliff, with a higher top) solid down past a deep level's kill line."""
     return (name, left, right, top, DEEP_KILL, STONE)
@@ -254,6 +267,57 @@ LEVELS = {
       ("samurai", "SamuraiGate", 5000, "Stage"), ("monk", "MonkGate", 5180, "Stage"),
       ("archer", "ArcherGate", 5340, "Stage")],
     "goal": (5420, "Stage"),
+  },
+  # Up the steps onto the great stage, out over the drop on its pillars: past a monk and over crumbling planks to the
+  # stage's end, then two rings on poles out of the ravine swing across to a veranda (an archer covers the gap from its
+  # far end). From the veranda's end, a hop onto a maple above the lower deck's monk, and down on him; from that deck
+  # the maple's branch and a third ring swing across to the next lower deck (a rope ninja, an archer far along it), on
+  # over spikes to the mountainside, where the gate hides in the cracked foot of the cliff, guarded. Back under the
+  # veranda, its stone pier hides the chapter's secret heart.
+  "level_4_2.tscn": {
+    "root": "GreatStage", "title": "The Great Stage", "tint": ("1", "0.95", "0.88"), "spawn": (100, 720),
+    "width": 6700,
+    "platforms": [WALL_L, floor("FloorA", 0, 1400),
+      step("StepA", 1400, 1520, 710), step("StepB", 1520, 1640, 660), step("StepC", 1640, 1760, 610),
+      step("StepD", 1760, 1880, 560),
+      walkway("DeckA1", 1880, 2360), walkway("DeckA2", 2600, 3100),
+      # The veranda: the landing across the rings' gap, and the perch a hop below the maple's canopy. Its stone pier
+      # (the secret's chamber in its foot) stands on the lower deck under it.
+      walkway("VerandaB", 3620, 4140), ("PierB", 3640, 3660, STAGE + 32, KILL_Y, STONE),
+      walkway("DeckB2", 3660, 4300, LOWER), walkway("DeckC", 4820, 5600, LOWER),
+      step("FloorEnd", 5600, 6700, LOWER),
+      # The cliff at the end of the stage: the gate's chamber in its foot (6300..6480, 540..660).
+      ("CliffRock", 6300, 6700, -100, 540, STONE), ("CliffFace", 6480, 6700, 540, LOWER, STONE, (180, 640)),
+      wall_r(6700)]
+      + pillars("PillarA1", walkway("DeckA1", 1880, 2360), [2000, 2240])
+      + pillars("PillarA2", walkway("DeckA2", 2600, 3100), [2700, 2880, 3040])
+      + pillars("PillarB", walkway("DeckB2", 3660, 4300, LOWER), [3860, 4060, 4240])
+      + pillars("PillarC", walkway("DeckC", 4820, 5600, LOWER), [4940, 5180, 5420]),
+    "ravines": [("RavineStage", 1880, 3620, STAGE), ("RavineLower", 3620, 5600, LOWER)],
+    "gates": [("ToriiLower", 480, "FloorA")],
+    "crumbles": [("CrumbleA", 2360, 2480, STAGE), ("CrumbleB", 2480, 2600, STAGE)],
+    "spikes": [("SpikesFloorA", 300, "FloorA", 64), ("SpikesFloorEnd", 5652, "FloorEnd", 64)],
+    # Both gaps are 520px, too wide for a dash jump and its air dash. The rings stand 140px out from the stage's end and
+    # 240px apart, 144px over a standing Hopmaru; the maple's point and the third ring are spaced the same over the
+    # lower gap.
+    "rings": [("RingA1", 3240, 360, KILL_Y), ("RingA2", 3480, 360, KILL_Y), ("RingC", 4680, 500, KILL_Y)],
+    "trees": [("TreeB", 4280, "DeckB2", 200, 200, 1, 160)],
+    "things": [("lantern", "LanternStart", 160, "FloorA"), ("lantern", "LanternStage", 2300, "DeckA1"),
+      ("lantern", "LanternVeranda", 3680, "VerandaB"), ("lantern", "LanternGate", 6250, "FloorEnd"),
+      # Each of the grounds' foes is met alone: the last samurai can't see the rope ninja's waiting spot.
+      ("samurai", "SamuraiFloorA", 640, "FloorA"),
+      ("ninja", "NinjaFloorA", 900, "FloorA"),
+      ("samurai", "SamuraiSteps", 1240, "FloorA"),
+      ("monk", "MonkDeckA", 2120, "DeckA1"),
+      ("samurai", "SamuraiDeckA", 2860, "DeckA2"),
+      ("archer", "ArcherVerandaB", 4000, "VerandaB"),
+      ("monk", "MonkDeckB", 4190, "DeckB2"),
+      # The archer stands out of sight of the spot where Hopmaru waits out the rope ninja's swing.
+      ("ninja", "NinjaDeckC", 5080, "DeckC"), ("archer", "ArcherDeckC", 5480, "DeckC"),
+      ("monk", "MonkGate", 6040, "FloorEnd"), ("archer", "ArcherGate", 6180, "FloorEnd")],
+    "secret": {"wall": ("SecretPier", 3660, 3780, STAGE + 32, LOWER, (20, 0)), "heart": (3720, 634)},
+    "gate_wall": ("GateCliff", 6300, 6480, 540, LOWER, (0, 640)),
+    "goal": (6390, "FloorEnd"),
   },
 }
 

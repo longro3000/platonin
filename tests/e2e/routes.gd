@@ -180,6 +180,19 @@ const ROUTES := {
 			{"x": 2340.0, "aim": &"ahead", "ring": "TreeFar/HookPoint", "land": "FloorB"},
 		],
 	},
+	"res://scenes/levels/level_4_2.tscn": {
+		# Over the spikes, up onto the stage and across its planks; the two rings over the drop to the veranda; from its
+		# end onto the maple, down on the lower deck's monk; the maple's branch and the third ring across to the next
+		# lower deck, and from its end over the spikes at the foot of the mountainside.
+		"jumps": [{"x": 230.0, "on": "FloorA"}, {"x": 4090.0, "on": "VerandaB"}, {"x": 5580.0, "on": "DeckC"}],
+		"hooks": [
+			{"x": 2900.0, "on": "DeckA2", "aim": &"ahead", "ring": "RingA1"},
+			{"x": 3240.0, "aim": &"ahead", "ring": "RingA2", "land": "VerandaB"},
+			{"x": 4100.0, "on": "DeckB2", "aim": &"ahead", "ring": "TreeB/HookPoint"},
+			{"x": 4440.0, "aim": &"ahead", "ring": "RingC", "land": "DeckC"},
+		],
+		"hook_drops": [{"tree": "TreeB", "foe": "MonkDeckB"}],
+	},
 }
 
 

@@ -6,7 +6,7 @@ const PlayerScene := preload("res://scenes/player.tscn")
 const PlatformScene := preload("res://scenes/platform.tscn")
 const FalseWallScene := preload("res://scenes/false_wall.tscn")
 const ALL_CHAPTERS := ["res://resources/chapter_1.tres", "res://resources/chapter_2.tres",
-	"res://resources/chapter_3.tres"]
+	"res://resources/chapter_3.tres", "res://resources/chapter_4.tres"]
 const MAIN_PATH := "res://scenes/main.tscn"
 ## The level holding chapter 1's secret heart.
 const SECRET_LEVEL := "res://scenes/levels/level_1_4.tscn"
@@ -209,4 +209,13 @@ func test_chapter_one_s_heart_is_reached_by_walking_into_the_rampart_from_the_st
 func test_chapter_two_s_heart_is_reached_by_walking_back_into_the_house_from_the_street() -> void:
 	var path := "res://scenes/levels/level_2_1.tscn"
 	await _walk_into_chamber(path, Vector2(1960, 720), &"move_left")
+	assert_true(Progress.progress.is_secret_found(path))
+
+
+func test_chapter_four_s_heart_is_reached_by_walking_back_under_the_veranda_into_its_stone_pier() -> void:
+	var path := "res://scenes/levels/level_4_2.tscn"
+	assert_true(ResourceLoader.exists(path), "4-2 is built")
+	if not ResourceLoader.exists(path):
+		return
+	await _walk_into_chamber(path, Vector2(4000, 644), &"move_left")
 	assert_true(Progress.progress.is_secret_found(path))

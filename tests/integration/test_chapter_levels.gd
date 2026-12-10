@@ -335,7 +335,7 @@ func test_chapter_two_never_has_fewer_enemies_level_after_level() -> void:
 
 
 func test_spikes_and_shoji_stand_on_a_floor() -> void:
-	for path in _without_boss(_chapter_two()):
+	for path in _without_boss(_chapter_two()) + _without_boss(_chapter_four()):
 		var level := _open(path)
 		for spikes: Spikes in _children_of_type(level, Spikes):
 			assert_not_null(_floor_at(level, spikes.position.x - spikes.width / 2.0 + 1.0, spikes.position.y), "%s: %s" % [path, spikes.name])
@@ -345,7 +345,7 @@ func test_spikes_and_shoji_stand_on_a_floor() -> void:
 
 
 func test_logs_hang_from_a_ceiling_to_a_standing_ninja_s_height() -> void:
-	for path in _without_boss(_chapter_two()) + _without_boss(_chapter_three()):
+	for path in _without_boss(_chapter_two()) + _without_boss(_chapter_three()) + _without_boss(_chapter_four()):
 		var level := _open(path)
 		for swing: SwingingLog in _children_of_type(level, SwingingLog):
 			var label := "%s: %s" % [path, swing.name]
@@ -360,7 +360,7 @@ func test_logs_hang_from_a_ceiling_to_a_standing_ninja_s_height() -> void:
 
 
 func test_crumbling_floors_bridge_a_gap_between_floors_at_their_height() -> void:
-	for path in _chapter_two().levels + _chapter_three().levels:
+	for path in _chapter_two().levels + _chapter_three().levels + _chapter_four().levels:
 		var level := _open(path)
 		var planks := _children_of_type(level, CrumblingFloor)
 		for plank: CrumblingFloor in planks:
@@ -890,3 +890,67 @@ func test_chapter_four_floors_are_temple_stone_or_cave() -> void:
 	for path in _chapter_four().levels:
 		for platform in _platforms(_open(path)):
 			assert_has(allowed, platform.style, "%s: %s" % [path, platform.name])
+
+
+func test_chapter_four_never_has_fewer_enemies_level_after_level() -> void:
+	var counts: Array[int] = []
+	for path in _without_boss(_chapter_four()):
+		counts.append(_enemies(_open(path)).size())
+	assert_gt(counts.size(), 1, "chapter 4 has levels to compare")
+	for i in range(1, counts.size()):
+		assert_gte(counts[i], counts[i - 1], "level %d has at least as many enemies as level %d: %s" % [i + 1, i, counts])
+
+
+# --- 4-2, the great stage ---
+
+const GREAT_STAGE_PATH := "res://scenes/levels/level_4_2.tscn"
+
+
+## The great stage, or null (with a failure) while it is not built and in chapter 4.
+func _great_stage() -> Level:
+	assert_has(_chapter_four().levels, GREAT_STAGE_PATH, "4-2 is in chapter 4")
+	if not ResourceLoader.exists(GREAT_STAGE_PATH):
+		fail_test("%s is not built" % GREAT_STAGE_PATH)
+		return null
+	return _open(GREAT_STAGE_PATH)
+
+
+func test_the_great_stage_mixes_in_two_earlier_hazards() -> void:
+	var level := _great_stage()
+	if level == null:
+		return
+	var kinds := [SwingingLog, CrumblingFloor, Spikes].filter(func(kind: Variant) -> bool:
+		return not _children_of_type(level, kind).is_empty())
+	assert_gte(kinds.size(), 2, "at least two of logs, crumbling planks and spikes")
+
+
+func test_the_great_stage_brings_more_foes_than_the_approach() -> void:
+	var level := _great_stage()
+	if level == null:
+		return
+	var approach := _enemies(_open(_chapter_four().levels[0])).size()
+	assert_gt(_enemies(level).size(), approach, "more foes than 4-1's %d" % approach)
+
+
+func test_the_great_stage_swings_ring_to_tree_to_ring_with_a_chained_hook() -> void:
+	var level := _great_stage()
+	if level == null:
+		return
+	var tree_points: Array[Vector2] = []
+	for tree: HookTree in _children_of_type(level, HookTree):
+		tree_points.append((tree.get_node("HookPoint") as HookRing).anchor())
+	var route: Array[String] = []
+	var chained := false
+	var pits := _hook_pits(level)
+	pits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.from.x < b.from.x)
+	for pit in pits:
+		var points := _points_over(level, pit)
+		chained = chained or points.size() > 1
+		for point in points:
+			route.append("tree" if tree_points.has(point) else "ring")
+	assert_true(chained, "a gap is crossed by catching the next point mid-swing: %s" % [route])
+	var first_ring := route.find("ring")
+	var tree_after := route.find("tree", first_ring + 1) if first_ring >= 0 else -1
+	var ring_after := route.find("ring", tree_after + 1) if tree_after >= 0 else -1
+	assert_gt(ring_after, tree_after, "the swings go ring, then tree, then ring: %s" % [route])
+	assert_gt(tree_after, first_ring, "the swings go ring, then tree, then ring: %s" % [route])

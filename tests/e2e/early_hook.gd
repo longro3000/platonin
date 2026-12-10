@@ -1,24 +1,34 @@
-# ABOUTME: End-to-end test that 4-1's required swing forgives an early I, with real keys: running at the gap, I pressed 0.2s
-# ABOUTME: before the near maple's point is in reach catches it; I pressed mid-swing before the far one is in reach catches that.
+# ABOUTME: End-to-end test that a chapter 4 chained swing forgives an early I, with real keys (`-- 4-1` (the default),
+# ABOUTME: `-- 4-2-rings` or `-- 4-2-tree`): running at the gap, I pressed 0.2s before the near point is in reach catches it;
+# ABOUTME: I pressed mid-swing before the far one is in reach catches that, and he lands across the gap.
 extends SceneTree
 
-const LEVEL_PATH := "res://scenes/levels/level_4_1.tscn"
 const E2E_SAVE := "user://e2e_progress.cfg"
 const MAX_FRAMES := 900
-## Where the run up to the gap starts, on the terrace, far enough back to reach full speed.
-const START_AT := Vector2(1880, 684)
+## Each chained swing: its level, where the run up to the gap starts (on the takeoff floor, far enough back to reach
+## full speed), the near and far hook points, and the floor across the gap.
+const CASES := {
+	"4-1": {"level": "res://scenes/levels/level_4_1.tscn", "start": Vector2(1880, 684), "takeoff": "Terrace",
+		"near": "TreeNear/HookPoint", "far": "TreeFar/HookPoint", "land": "FloorB"},
+	"4-2-rings": {"level": "res://scenes/levels/level_4_2.tscn", "start": Vector2(2720, 504), "takeoff": "DeckA2",
+		"near": "RingA1", "far": "RingA2", "land": "VerandaB"},
+	"4-2-tree": {"level": "res://scenes/levels/level_4_2.tscn", "start": Vector2(4000, 644), "takeoff": "DeckB2",
+		"near": "TreeB/HookPoint", "far": "RingC", "land": "DeckC"},
+}
 ## How early the I press comes: this long (at full run) before the near point is in reach.
 const EARLY := 0.2
-## Degrees past straight down at which Space lets go of the far maple's branch.
+## Degrees past straight down at which Space lets go of the far point.
 const RELEASE_DEGREES := 35.0
 
 var _progress: ProgressStore
+var _case_name := "4-1"
+var _case: Dictionary
 var _level: Level
 var _near: HookRing
 var _far: HookRing
 var _frame := 0
 var _started := false
-## Where the near point first comes into the Hook's reach and cone for a Hopmaru running along the terrace.
+## Where the near point first comes into the Hook's reach and cone for a Hopmaru running along the takeoff floor.
 var _catch_x := 0.0
 ## The frame of each I press (0 before it), and of each catch.
 var _near_press := 0
@@ -35,7 +45,17 @@ func _initialize() -> void:
 	_progress = root.get_node("Progress")
 	_progress.use_file(E2E_SAVE, true)
 	_progress.learn_skill(&"hook")
-	_level = load(LEVEL_PATH).instantiate()
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		_case_name = args[0]
+	if not CASES.has(_case_name):
+		_fail("no early hook case %s (cases: %s)" % [_case_name, CASES.keys()])
+		return
+	_case = CASES[_case_name]
+	if not ResourceLoader.exists(_case.level):
+		_fail("%s is not built" % _case.level)
+		return
+	_level = load(_case.level).instantiate()
 	root.add_child(_level)
 	current_scene = _level
 
@@ -70,25 +90,26 @@ func _physics_process(_delta: float) -> bool:
 	return false
 
 
-## Clears the way (only the swing is under test), sets Hopmaru back on the terrace and works out where the near point
-## comes into reach of a plain I (aimed the way he runs, right) from the terrace's top.
+## Clears the way (only the swing is under test), sets Hopmaru back on the takeoff floor and works out where the near
+## point comes into reach of a plain I (aimed the way he runs, right) from the floor's top.
 func _start() -> void:
 	_started = true
 	for foe in get_nodes_in_group("enemies"):
 		foe.queue_free()
-	_near = _level.get_node("TreeNear/HookPoint")
-	_far = _level.get_node("TreeFar/HookPoint")
-	_level.player.respawn_at(START_AT)
-	var terrace := (_level.get_node("Terrace") as Platform).world_rect()
+	_near = _level.get_node(_case.near)
+	_far = _level.get_node(_case.far)
+	var start: Vector2 = _case.start
+	_level.player.respawn_at(start)
+	var takeoff := (_level.get_node(_case.takeoff) as Platform).world_rect()
 	_catch_x = INF
-	var x := START_AT.x
-	while x <= terrace.end.x:
-		if _in_reach(Vector2(x, START_AT.y), _near):
+	var x := start.x
+	while x <= takeoff.end.x:
+		if _in_reach(Vector2(x, start.y), _near):
 			_catch_x = x
 			break
 		x += 1.0
 	if _catch_x == INF:
-		_fail("the near maple's point is never in reach from the terrace")
+		_fail("the near point is never in reach from %s" % _case.takeoff)
 		return
 	_press(KEY_D, true)
 
@@ -98,7 +119,7 @@ func _press_early_for_the_near_point() -> void:
 	if player.global_position.x < _catch_x - player.tuning.run_speed * EARLY:
 		return
 	if not player.is_on_floor() or absf(player.velocity.x - player.tuning.run_speed) > 1.0:
-		_fail("not running flat out on the terrace when I was pressed (velocity %s)" % player.velocity)
+		_fail("not running flat out on %s when I was pressed (velocity %s)" % [_case.takeoff, player.velocity])
 		return
 	if _in_reach(player.global_position, _near):
 		_fail("the near point was already in reach at x=%.0f" % player.global_position.x)
@@ -107,7 +128,7 @@ func _press_early_for_the_near_point() -> void:
 	_near_press = _frame
 
 
-## While swinging on the near maple, just past the bottom of the swing, I is pressed before the far point is in reach.
+## While swinging on the near point, just past the bottom of the swing, I is pressed before the far point is in reach.
 func _press_early_for_the_far_point() -> void:
 	var player := _level.player
 	if player.hooked_ring() != _near or player.global_position.x <= _near.anchor().x:
@@ -131,7 +152,7 @@ func _check_caught(ring: HookRing, which: String) -> void:
 			_far_caught = _frame
 		return
 	if _frame - pressed > window:
-		_fail("the %s maple's point was not caught within %d frames of an early I" % [which, window])
+		_fail("the %s point was not caught within %d frames of an early I" % [which, window])
 
 
 func _let_go_past_the_release_angle() -> void:
@@ -147,11 +168,11 @@ func _let_go_past_the_release_angle() -> void:
 
 func _check_landing() -> void:
 	var under := _level.player.standing_on()
-	if under != _level.get_node("FloorB"):
-		_fail("landed on %s, not across the gap on FloorB" % (under.name if under else "nothing"))
+	if under != _level.get_node(_case.land):
+		_fail("landed on %s, not across the gap on %s" % [under.name if under else "nothing", _case.land])
 		return
-	print("E2E PASS: across 4-1's gap from early presses: I %d frames before the near point was in reach caught it %d frames later, I mid-swing caught the far point %d frames later, landed on FloorB" % [
-		roundi(EARLY * 60.0), _near_caught - _near_press, _far_caught - _far_press])
+	print("E2E PASS: %s, across the gap past %s from early presses: I %d frames before the near point was in reach caught it %d frames later, I mid-swing caught the far point %d frames later, landed on %s" % [
+		_case_name, _case.takeoff, roundi(EARLY * 60.0), _near_caught - _near_press, _far_caught - _far_press, _case.land])
 	_finish(0)
 
 

@@ -1,0 +1,306 @@
+[gd_scene load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/stone_lantern.tscn" id="5_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/temple_backdrop.tscn" id="6_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Resource" path="res://resources/chapter_4.tres" id="8_chapter"]
+[ext_resource type="PackedScene" path="res://scenes/samurai.tscn" id="11_samurai"]
+[ext_resource type="PackedScene" path="res://scenes/archer.tscn" id="12_archer"]
+[ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
+[ext_resource type="PackedScene" path="res://scenes/rope_ninja.tscn" id="14_ninja"]
+[ext_resource type="PackedScene" path="res://scenes/temple_monk.tscn" id="16_monk"]
+[ext_resource type="PackedScene" path="res://scenes/spikes.tscn" id="17_spikes"]
+[ext_resource type="PackedScene" path="res://scenes/crate.tscn" id="18_crate"]
+[ext_resource type="PackedScene" path="res://scenes/crumbling_floor.tscn" id="20_crumble"]
+[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="21_false_wall"]
+[ext_resource type="PackedScene" path="res://scenes/secret_heart.tscn" id="22_secret_heart"]
+[ext_resource type="PackedScene" path="res://scenes/hook_tree.tscn" id="23_tree"]
+[ext_resource type="PackedScene" path="res://scenes/hook_ring.tscn" id="24_ring"]
+[ext_resource type="Texture2D" path="res://assets/sprites/torii.png" id="25_torii"]
+
+[node name="GreatStage" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 1000.0
+chapter = ExtResource("8_chapter")
+level_title = "The Great Stage"
+
+[node name="Backdrop" parent="." instance=ExtResource("6_backdrop")]
+position = Vector2(0, 200)
+tint = Color(1, 0.95, 0.88, 1)
+
+[node name="RavineStage" type="ColorRect" parent="."]
+offset_left = 1880.0
+offset_top = 520.0
+offset_right = 3620.0
+offset_bottom = 1000.0
+mouse_filter = 2
+color = Color(0.13, 0.1, 0.14, 0.94)
+
+[node name="RavineLower" type="ColorRect" parent="."]
+offset_left = 3620.0
+offset_top = 660.0
+offset_right = 5600.0
+offset_bottom = 1000.0
+mouse_filter = 2
+color = Color(0.13, 0.1, 0.14, 0.94)
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(100, 720)
+
+[node name="ToriiLower" type="Sprite2D" parent="."]
+self_modulate = Color(0.74, 0.7, 0.78, 1)
+position = Vector2(480, 712)
+scale = Vector2(2, 2)
+texture = ExtResource("25_torii")
+
+[node name="WallLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(-20, 450)
+size = Vector2(40, 1100)
+style = 2
+
+[node name="FloorA" parent="." instance=ExtResource("3_platform")]
+position = Vector2(700, 880)
+size = Vector2(1400, 240)
+style = 2
+
+[node name="StepA" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1460, 855)
+size = Vector2(120, 290)
+style = 2
+
+[node name="StepB" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1580, 830)
+size = Vector2(120, 340)
+style = 2
+
+[node name="StepC" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1700, 805)
+size = Vector2(120, 390)
+style = 2
+
+[node name="StepD" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1820, 780)
+size = Vector2(120, 440)
+style = 2
+
+[node name="DeckA1" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2120, 536)
+size = Vector2(480, 32)
+style = 6
+
+[node name="DeckA2" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2850, 536)
+size = Vector2(500, 32)
+style = 6
+
+[node name="VerandaB" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3880, 536)
+size = Vector2(520, 32)
+style = 6
+
+[node name="PierB" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3650, 776)
+size = Vector2(20, 448)
+style = 2
+
+[node name="DeckB2" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3980, 676)
+size = Vector2(640, 32)
+style = 6
+
+[node name="DeckC" parent="." instance=ExtResource("3_platform")]
+position = Vector2(5210, 676)
+size = Vector2(780, 32)
+style = 6
+
+[node name="FloorEnd" parent="." instance=ExtResource("3_platform")]
+position = Vector2(6150, 830)
+size = Vector2(1100, 340)
+style = 2
+
+[node name="CliffRock" parent="." instance=ExtResource("3_platform")]
+position = Vector2(6500, 220)
+size = Vector2(400, 640)
+style = 2
+
+[node name="CliffFace" parent="." instance=ExtResource("3_platform")]
+position = Vector2(6590, 600)
+size = Vector2(220, 120)
+style = 2
+tile_offset = Vector2(180, 640)
+
+[node name="WallRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(6720, 450)
+size = Vector2(40, 1100)
+style = 2
+
+[node name="PillarA11" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2000, 776)
+size = Vector2(24, 448)
+style = 6
+
+[node name="PillarA12" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2240, 776)
+size = Vector2(24, 448)
+style = 6
+
+[node name="PillarA21" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2700, 776)
+size = Vector2(24, 448)
+style = 6
+
+[node name="PillarA22" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2880, 776)
+size = Vector2(24, 448)
+style = 6
+
+[node name="PillarA23" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3040, 776)
+size = Vector2(24, 448)
+style = 6
+
+[node name="PillarB1" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3860, 846)
+size = Vector2(24, 308)
+style = 6
+
+[node name="PillarB2" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4060, 846)
+size = Vector2(24, 308)
+style = 6
+
+[node name="PillarB3" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4240, 846)
+size = Vector2(24, 308)
+style = 6
+
+[node name="PillarC1" parent="." instance=ExtResource("3_platform")]
+position = Vector2(4940, 846)
+size = Vector2(24, 308)
+style = 6
+
+[node name="PillarC2" parent="." instance=ExtResource("3_platform")]
+position = Vector2(5180, 846)
+size = Vector2(24, 308)
+style = 6
+
+[node name="PillarC3" parent="." instance=ExtResource("3_platform")]
+position = Vector2(5420, 846)
+size = Vector2(24, 308)
+style = 6
+
+[node name="CrumbleA" parent="." instance=ExtResource("20_crumble")]
+position = Vector2(2420, 528)
+width = 120.0
+
+[node name="CrumbleB" parent="." instance=ExtResource("20_crumble")]
+position = Vector2(2540, 528)
+width = 120.0
+
+[node name="TreeB" parent="." instance=ExtResource("23_tree")]
+position = Vector2(4280, 660)
+trunk_height = 200.0
+canopy_width = 200.0
+branch_side = 1
+branch_reach = 160.0
+
+[node name="RingA1" parent="." instance=ExtResource("24_ring")]
+position = Vector2(3240, 360)
+stalk_height = 640.0
+
+[node name="RingA2" parent="." instance=ExtResource("24_ring")]
+position = Vector2(3480, 360)
+stalk_height = 640.0
+
+[node name="RingC" parent="." instance=ExtResource("24_ring")]
+position = Vector2(4680, 500)
+stalk_height = 500.0
+
+[node name="LanternStart" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(160, 760)
+
+[node name="LanternStage" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(2300, 520)
+
+[node name="LanternVeranda" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(3680, 520)
+
+[node name="LanternGate" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(6250, 660)
+
+[node name="SamuraiFloorA" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(640, 744)
+
+[node name="NinjaFloorA" parent="." instance=ExtResource("14_ninja")]
+position = Vector2(900, 574)
+
+[node name="SamuraiSteps" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(1240, 744)
+
+[node name="MonkDeckA" parent="." instance=ExtResource("16_monk")]
+position = Vector2(2120, 504)
+
+[node name="SamuraiDeckA" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(2860, 504)
+
+[node name="ArcherVerandaB" parent="." instance=ExtResource("12_archer")]
+position = Vector2(4000, 504)
+
+[node name="MonkDeckB" parent="." instance=ExtResource("16_monk")]
+position = Vector2(4190, 644)
+
+[node name="NinjaDeckC" parent="." instance=ExtResource("14_ninja")]
+position = Vector2(5080, 474)
+
+[node name="ArcherDeckC" parent="." instance=ExtResource("12_archer")]
+position = Vector2(5480, 644)
+
+[node name="MonkGate" parent="." instance=ExtResource("16_monk")]
+position = Vector2(6040, 644)
+
+[node name="ArcherGate" parent="." instance=ExtResource("12_archer")]
+position = Vector2(6180, 644)
+
+[node name="SpikesFloorA" parent="." instance=ExtResource("17_spikes")]
+position = Vector2(300, 760)
+width = 64.0
+
+[node name="SpikesFloorEnd" parent="." instance=ExtResource("17_spikes")]
+position = Vector2(5652, 660)
+width = 64.0
+
+[node name="SecretPier" parent="." instance=ExtResource("21_false_wall")]
+position = Vector2(3720, 606)
+size = Vector2(120, 108)
+style = 2
+tile_offset = Vector2(20, 0)
+
+[node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]
+position = Vector2(3720, 634)
+
+[node name="GateCliff" parent="." instance=ExtResource("21_false_wall")]
+position = Vector2(6390, 600)
+size = Vector2(180, 120)
+style = 2
+tile_offset = Vector2(0, 640)
+cracked = true
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(6390, 604)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+zoom = Vector2(1.5, 1.5)
+limit_left = -40
+limit_top = 140
+limit_right = 6740
+limit_bottom = 900
+position_smoothing_enabled = true
+script = ExtResource("13_camera")
+
+[node name="HUD" parent="." instance=ExtResource("7_hud")]
