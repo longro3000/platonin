@@ -395,7 +395,7 @@ frame (its synced `global_position` only catches up after the physics step).
 | Samurai | 4 | 640px | Chases at 150px/s until within slashing range | Melee katana slash (red arc), 0.5s wind-up | Armored: keeps swinging | `resources/samurai_tuning.tres` |
 | Archer | 2 | 480px | Walks into arrow range; backs away while reloading if Hopmaru is within 140px | Straight-line arrow, 400px range, 0.6s draw | Staggered out of the draw | `resources/archer_tuning.tres` |
 | Rope ninja | 4 | Hopmaru below and ahead of his perch, within 220px of his anchor | Hangs from a rope in the bamboo canopy, perched 65 degrees up to the right | Swings down through the bottom and back up the far side (1.5 passes, 1.2s), 0.5s wind-up | Hangs dazed and harmless at the bottom for 1.2s, then climbs back up (0.7s) and rests (1s) | `resources/rope_ninja_tuning.tres` |
-| Temple monk | 4 | 640px | Patrols at 40px/s, chases at 120px/s until within glaive reach | Long glaive sweep (90px reach), 0.6s wind-up, 1s cooldown | Guarded: while he has noticed Hopmaru, slashes, air spins, Dash Slashes, Spear Charges and shuriken from his front are blocked (BLOCK). The Hook and the Dive Strike get through, and a Hook strike breaks his guard for 1.2s | `resources/temple_monk_tuning.tres` |
+| Temple monk | 4 | 640px | Patrols at 40px/s, chases at 120px/s until within glaive reach | Long glaive sweep (90px reach), 0.6s wind-up, 1s cooldown | Guarded: while he has noticed Hopmaru, slashes, air spins, Dash Slashes, Spear Charges and shuriken from his front are blocked (BLOCK). The Hook and the Dive Strike get through, and a Hook strike breaks his guard and staggers him for 1.2s | `resources/temple_monk_tuning.tres` |
 
 **The rope ninja** (`scenes/rope_ninja.tscn`, chapter 3) is placed at his rope's anchor; the bottom of his
 170px rope is a standing ninja's height over the floor. Once Hopmaru comes within range below, a "!" wind-up, then
@@ -406,9 +406,9 @@ add extra rope ninjas like any other foe.
 
 **The temple monk** (`scenes/temple_monk.tscn`, chapter 4) is a samurai with a glaive that outreaches him by 34px. His
 guard (`scripts/monk_guard.gd`, pure and unit tested) shows as a shimmering shell while it is up; a blocked Spear Charge
-doesn't shove him. Hit him from behind, from above with the Dive Strike, or with the Hook, which breaks his guard so a
-slash from his front lands. Unaware, he has no guard: a sneak slash fells him, and so does a Hook dropped from a tree
-canopy (S + I).
+doesn't shove him. Hit him from behind, from above with the Dive Strike, or with the Hook, which breaks his guard and
+staggers him out of his wind-up or sweep (`EnemyBrain.stagger`; other hits don't interrupt him), so a slash from his
+front lands. Unaware, he has no guard: a sneak slash fells him, and so does a Hook dropped from a tree canopy (S + I).
 
 ## Level features
 
@@ -485,9 +485,9 @@ screen shake, and a fade-out on defeat.
   then from the left ledge, a short hop and J as his last arc swings in must strike him and cost Hopmaru no heart
 - `tests/e2e/hook.gd` — in 3-7 with real keys: I must do nothing before the Hook is learned; once learned, W + I must
   catch the shrine ring overhead, swing Hopmaru a rope's length below it, and Space must let go and land him
-- `tests/e2e/temple_monk.gd` — real keys against a monk: J from his front must say BLOCK and do nothing, the Hook must
-  break his guard, a slash must then land within 1.2s, and a Hook dropped from a tree canopy onto an unaware monk
-  must fell him
+- `tests/e2e/temple_monk.gd` — real keys against a monk at chapter 4's pace: J from his front must say BLOCK and do
+  nothing, the Hook must break his guard and stagger him, a slash must then land within 1.2s with no heart lost, and
+  a Hook dropped from a tree canopy onto an unaware monk must fell him
 - `tests/e2e/hook_course.gd` — RouteBot with the Hook learned crosses two pits (a ring, then a ring and a tree's branch),
   drops from a canopy onto a monk and breaks a guarded monk's guard (at least 3 swings and 2 pulls)
 - `tests/e2e/early_hook.gd -- <case>` — in 4-1, 4-2 (`4-2-rings` and `4-2-tree`) and 4-3 (`4-3-cave`): running at a

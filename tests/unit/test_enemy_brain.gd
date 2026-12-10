@@ -103,6 +103,29 @@ func test_armored_enemy_ignores_interrupts() -> void:
 	assert_eq(_run(tuning.windup_time + DT, NEAR), 1)
 
 
+func test_a_stagger_knocks_even_an_armored_enemy_out_of_its_wind_up() -> void:
+	brain.tick(DT, NEAR)
+	brain.stagger(0.8)
+	assert_eq(brain.state, EnemyBrain.State.RECOVER)
+	assert_eq(_run(0.8 + tuning.windup_time - 0.1, NEAR), 0, "the stagger delays the next strike")
+
+
+func test_a_stagger_cuts_a_strike_short() -> void:
+	_run(tuning.windup_time + DT * 2, NEAR)
+	assert_true(brain.is_attacking())
+	brain.stagger(0.8)
+	assert_false(brain.is_attacking())
+	assert_eq(brain.state, EnemyBrain.State.RECOVER)
+
+
+func test_a_stagger_never_shortens_a_longer_recovery() -> void:
+	_run(tuning.windup_time + tuning.active_time + DT * 5, NEAR)
+	assert_eq(brain.state, EnemyBrain.State.RECOVER)
+	brain.stagger(0.1)
+	_run(tuning.cooldown * 0.5, NEAR)
+	assert_eq(brain.state, EnemyBrain.State.RECOVER, "still recovering from the strike")
+
+
 func test_turns_to_face_player_when_idle() -> void:
 	assert_eq(brain.facing(Vector2(-100, 0), 1.0), -1.0)
 	assert_eq(brain.facing(Vector2(100, 0), -1.0), 1.0)

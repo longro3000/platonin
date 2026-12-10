@@ -8,6 +8,7 @@ var _guard_broken_left: float = 0.0
 ## True while a hit that passed the guard runs through Enemy.take_melee_hit, so take_hit doesn't guard it again.
 var _passing_strike: bool = false
 ## Whether the last strike on him was blocked: the spear charge shoves right after striking, so this tells it apart.
+## The shove that follows uses it up.
 var _last_strike_blocked: bool = false
 
 ## His tuning with the monk's own numbers (tuning, typed as his).
@@ -38,6 +39,7 @@ func take_strike(damage: int, from_direction: float, kind: StringName) -> void:
 		return
 	if MonkGuard.breaks_guard(kind):
 		_guard_broken_left = monk_tuning.guard_break_time
+		brain.stagger(monk_tuning.guard_break_time)
 	_passing_strike = true
 	take_melee_hit(damage, from_direction)
 	_passing_strike = false
@@ -53,7 +55,9 @@ func take_hit(damage: int, from_direction: float = 0.0, sneak: bool = false) -> 
 
 ## A blocked spear charge doesn't shove him: the shove that follows a blocked strike is ignored.
 func shove(direction: float, distance: float) -> void:
-	if _last_strike_blocked:
+	var blocked := _last_strike_blocked
+	_last_strike_blocked = false
+	if blocked:
 		return
 	super.shove(direction, distance)
 

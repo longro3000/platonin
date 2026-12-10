@@ -1,5 +1,5 @@
 # ABOUTME: Integration tests for the temple monk with the real player and floors: his front guard blocks slashes and
-# ABOUTME: shuriken, the Hook gets through and breaks it, sneak and rear hits land, and his glaive outreaches a samurai's.
+# ABOUTME: shuriken, the Hook breaks it and staggers him, sneak and rear hits land; his glaive outreaches a samurai's.
 extends GutTest
 
 const PlayerScene := preload("res://scenes/player.tscn")
@@ -103,6 +103,41 @@ func test_a_hook_strike_lands_and_breaks_his_guard_for_a_while() -> void:
 	assert_eq(monk.health.hp, 0, "so a slash from his front lands")
 
 
+## An aware monk with Hopmaru in his reach, once he starts winding up his glaive.
+func _winding_up_monk() -> TempleMonk:
+	var monk := await _aware_monk()
+	var frames := 0
+	while monk.brain.state != EnemyBrain.State.WINDUP and frames < 120:
+		await wait_physics_frames(1)
+		frames += 1
+	assert_eq(monk.brain.state, EnemyBrain.State.WINDUP, "Hopmaru is in his reach, so he winds up")
+	return monk
+
+
+func test_a_hook_strike_during_his_wind_up_stops_his_glaive() -> void:
+	var monk := await _winding_up_monk()
+	Combat.melee_hit(monk, 2, 1.0, &"hook")
+	assert_false(monk.brain.state in [EnemyBrain.State.WINDUP, EnemyBrain.State.ATTACK], "he staggers")
+	await wait_seconds(monk.tuning.windup_time + monk.tuning.active_time)
+	assert_eq(player.health.hp, player.health.max_hp, "his glaive never comes down")
+
+
+func test_a_blocked_slash_during_his_wind_up_does_not_stop_his_glaive() -> void:
+	var monk := await _winding_up_monk()
+	Combat.melee_hit(monk, 2, 1.0, &"slash")
+	assert_eq(monk.health.hp, 4, "blocked")
+	assert_eq(monk.brain.state, EnemyBrain.State.WINDUP)
+	await wait_seconds(monk.tuning.windup_time + monk.tuning.active_time)
+	assert_eq(player.health.hp, player.health.max_hp - monk.tuning.damage)
+
+
+func test_a_slash_from_behind_during_his_wind_up_does_not_stop_his_glaive() -> void:
+	var monk := await _winding_up_monk()
+	Combat.melee_hit(monk, 2, -1.0, &"slash")
+	assert_eq(monk.health.hp, 2, "it lands")
+	assert_eq(monk.brain.state, EnemyBrain.State.WINDUP, "but only the Hook staggers him")
+
+
 func test_his_guard_comes_back_after_a_hook_breaks_it() -> void:
 	var monk := await _aware_monk()
 	Combat.melee_hit(monk, 2, 1.0, &"hook")
@@ -134,6 +169,16 @@ func test_a_blocked_spear_charge_does_not_shove_him() -> void:
 	await wait_seconds(0.3)
 	assert_eq(monk.position.x, start_x)
 	assert_eq(monk.health.hp, 4)
+
+
+func test_a_blocked_strike_only_cancels_the_shove_that_follows_it() -> void:
+	var monk := await _aware_monk()
+	var start_x := monk.position.x
+	Combat.melee_hit(monk, 2, 1.0, &"spear_charge")
+	monk.shove(-1.0, 48.0)
+	monk.shove(1.0, 48.0)
+	await wait_seconds(0.3)
+	assert_gt(monk.position.x, start_x, "a later shove with no blocked strike before it moves him")
 
 
 func test_a_spear_charge_from_behind_still_shoves_him() -> void:

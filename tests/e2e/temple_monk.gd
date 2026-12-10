@@ -6,6 +6,8 @@ const PlayerScene := preload("res://scenes/player.tscn")
 const PlatformScene := preload("res://scenes/platform.tscn")
 const MonkScene := preload("res://scenes/temple_monk.tscn")
 const TreeScene := preload("res://scenes/hook_tree.tscn")
+## Chapter 4, whose foe pace monk A takes, as he would in its levels.
+const ChapterFour := preload("res://resources/chapter_4.tres")
 const MAX_FRAMES := 1500
 const FLOOR_TOP := 700.0
 const ON_FLOOR_Y := FLOOR_TOP - 16.0
@@ -32,6 +34,8 @@ var _monk_a: TempleMonk
 var _monk_b: TempleMonk
 var _tree: HookTree
 var _finished := false
+## Hopmaru's hearts as he fires the Hook at monk A: the stagger it causes keeps the glaive off him until he fells him.
+var _hearts_at_hook := 0
 
 
 func _initialize() -> void:
@@ -44,6 +48,8 @@ func _initialize() -> void:
 	root.add_child(_tree)
 	_monk_a = MonkScene.instantiate()
 	_monk_a.position = Vector2(MONK_A_X, ON_FLOOR_Y)
+	# Paced before he enters the tree, so the brain his _ready builds takes the paced tuning.
+	_monk_a.tuning = _monk_a.tuning.paced(ChapterFour.foe_pace)
 	root.add_child(_monk_a)
 	_monk_b = MonkScene.instantiate()
 	_monk_b.position = Vector2(MONK_B_X, ON_FLOOR_Y)
@@ -81,6 +87,7 @@ func _physics_process(_delta: float) -> bool:
 					return _fail("a slash from his front should do nothing, his hp is %d" % _monk_a.health.hp)
 				if not _block_shown():
 					return _fail("a slash on his guard should say BLOCK")
+				_hearts_at_hook = _player.health.hp
 				_press(KEY_I, true)
 				_go(Step.HOOK)
 		Step.HOOK:
@@ -101,6 +108,9 @@ func _physics_process(_delta: float) -> bool:
 			if _monk_a.health.is_dead():
 				_press(KEY_D, false)
 				_press(KEY_J, false)
+				if _player.health.hp != _hearts_at_hook:
+					return _fail("the hook should stagger monk A, but his glaive cost Hopmaru %d heart(s)"
+						% (_hearts_at_hook - _player.health.hp))
 				_player.respawn_at(Vector2(_tree.global_position.x + 40.0, _tree.canopy_top() - 20.0))
 				_go(Step.ON_CANOPY)
 			elif _step_frames % SLASH_EVERY == 0:
@@ -127,8 +137,8 @@ func _physics_process(_delta: float) -> bool:
 				_press(KEY_I, false)
 				_press(KEY_S, false)
 			if _monk_b.health.is_dead():
-				print("E2E PASS: a slash from the monk's front said BLOCK; the hook struck him, broke his guard and a slash felled him;"
-					+ " S + I from the canopy dropped on the second monk for a sneak hook")
+				print("E2E PASS: a slash from the monk's front said BLOCK; the hook struck him, broke his guard and staggered him,"
+					+ " and a slash felled him with no heart lost; S + I from the canopy dropped on the second monk for a sneak hook")
 				return _finish(0)
 			if _step_frames > 90:
 				return _fail("S + I from the canopy should fell the unaware monk in one hook (hp %d)" % _monk_b.health.hp)

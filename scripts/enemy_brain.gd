@@ -86,6 +86,13 @@ func interrupt() -> void:
 		_enter(State.RECOVER, tuning.stagger_time)
 
 
+## A blow that staggers even an armored enemy (stagger_time aside): whatever it was doing, wind-up and strike included,
+## it recovers for at least seconds before it can wind up again.
+func stagger(seconds: float) -> void:
+	var left := _timer if state == State.RECOVER else 0.0
+	_enter(State.RECOVER, maxf(seconds, left))
+
+
 func is_attacking() -> bool:
 	return state == State.ATTACK
 
