@@ -110,11 +110,16 @@ def level(spec):
         name, left, right = crumble[:3]
         top = crumble[3] if len(crumble) > 3 else FLOOR
         out.append('[node name="%s" parent="." instance=ExtResource("20_crumble")]\nposition = %s\nwidth = %s.0\n' % (name, vec((left + right) / 2, top + 8), right - left))
-    for name, x, on, trunk_height, canopy_width, branch_side in spec.get("trees", []):
+    for tree in spec.get("trees", []):
         # A hook tree's origin is its trunk's foot, on the floor's top.
+        name, x, on, trunk_height, canopy_width, branch_side = tree[:6]
         left, right = spans[on]
         assert left < x < right, (name, on)
-        out.append('[node name="%s" parent="." instance=ExtResource("23_tree")]\nposition = %s\ntrunk_height = %s.0\ncanopy_width = %s.0\nbranch_side = %d\n' % (name, vec(x, tops[on]), trunk_height, canopy_width, branch_side))
+        lines = ['[node name="%s" parent="." instance=ExtResource("23_tree")]' % name, "position = %s" % vec(x, tops[on]),
+                 "trunk_height = %s.0" % trunk_height, "canopy_width = %s.0" % canopy_width, "branch_side = %d" % branch_side]
+        if len(tree) > 6:
+            lines.append("branch_reach = %s.0" % tree[6])
+        out.append("\n".join(lines) + "\n")
     for name, x, y, stalk_on in spec.get("rings", []):
         # A ring on a stalk standing on a floor, or (without one) bolted in place, such as into a cave roof.
         lines = ['[node name="%s" parent="." instance=ExtResource("24_ring")]' % name, "position = %s" % vec(x, y)]
@@ -208,12 +213,14 @@ def cave(name, left, right):
     return (name, left, right, CAVE_FLOOR, DEEP_KILL, CAVE)
 
 
-# Trees are (name, trunk x, floor, trunk height, canopy width, branch side). A tree's hook point hangs 120px out to its
-# branch side and 40px under its canopy top; standing on its canopy, Down + I hooks a foe below.
+# Trees are (name, trunk x, floor, trunk height, canopy width, branch side[, branch reach]). A tree's hook point hangs
+# 120px (or the branch reach) out to its branch side and 40px under its canopy top; standing on its canopy, Down + I
+# hooks a foe below. Every canopy has a floor beside it, a hop below it, to climb on from.
 LEVELS = {
   # Up the stone steps under red gates to a veranda, a hop onto a maple over a samurai at the edge of the gap, then two
-  # maples' branches to swing across it; up to an overlook, onto the canopy above the first monk, through the courtyard
-  # and up the last steps to the stage, where the gate stands guarded.
+  # maples' long branches to swing across it (a far veranda gives the far maple a perch too); up to an overlook, onto
+  # the canopy above the first monk, through the courtyard and up the last steps to the stage, where the gate stands
+  # guarded.
   "level_4_1.tscn": {
     "root": "TempleApproach", "title": "Temple Approach", "tint": ("1", "0.97", "0.92"), "spawn": (100, 720),
     "width": 5500,
@@ -221,17 +228,19 @@ LEVELS = {
       step("StepA", 1200, 1340, 710), step("StepB", 1340, 1480, 660), step("StepC", 1480, 1620, 610),
       step("StepD", 1620, 1760, 560),
       # The veranda runs on from the top step over the terrace, ending a hop short of the near maple's canopy.
-      walkway("Veranda", 1760, 2060, 560), step("Terrace", 1760, 2200, 700),
-      step("FloorB", 2640, 3240, 700), step("StepE", 3240, 3380, 650), step("Overlook", 3380, 3600, 600),
+      walkway("Veranda", 1760, 2050, 560), step("Terrace", 1760, 2200, 700),
+      # The far veranda hangs over FloorB a hop below the far maple's canopy; a hop up from the step beyond reaches it.
+      step("FloorB", 2720, 3120, 700), walkway("VerandaFar", 2860, 3060, 580), step("StepFar", 3120, 3300, 640),
+      step("Overlook", 3300, 3600, 600),
       floor("Courtyard", 3600, 4400),
       step("StepF", 4400, 4540, 700), step("StepG", 4540, 4680, 640), step("StepH", 4680, 4820, 580),
       walkway("Stage", 4820, 5500), step("StageBase", 4820, 5500, STAGE + 32),
       wall_r(5500)],
-    "ravines": [("Ravine", 2200, 2640, 700)],
+    "ravines": [("Ravine", 2200, 2720, 700)],
     "gates": [("ToriiLower", 420, "FloorA"), ("ToriiUpper", 1690, "StepD")],
-    # The gap is 440px: the near maple's point is 110px out from the terrace's edge, the far maple's 230px on from it,
-    # and 100px short of the far floor.
-    "trees": [("TreeNear", 2190, "Terrace", 200, 160, 1), ("TreeFar", 2660, "FloorB", 200, 160, -1),
+    # The gap is 520px, too wide for a dash jump and its air dash (they clear about 444px): the near maple's point is
+    # 140px out from the terrace's edge, the far maple's 240px on from it, and 140px short of the far floor.
+    "trees": [("TreeNear", 2180, "Terrace", 200, 160, 1, 160), ("TreeFar", 2740, "FloorB", 200, 160, -1, 160),
       ("TreeCourtyard", 3720, "Courtyard", 200, 200, 1)],
     "things": [("lantern", "LanternStart", 160, "FloorA"), ("lantern", "LanternOverlook", 3420, "Overlook"),
       ("lantern", "LanternEnd", 5470, "Stage"),
@@ -239,7 +248,7 @@ LEVELS = {
       ("ninja", "NinjaFloorA", 1000, "FloorA"),
       ("archer", "ArcherVeranda", 1910, "Veranda"),
       ("samurai", "SamuraiTerrace", 2090, "Terrace"),
-      ("samurai", "SamuraiFloorB", 2780, "FloorB"),
+      ("samurai", "SamuraiFloorB", 2830, "FloorB"),
       ("monk", "MonkCourtyard", 3720, "Courtyard"),
       ("ninja", "NinjaCourtyard", 4100, "Courtyard"),
       ("samurai", "SamuraiGate", 5000, "Stage"), ("monk", "MonkGate", 5180, "Stage"),

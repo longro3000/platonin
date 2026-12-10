@@ -31,7 +31,7 @@ tint = Color(1, 0.97, 0.92, 1)
 [node name="Ravine" type="ColorRect" parent="."]
 offset_left = 2200.0
 offset_top = 700.0
-offset_right = 2640.0
+offset_right = 2720.0
 offset_bottom = 1000.0
 mouse_filter = 2
 color = Color(0.13, 0.1, 0.14, 0.94)
@@ -82,8 +82,8 @@ size = Vector2(140, 440)
 style = 2
 
 [node name="Veranda" parent="." instance=ExtResource("3_platform")]
-position = Vector2(1910, 576)
-size = Vector2(300, 32)
+position = Vector2(1905, 576)
+size = Vector2(290, 32)
 style = 6
 
 [node name="Terrace" parent="." instance=ExtResource("3_platform")]
@@ -92,18 +92,23 @@ size = Vector2(440, 300)
 style = 2
 
 [node name="FloorB" parent="." instance=ExtResource("3_platform")]
-position = Vector2(2940, 850)
-size = Vector2(600, 300)
+position = Vector2(2920, 850)
+size = Vector2(400, 300)
 style = 2
 
-[node name="StepE" parent="." instance=ExtResource("3_platform")]
-position = Vector2(3310, 825)
-size = Vector2(140, 350)
+[node name="VerandaFar" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2960, 596)
+size = Vector2(200, 32)
+style = 6
+
+[node name="StepFar" parent="." instance=ExtResource("3_platform")]
+position = Vector2(3210, 820)
+size = Vector2(180, 360)
 style = 2
 
 [node name="Overlook" parent="." instance=ExtResource("3_platform")]
-position = Vector2(3490, 800)
-size = Vector2(220, 400)
+position = Vector2(3450, 800)
+size = Vector2(300, 400)
 style = 2
 
 [node name="Courtyard" parent="." instance=ExtResource("3_platform")]
@@ -142,16 +147,18 @@ size = Vector2(40, 1100)
 style = 2
 
 [node name="TreeNear" parent="." instance=ExtResource("23_tree")]
-position = Vector2(2190, 700)
+position = Vector2(2180, 700)
 trunk_height = 200.0
 canopy_width = 160.0
 branch_side = 1
+branch_reach = 160.0
 
 [node name="TreeFar" parent="." instance=ExtResource("23_tree")]
-position = Vector2(2660, 700)
+position = Vector2(2740, 700)
 trunk_height = 200.0
 canopy_width = 160.0
 branch_side = -1
+branch_reach = 160.0
 
 [node name="TreeCourtyard" parent="." instance=ExtResource("23_tree")]
 position = Vector2(3720, 760)
@@ -181,7 +188,7 @@ position = Vector2(1910, 544)
 position = Vector2(2090, 684)
 
 [node name="SamuraiFloorB" parent="." instance=ExtResource("11_samurai")]
-position = Vector2(2780, 684)
+position = Vector2(2830, 684)
 
 [node name="MonkCourtyard" parent="." instance=ExtResource("16_monk")]
 position = Vector2(3720, 744)

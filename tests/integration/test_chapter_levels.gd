@@ -631,8 +631,15 @@ func test_the_last_level_s_gate_waits_in_a_tunnel_where_a_rope_ninja_swings() ->
 
 # --- chapter 4: the mountain temple ---
 
-## A dash jump, its air dash and coyote time carry Hopmaru about this far from edge to edge: a gap wider needs the Hook.
-const DASH_JUMP_REACH := 420.0
+## Hopmaru's body is 32px wide: he stands on a floor until his center is this far past its edge, and lands once it is
+## this far short of the next one.
+const PLAYER_HALF_WIDTH := 16.0
+## A swing the Hook must make is wider than the longest dash jump by at least this much, so no jump makes it by luck.
+const HOOK_ONLY_MARGIN := 40.0
+## A canopy is climbed onto from a floor beside it: no more than this far below its top, and this far to its side.
+const CANOPY_HOP_HEIGHT := PLAIN_JUMP_HEIGHT - 20.0
+const CANOPY_HOP_GAP := 64.0
+const DT := 1.0 / 60.0
 ## Nothing solid sits this close above a hook tree's canopy, so Hopmaru can stand and jump on it.
 const CANOPY_HEADROOM := 60.0
 ## Hopmaru's (and a foe's) center is this far above the floor under his feet.
@@ -642,8 +649,42 @@ const CANOPY_STEP := 8.0
 const LEVEL_PATH_PREFIX := "res://scenes/levels/"
 
 
+## The widest gap Hopmaru clears without the Hook, from edge to edge, landing drop pixels lower than he took off (a
+## negative drop is higher), worked out (and kept per drop) by stepping his real movement rules.
+var _no_hook_gaps := {}
+
+
 func _chapter_four() -> Chapter:
 	return load(CHAPTER_FOUR_PATH)
+
+
+func _widest_gap_without_the_hook(drop: float) -> float:
+	if not _no_hook_gaps.has(drop):
+		var tuning := _player_tuning()
+		var best := 0.0
+		var last_jump_frame := ceili(maxf(tuning.coyote_time, tuning.dash_jump_window) / DT) + 1
+		for jump_frame in range(0, last_jump_frame + 1):
+			for air_dash_frame in range(-1, 120):
+				best = maxf(best, _dash_flight(tuning, jump_frame, air_dash_frame, drop))
+		_no_hook_gaps[drop] = best + 2.0 * PLAYER_HALF_WIDTH
+	return _no_hook_gaps[drop]
+
+
+## How far his center travels from the floor's edge (his last frame on it, ground dashing at full run) until he comes
+## down drop pixels lower: jump on jump_frame (0 is on the floor, later is coyote time), air dash on air_dash_frame
+## (-1 never), jump and right held throughout.
+func _dash_flight(tuning: MovementTuning, jump_frame: int, air_dash_frame: int, drop: float) -> float:
+	var motion := PlatformerMotion.new(tuning)
+	var v := motion.step(Vector2(tuning.run_speed, 0.0), 1.0, jump_frame == 0, true, true, DT, true, 1.0)
+	var x := 0.0
+	var y := v.y * DT if jump_frame == 0 else 0.0
+	for frame in range(1, 400):
+		v = motion.step(v, 1.0, frame == jump_frame, true, false, DT, frame == air_dash_frame, 1.0)
+		x += v.x * DT
+		y += v.y * DT
+		if v.y > 0.0 and y >= drop:
+			break
+	return x
 
 
 func _player_tuning() -> MovementTuning:
@@ -668,8 +709,8 @@ func _hook_points(level: Level) -> Array[HookRing]:
 
 
 ## Gaps the Hook must cross, heading right: from a still floor's right edge to the nearest floor or canopy beyond it that
-## lies no higher than a jump, when that is farther than a dash jump. Each is {"takeoff": Platform, "from": the edge on
-## the floor's top, "to": the near edge on the landing's top}. A level's last floor, with only its wall beyond, has none.
+## lies no higher than a jump, when no dash jump clears it. Each is {"takeoff": Platform, "from": the edge on the
+## floor's top, "to": the near edge on the landing's top}. A level's last floor, with only its wall beyond, has none.
 func _hook_pits(level: Level) -> Array[Dictionary]:
 	var landings: Array[Rect2] = []
 	for platform in _still_platforms(level):
@@ -686,7 +727,7 @@ func _hook_pits(level: Level) -> Array[Dictionary]:
 			var near := maxf(rect.position.x, edge)
 			if near < far.x:
 				far = Vector2(near, rect.position.y)
-		if far.x != INF and far.x - edge > DASH_JUMP_REACH:
+		if far.x != INF and far.x - edge > _widest_gap_without_the_hook(far.y - _top(takeoff)):
 			pits.append({"takeoff": takeoff, "from": Vector2(edge, _top(takeoff)), "to": far})
 	return pits
 
@@ -789,6 +830,29 @@ func test_every_hook_tree_stands_on_a_floor_with_its_canopy_clear_of_ceilings() 
 				assert_false(headroom.intersects(_rect_of(platform)), "%s's canopy is clear of %s" % [label, platform.name])
 
 
+func test_every_hook_tree_canopy_has_a_floor_to_hop_up_from() -> void:
+	for path in _chapter_four().levels:
+		var level := _open(path)
+		for tree: HookTree in _children_of_type(level, HookTree):
+			var canopy := _canopy_rect(tree)
+			var perches := _still_platforms(level).filter(func(p: Platform) -> bool:
+				var below := _top(p) - canopy.position.y
+				var side_gap := maxf(_left(p) - canopy.end.x, canopy.position.x - _right(p))
+				return below >= 0.0 and below <= CANOPY_HOP_HEIGHT and side_gap <= CANOPY_HOP_GAP)
+			assert_gt(perches.size(), 0, "%s: %s's canopy is a hop up from a floor beside it" % [path, tree.name])
+
+
+func test_the_dash_jump_reach_is_worked_out_from_his_real_moves() -> void:
+	var tuning := _player_tuning()
+	var plain := _dash_flight(tuning, 0, -1, 0.0)
+	var level_reach := _widest_gap_without_the_hook(0.0)
+	assert_almost_eq(plain, tuning.dash_speed * 2.0 * -tuning.jump_velocity / tuning.gravity, 12.0,
+		"a plain dash jump flies at dash speed for a whole jump")
+	assert_gt(level_reach, plain + 2.0 * PLAYER_HALF_WIDTH, "coyote time and the air dash carry him further")
+	assert_gt(_widest_gap_without_the_hook(60.0), level_reach, "landing lower reaches further")
+	assert_lt(_widest_gap_without_the_hook(-60.0), level_reach, "landing higher reaches less far")
+
+
 func test_every_tree_canopy_overlooks_a_foe_it_can_drop_on() -> void:
 	for path in _chapter_four().levels:
 		var level := _open(path)
@@ -804,6 +868,10 @@ func test_hook_points_are_spaced_for_a_swing() -> void:
 		var level := _open(path)
 		for pit in _hook_pits(level):
 			var label := "%s: the gap past %s" % [path, (pit.takeoff as Platform).name]
+			var gap: float = pit.to.x - pit.from.x
+			var no_hook := _widest_gap_without_the_hook(pit.to.y - pit.from.y)
+			assert_gte(gap, no_hook + HOOK_ONLY_MARGIN, "%s (%.0fpx) is clearly too wide for a dash jump (%.0fpx)" % [
+				label, gap, no_hook])
 			var points := _points_over(level, pit)
 			assert_gt(points.size(), 0, label + " has a point to swing from")
 			if points.is_empty():

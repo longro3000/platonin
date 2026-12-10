@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ABOUTME: Runs every Cube Hopper test suite: GUT unit + integration tests, then the headless e2e runs (level 1, chapters 1
-# ABOUTME: to 4, reset, touch, sight, controls, skills, lost run, secret, ledge peek, bosses, hook, Kagari guard, temple monk, route bot hook course). Non-zero on fail.
+# ABOUTME: to 4, reset, touch, sight, controls, skills, lost run, secret, ledge peek, bosses, hook, Kagari guard, temple monk, route bot hook course, early hook). Non-zero on fail.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -75,3 +75,6 @@ godot --headless --fixed-fps 60 -s res://tests/e2e/temple_monk.gd
 
 echo "== End-to-end route bot hook course =="
 godot --headless --fixed-fps 60 -s res://tests/e2e/hook_course.gd
+
+echo "== End-to-end early hook across 4-1's gap =="
+godot --headless --fixed-fps 60 -s res://tests/e2e/early_hook.gd
