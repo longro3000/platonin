@@ -1,5 +1,5 @@
 # ABOUTME: End-to-end test that a chapter 4 chained swing forgives an early I, with real keys (`-- 4-1` (the default),
-# ABOUTME: `-- 4-2-rings` or `-- 4-2-tree`): running at the gap, I pressed 0.2s before the near point is in reach catches it;
+# ABOUTME: `-- 4-2-rings`, `-- 4-2-tree` or `-- 4-3-cave`): running at the gap, I pressed 0.2s before the near point is in reach catches it;
 # ABOUTME: I pressed mid-swing before the far one is in reach catches that, and he lands across the gap.
 extends SceneTree
 
@@ -14,6 +14,8 @@ const CASES := {
 		"near": "RingA1", "far": "RingA2", "land": "VerandaB"},
 	"4-2-tree": {"level": "res://scenes/levels/level_4_2.tscn", "start": Vector2(4000, 644), "takeoff": "DeckB2",
 		"near": "TreeB/HookPoint", "far": "RingC", "land": "DeckC"},
+	"4-3-cave": {"level": "res://scenes/levels/level_4_3.tscn", "start": Vector2(3500, 1024), "takeoff": "CaveA",
+		"near": "RingCaveA", "far": "RingCaveB", "land": "CaveB"},
 }
 ## How early the I press comes: this long (at full run) before the near point is in reach.
 const EARLY := 0.2

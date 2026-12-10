@@ -954,3 +954,49 @@ func test_the_great_stage_swings_ring_to_tree_to_ring_with_a_chained_hook() -> v
 	var ring_after := route.find("ring", tree_after + 1) if tree_after >= 0 else -1
 	assert_gt(ring_after, tree_after, "the swings go ring, then tree, then ring: %s" % [route])
 	assert_gt(tree_after, first_ring, "the swings go ring, then tree, then ring: %s" % [route])
+
+
+# --- 4-3, into the mountain ---
+
+const INTO_THE_MOUNTAIN_PATH := "res://scenes/levels/level_4_3.tscn"
+## The temple grounds' floor, and the bottom of the rock over the tunnels inside the mountain.
+const TEMPLE_FLOOR := 760.0
+const SLAB_BOTTOM := 800.0
+
+
+## Into the mountain, or null (with a failure) while it is not built and in chapter 4.
+func _into_the_mountain() -> Level:
+	assert_has(_chapter_four().levels, INTO_THE_MOUNTAIN_PATH, "4-3 is in chapter 4")
+	if not ResourceLoader.exists(INTO_THE_MOUNTAIN_PATH):
+		fail_test("%s is not built" % INTO_THE_MOUNTAIN_PATH)
+		return null
+	return _open(INTO_THE_MOUNTAIN_PATH)
+
+
+func test_four_three_goes_underground_and_swings_there() -> void:
+	var level := _into_the_mountain()
+	if level == null:
+		return
+	var tunnels := _still_platforms(level).filter(func(p: Platform) -> bool:
+		return p.style == Platform.Style.CAVE and _top(p) > SLAB_BOTTOM)
+	assert_gt(tunnels.size(), 0, "a cave floor below the rock over the tunnels")
+	var tree_points: Array[HookRing] = []
+	for tree: HookTree in _children_of_type(level, HookTree):
+		tree_points.append(tree.get_node("HookPoint") as HookRing)
+	var roof_rings := _hook_points(level).filter(func(ring: HookRing) -> bool:
+		return not tree_points.has(ring) and ring.anchor().y > TEMPLE_FLOOR and is_zero_approx(ring.stalk_height))
+	assert_gt(roof_rings.size(), 0, "a ring bolted in the cave roof, below the temple grounds")
+	var anchors := roof_rings.map(func(ring: HookRing) -> Vector2: return ring.anchor())
+	var underground_swings := _hook_pits(level).filter(func(pit: Dictionary) -> bool:
+		return tunnels.has(pit.takeoff) and _points_over(level, pit).any(func(at: Vector2) -> bool:
+			return anchors.has(at)))
+	assert_gt(underground_swings.size(), 0, "a gap in a tunnel floor that the Hook crosses by a roof ring")
+	assert_lt(level.goal.global_position.y, SLAB_BOTTOM, "back up out of the tunnels before the gate")
+
+
+func test_into_the_mountain_brings_more_foes_than_the_great_stage() -> void:
+	var level := _into_the_mountain()
+	if level == null:
+		return
+	var great_stage := _enemies(_open(GREAT_STAGE_PATH)).size()
+	assert_gt(_enemies(level).size(), great_stage, "more foes than 4-2's %d" % great_stage)

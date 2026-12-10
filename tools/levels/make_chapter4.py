@@ -1,5 +1,5 @@
 # ABOUTME: Writes chapter 4's level scenes (mountain temple: stone steps, lacquered walkways, hook trees, hook rings, monks,
-# ABOUTME: tunnels inside the mountain) from compact specs. Run from the project root: python3 tools/levels/make_chapter4.py (then reimport in Godot).
+# ABOUTME: tunnels inside the mountain, bending bamboo) from compact specs. Run from the project root: python3 tools/levels/make_chapter4.py (then reimport in Godot).
 import sys
 import os
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
@@ -10,6 +10,11 @@ FLOOR, STAGE = 760, 520
 LOWER = 660
 # Tunnels inside the mountain: the floor above them is a slab down to SLAB_BOTTOM, their floor is at CAVE_FLOOR.
 SLAB_BOTTOM, CAVE_FLOOR = 800, 1040
+# The mountain over its tunnels rises out of a jump's reach to MOUNTAIN_TOP; where it vaults over a cavern its underside
+# is at VAULT.
+MOUNTAIN_TOP, VAULT = 260, 680
+# A ring's art reaches this far above its center: a ring bolted in a roof hangs this far under it.
+RING_TOP = 8
 ROPE = 170          # rope ninja rope_length: the bottom of his swing is a standing ninja's height over the floor
 # Hidden gates and the secret heart, picked at random for 4-1..4-3:
 #   python3 -c "import random; h=random.sample(['4-1','4-2','4-3'], random.choice([1,2])); print('hidden:', h, 'secret:', random.choice(['4-1','4-2','4-3']))"
@@ -46,6 +51,8 @@ RING_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/hook_ring
 '''
 TORII_RESOURCE = '''[ext_resource type="Texture2D" path="res://assets/sprites/torii.png" id="25_torii"]
 '''
+BAMBOO_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/bending_bamboo.tscn" id="15_bamboo"]
+'''
 SCENES = {"samurai": "11_samurai", "archer": "12_archer", "monk": "16_monk", "lantern": "5_lantern", "crate": "18_crate"}
 TOP_Y = 140
 BOTTOM_Y = 900
@@ -73,7 +80,8 @@ def level(spec):
     header = HEADER + (LOG_RESOURCE if "logs" in spec else "") + (CRUMBLE_RESOURCE if "crumbles" in spec else "") \
         + (FALSE_WALL_RESOURCE if "secret" in spec or "gate_wall" in spec else "") \
         + (SECRET_RESOURCE if "secret" in spec else "") + (TREE_RESOURCE if "trees" in spec else "") \
-        + (RING_RESOURCE if "rings" in spec else "") + (TORII_RESOURCE if "gates" in spec else "")
+        + (RING_RESOURCE if "rings" in spec else "") + (TORII_RESOURCE if "gates" in spec else "") \
+        + (BAMBOO_RESOURCE if "bamboos" in spec else "")
     out = [header % (header.count("[ext_resource") + 1)]
     kill = spec.get("kill", KILL_Y)
     out.append('[node name="%s" type="Node2D"]\nscript = ExtResource("1_level")\nkill_y = %s.0\nchapter = ExtResource("8_chapter")\nlevel_title = "%s"\n' % (spec["root"], kill, spec["title"]))
@@ -112,6 +120,10 @@ def level(spec):
         name, left, right = crumble[:3]
         top = crumble[3] if len(crumble) > 3 else FLOOR
         out.append('[node name="%s" parent="." instance=ExtResource("20_crumble")]\nposition = %s\nwidth = %s.0\n' % (name, vec((left + right) / 2, top + 8), right - left))
+    for name, x, on, height in spec.get("bamboos", []):
+        left, right = spans[on]
+        assert left < x < right, (name, on)
+        out.append('[node name="%s" parent="." instance=ExtResource("15_bamboo")]\nposition = %s\nheight = %s.0\n' % (name, vec(x, tops[on]), height))
     for tree in spec.get("trees", []):
         # A hook tree's origin is its trunk's foot, on the floor's top.
         name, x, on, trunk_height, canopy_width, branch_side = tree[:6]
@@ -222,10 +234,23 @@ def slab(name, left, right):
     return (name, left, right, FLOOR, SLAB_BOTTOM, STONE)
 
 
-def cave(name, left, right):
-    return (name, left, right, CAVE_FLOOR, DEEP_KILL, CAVE)
+def cave(name, left, right, top=CAVE_FLOOR):
+    """A tunnel's rock floor (or a ledge in it, with a higher top), solid down past the kill line."""
+    return (name, left, right, top, DEEP_KILL, CAVE)
 
 
+def rock(name, left, right, bottom):
+    """The mountain over a tunnel, from out of a jump's reach down to the tunnel's roof."""
+    return (name, left, right, MOUNTAIN_TOP, bottom, CAVE)
+
+
+def roof_bolt(name, ring_x, ring_y, roof):
+    """A spur of rock hanging from a tunnel's roof down to the top of the ring bolted under it."""
+    return (name, ring_x - 16, ring_x + 16, roof, ring_y - RING_TOP, CAVE)
+
+
+# A bending bamboo stands 40px clear of the roof's end and 60px short of the floor it flings onto, 80px tall (a jump up
+# onto it); its fling tops out 260px above its top, 60px over that floor, so steering right once above it lands on it.
 # Trees are (name, trunk x, floor, trunk height, canopy width, branch side[, branch reach]). A tree's hook point hangs
 # 120px (or the branch reach) out to its branch side and 40px under its canopy top; standing on its canopy, Down + I
 # hooks a foe below. Every canopy has a floor beside it, a hop below it, to climb on from.
@@ -318,6 +343,53 @@ LEVELS = {
     "secret": {"wall": ("SecretPier", 3660, 3780, STAGE + 32, LOWER, (20, 0)), "heart": (3720, 634)},
     "gate_wall": ("GateCliff", 6300, 6480, 540, LOWER, (0, 640)),
     "goal": (6390, "FloorEnd"),
+  },
+  # From the temple grounds up to a terrace, a hop onto a maple over the court's monk and down on him; under a red gate
+  # and down a stone stairway into the mountain. Along the first tunnel (a rope ninja, a monk) to a chasm in its floor,
+  # swung across by two rings bolted under spurs of the cavern's roof; on past a samurai and a log, up a rock ledge past
+  # a monk, a rope ninja in the last tunnel, then a bending bamboo flings him up the shaft at the mountain's foot onto
+  # the grounds beyond, where the gate stands guarded.
+  "level_4_3.tscn": {
+    "root": "IntoTheMountain", "title": "Into the Mountain", "tint": ("1", "0.93", "0.84"), "spawn": (100, 720),
+    "width": 7000, "bottom": DEEP_BOTTOM, "kill": DEEP_KILL,
+    "caves": [("StairWell", 2300, 2540, FLOOR, CAVE_FLOOR), ("Tunnel", 2540, 5700, VAULT, CAVE_FLOOR),
+      ("Shaft", 5700, 5800, FLOOR, CAVE_FLOOR), ("Chasm", 3700, 4220, CAVE_FLOOR, DEEP_KILL)],
+    "platforms": [WALL_L_DEEP, ground("FloorA", 0, 1300),
+      ground("StepA", 1300, 1420, 710), ground("StepB", 1420, 1540, 660),
+      # The terrace ends a hop short of and below the maple's canopy over the court.
+      ground("Terrace", 1540, 1800, 620), ground("Court", 1800, 2300),
+      # The stairway down into the mountain, under its face from the third step on.
+      ground("StairA", 2300, 2420, 816), ground("StairB", 2420, 2540, 872), ground("StairC", 2540, 2660, 928),
+      ground("StairD", 2660, 2780, 984),
+      cave("CaveA", 2780, 3700), cave("CaveB", 4220, 4900), cave("CaveLedge", 4900, 5300, 990), cave("CaveD", 5300, 5800),
+      rock("MountainA", 2540, 3600, SLAB_BOTTOM), rock("MountainB", 3600, 4320, VAULT),
+      rock("MountainC", 4320, 5700, SLAB_BOTTOM),
+      roof_bolt("RoofBoltA", 3840, 880, VAULT), roof_bolt("RoofBoltB", 4080, 880, VAULT),
+      ground("FloorC", 5800, 7000),
+      wall_r_deep(7000)],
+    "gates": [("ToriiLower", 480, "FloorA"), ("ToriiStair", 2220, "Court")],
+    "spikes": [("SpikesFloorA", 300, "FloorA", 64)],
+    "trees": [("TreeCourt", 1940, "Court", 200, 200, 1)],
+    # The chasm is 520px, too wide for a dash jump and its air dash. The rings hang 140px out from the tunnel floor's end
+    # and 240px apart, 144px over a standing Hopmaru, like the great stage's.
+    "rings": [("RingCaveA", 3840, 880, None), ("RingCaveB", 4080, 880, None)],
+    "logs": [("LogCaveB", 4700, "MountainC", 40, 0, "CaveB")],
+    "bamboos": [("BambooOut", 5740, "CaveD", 80)],
+    "things": [("lantern", "LanternStart", 160, "FloorA"), ("lantern", "LanternCaveA", 2900, "CaveA"),
+      ("lantern", "LanternCaveD", 5380, "CaveD"), ("lantern", "LanternGate", 6440, "FloorC"),
+      ("samurai", "SamuraiFloorA", 760, "FloorA"),
+      ("ninja", "NinjaFloorA", 1060, "FloorA"),
+      ("archer", "ArcherTerrace", 1660, "Terrace"),
+      ("monk", "MonkCourt", 1990, "Court"),
+      ("ninja", "NinjaCaveA", 3000, "CaveA"),
+      # Out of sight of the spot where Hopmaru waits out the rope ninja's swing.
+      ("monk", "MonkCaveA", 3560, "CaveA"),
+      ("samurai", "SamuraiCaveB", 4400, "CaveB"),
+      ("monk", "MonkLedge", 5120, "CaveLedge"),
+      ("ninja", "NinjaCaveD", 5520, "CaveD"),
+      ("samurai", "SamuraiFloorC", 6100, "FloorC"),
+      ("samurai", "SamuraiGate", 6560, "FloorC"), ("archer", "ArcherGate", 6780, "FloorC")],
+    "goal": (6900, "FloorC"),
   },
 }
 

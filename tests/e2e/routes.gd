@@ -193,6 +193,18 @@ const ROUTES := {
 		],
 		"hook_drops": [{"tree": "TreeB", "foe": "MonkDeckB"}],
 	},
+	"res://scenes/levels/level_4_3.tscn": {
+		# Over the spikes; from the terrace's end onto the maple, down on the court's monk; down the stairway into the
+		# mountain, across the chasm by the two roof rings, past the log, and out up the shaft by the bending bamboo.
+		"jumps": [{"x": 230.0, "on": "FloorA"}, {"x": 1760.0, "on": "Terrace"}],
+		"hook_drops": [{"tree": "TreeCourt", "foe": "MonkCourt"}],
+		"hooks": [
+			{"x": 3500.0, "on": "CaveA", "aim": &"ahead", "ring": "RingCaveA"},
+			{"x": 3840.0, "aim": &"ahead", "ring": "RingCaveB", "land": "CaveB"},
+		],
+		"dashes": [{"x": 4490.0, "on": "CaveB", "log": "LogCaveB", "when": 0.583}],
+		"springs": [{"bamboo": "BambooOut", "land": "FloorC"}],
+	},
 }
 
 
