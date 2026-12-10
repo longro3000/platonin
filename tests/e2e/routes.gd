@@ -170,6 +170,16 @@ const ROUTES := {
 		"jumps": [{"x": 2630.0, "on": "Ridge"}],
 		"dashes": [{"x": 4940.0, "on": "TunnelFloor", "log": "LogTunnel", "when": 0.583}],
 	},
+	"res://scenes/levels/level_4_1.tscn": {
+		# From the veranda's end onto the near maple, down on the terrace samurai; across the gap by the near and far
+		# maples' branches; from the overlook onto the courtyard maple, down on the first monk.
+		"jumps": [{"x": 2020.0, "on": "Veranda"}, {"x": 3540.0, "on": "Overlook"}],
+		"hook_drops": [{"tree": "TreeNear", "foe": "SamuraiTerrace"}, {"tree": "TreeCourtyard", "foe": "MonkCourtyard"}],
+		"hooks": [
+			{"x": 2170.0, "on": "Terrace", "aim": &"up", "ring": "TreeNear/HookPoint"},
+			{"x": 2310.0, "aim": &"ahead", "ring": "TreeFar/HookPoint", "land": "FloorB"},
+		],
+	},
 }
 
 
