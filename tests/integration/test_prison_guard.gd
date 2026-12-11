@@ -1,5 +1,5 @@
-# ABOUTME: Integration tests for the prison guard with the real player and floor: 2 HP, a 110px spear, packs of three
-# ABOUTME: that take turns striking and notice Hopmaru together, a fallen turn holder freeing the turn, start facing.
+# ABOUTME: Integration tests for the prison guard with the real player and floor: two katana hits, a 110px spear, packs
+# ABOUTME: of three that take turns, keep their spacing and notice Hopmaru together, a fallen turn holder freeing the turn.
 extends GutTest
 
 const PlayerScene := preload("res://scenes/player.tscn")
@@ -87,9 +87,10 @@ func test_two_katana_hits_fell_a_guard() -> void:
 	var front: PrisonGuard = _pack(&"A")[0]
 	await wait_physics_frames(3)
 	assert_false(front.is_unaware(), "he has seen Hopmaru, so no sneak attack")
-	Combat.melee_hit(front, 1, 1.0, &"slash")
-	assert_false(front.health.is_dead(), "one hit leaves him standing")
-	Combat.melee_hit(front, 1, 1.0, &"slash")
+	var katana := player.combat.slash_damage
+	Combat.melee_hit(front, katana, 1.0, &"slash")
+	assert_false(front.health.is_dead(), "one katana hit leaves him standing")
+	Combat.melee_hit(front, katana, 1.0, &"slash")
 	assert_true(front.health.is_dead(), "the second fells him")
 
 
@@ -97,7 +98,7 @@ func test_a_sneak_attack_fells_him_at_once() -> void:
 	var front: PrisonGuard = _pack(&"A", FRONT_X, 1.0)[0]
 	await wait_physics_frames(3)
 	assert_true(front.is_unaware(), "facing away, he hasn't seen Hopmaru")
-	Combat.melee_hit(front, 1, 1.0, &"slash")
+	Combat.melee_hit(front, player.combat.slash_damage, 1.0, &"slash")
 	assert_true(front.health.is_dead())
 
 
@@ -136,6 +137,20 @@ func test_only_one_guard_in_a_pack_attacks_at_a_time() -> void:
 			took_a_turn[guard] = true
 	assert_eq(worst, 1, "never two guards winding up, thrusting or recovering together")
 	assert_gte(took_a_turn.size(), 2, "the turn passes from guard to guard")
+
+
+func test_packmates_never_bunch_up_while_chasing() -> void:
+	player.unhurtable = true
+	player.position.x = FRONT_X - 300.0
+	var guards := _pack(&"A")
+	var closest := INF
+	for frame in 180:
+		await wait_physics_frames(1)
+		for i in guards.size():
+			for j in range(i + 1, guards.size()):
+				closest = minf(closest, absf(guards[i].global_position.x - guards[j].global_position.x))
+	assert_lt(guards[0].global_position.x, FRONT_X - 100.0, "the pack chased Hopmaru")
+	assert_gt(closest, 32.0, "packmates keep their spacing")
 
 
 func test_when_one_notices_hopmaru_the_whole_pack_does() -> void:

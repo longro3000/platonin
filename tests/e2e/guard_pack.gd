@@ -1,5 +1,5 @@
-# ABOUTME: End-to-end test of a prison guard pack with real keys: Hopmaru runs at a pack of three, jumps over the front
-# ABOUTME: guard, Dive Strikes (S + J in the air) into the middle and slashes the rest, keeping at least 3 of 5 hearts.
+# ABOUTME: End-to-end test of a prison guard pack with real keys: Hopmaru jumps over the front guard, Dive Strikes (S + J
+# ABOUTME: in the air) into the middle, hurting the pack, then slashes all three down, keeping at least 3 of 5 hearts.
 extends SceneTree
 
 const PlayerScene := preload("res://scenes/player.tscn")
@@ -38,8 +38,13 @@ var _guards: Array[PrisonGuard] = []
 var _finished := false
 ## Whether the Dive Strike started (Hopmaru's dive_struck signal).
 var _dived := false
-## Guards down as the Dive Strike lands (its burst reaches packmates beside the middle guard); slashes fell the rest.
-var _fell_to_dive := 0
+## The pack's hp as the Dive Strike lands: it hurts the middle guard, and its burst the packmates beside him.
+var _hps_after_dive := ""
+## Slash hits on guards after the dive landed: a guard's hp going down while only J (and walking) is pressed. One
+## slash can strike two guards standing side by side, so this counts hits, not presses.
+var _slashes_landed := 0
+## Each guard's hp last frame, to count slash hits.
+var _last_hps: Array[int] = []
 
 
 func _initialize() -> void:
@@ -105,21 +110,32 @@ func _physics_process(_delta: float) -> bool:
 				_go(Step.LANDING)
 		Step.LANDING:
 			if _player.is_on_floor():
-				if is_instance_valid(middle) and not middle.health.is_dead():
-					return _fail("the Dive Strike into the middle should fell the middle guard (hp %d)" % middle.health.hp)
-				_fell_to_dive = 3 - _living_guards()
+				if middle.health.hp >= middle.health.max_hp:
+					return _fail("the Dive Strike into the middle should hurt the middle guard (hp %d)" % middle.health.hp)
+				if _living_guards() != 3:
+					return _fail("the Dive Strike should hurt the pack, not fell it (hp %s)" % _hps())
+				_hps_after_dive = _hps()
+				_last_hps = _guard_hps()
 				_go(Step.SLASH_REST)
 			elif _step_frames > 60:
 				return _fail("the Dive Strike never landed")
 		Step.SLASH_REST:
+			var hps := _guard_hps()
+			for i in hps.size():
+				if hps[i] < _last_hps[i]:
+					_slashes_landed += 1
+			_last_hps = hps
 			var target := _nearest_living_guard()
 			if target == null:
 				_press(KEY_A, false)
 				_press(KEY_D, false)
 				_press(KEY_J, false)
-				print("E2E PASS: guard pack - jumped over the front guard, Dive Struck into the middle (%d fell to it) and"
-					% _fell_to_dive + " slashed the rest (%d); all three fell and Hopmaru kept %d of %d hearts"
-					% [3 - _fell_to_dive, _player.health.hp, _player.health.max_hp])
+				if _slashes_landed < 3:
+					return _fail("each of the three guards should fall to slashes, but only %d slash hit(s) landed"
+						% _slashes_landed)
+				print("E2E PASS: guard pack - jumped over the front guard, Dive Struck into the middle (pack hp %s after it)"
+					% _hps_after_dive + " and %d slash hits felled all three; Hopmaru kept %d of %d hearts"
+					% [_slashes_landed, _player.health.hp, _player.health.max_hp])
 				return _finish(0)
 			_slash_at(target)
 			if _step_frames > 300:
@@ -142,6 +158,14 @@ func _slash_at(target: PrisonGuard) -> void:
 		_press(KEY_J, true)
 	elif _step_frames % SLASH_EVERY == TAP_FRAMES:
 		_press(KEY_J, false)
+
+
+## Each guard's hp, a freed guard counting 0.
+func _guard_hps() -> Array[int]:
+	var hps: Array[int] = []
+	for guard in _guards:
+		hps.append(guard.health.hp if is_instance_valid(guard) else 0)
+	return hps
 
 
 func _living_guards() -> int:

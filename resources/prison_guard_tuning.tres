@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_tuning")
-max_hp = 2
+max_hp = 4
 attack_kind = 0
 damage = 1
 attack_range = 110.0
