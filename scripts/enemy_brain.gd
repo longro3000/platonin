@@ -17,6 +17,9 @@ var _patrol_dir: float = -1.0
 var _saw_player: bool = false
 ## True once it has noticed the player (or been hit), until it loses him. Unaware, it only notices him ahead of it.
 var aware: bool = false
+## While true, an idle enemy with the player in reach waits instead of winding up (a prison guard whose packmate
+## holds the turn). A wind-up already started carries on.
+var held: bool = false
 
 
 func _init(enemy_tuning: EnemyTuning) -> void:
@@ -28,7 +31,7 @@ func _init(enemy_tuning: EnemyTuning) -> void:
 func tick(delta: float, to_player: Vector2) -> StringName:
 	match state:
 		State.IDLE:
-			if in_reach(to_player):
+			if in_reach(to_player) and not held:
 				_enter(State.WINDUP, tuning.windup_time)
 		State.WINDUP:
 			_timer -= delta

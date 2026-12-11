@@ -1,5 +1,5 @@
 # ABOUTME: Unit tests for EnemyBrain, the attack cycle shared by samurai and archers.
-# ABOUTME: Covers range, wind-up, strike timing, time left, cooldown, stagger, facing, patrol, chase, retreat, awareness.
+# ABOUTME: Covers range, wind-up, holding, strike timing, time left, cooldown, stagger, facing, patrol, chase, retreat, awareness.
 extends GutTest
 
 const DT := 1.0 / 60.0
@@ -86,6 +86,30 @@ func test_one_strike_per_full_cycle() -> void:
 func test_attacks_again_after_cooldown() -> void:
 	var cycle := tuning.windup_time + tuning.active_time + tuning.cooldown
 	assert_eq(_run(cycle * 2 + 0.1, NEAR), 2)
+
+
+func test_a_held_brain_in_reach_does_not_wind_up() -> void:
+	brain.held = true
+	assert_eq(_run(1.0, NEAR), 0)
+	assert_eq(brain.state, EnemyBrain.State.IDLE)
+
+
+func test_a_brain_is_not_held_by_default() -> void:
+	assert_false(brain.held)
+
+
+func test_letting_go_of_a_held_brain_lets_it_wind_up() -> void:
+	brain.held = true
+	_run(0.5, NEAR)
+	brain.held = false
+	brain.tick(DT, NEAR)
+	assert_eq(brain.state, EnemyBrain.State.WINDUP)
+
+
+func test_holding_a_brain_mid_wind_up_does_not_stop_its_strike() -> void:
+	brain.tick(DT, NEAR)
+	brain.held = true
+	assert_eq(_run(tuning.windup_time + DT, NEAR), 1, "held only keeps an idle brain from starting a wind-up")
 
 
 func test_unarmored_enemy_is_staggered_out_of_windup() -> void:
