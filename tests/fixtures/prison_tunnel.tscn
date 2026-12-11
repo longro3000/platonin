@@ -1,0 +1,62 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/shake_camera.gd" id="6_camera"]
+
+[node name="PrisonTunnel" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 1100.0
+level_title = "Prison Tunnel Fixture"
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(100, 684)
+
+[node name="Floor" parent="." instance=ExtResource("3_platform")]
+position = Vector2(700, 800)
+size = Vector2(1600, 200)
+style = 7
+
+[node name="WallLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(-50, 400)
+size = Vector2(100, 800)
+style = 7
+
+[node name="CeilingA" parent="." instance=ExtResource("3_platform")]
+position = Vector2(100, 340)
+size = Vector2(400, 240)
+style = 7
+
+[node name="CeilingB" parent="." instance=ExtResource("3_platform")]
+position = Vector2(450, 340)
+size = Vector2(300, 240)
+style = 7
+
+[node name="ChamberRoof" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1050, 60)
+size = Vector2(900, 120)
+style = 7
+
+[node name="Ledge" parent="." instance=ExtResource("3_platform")]
+position = Vector2(780, 386)
+size = Vector2(240, 32)
+style = 7
+
+[node name="WallRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1450, 400)
+size = Vector2(100, 800)
+style = 7
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(1300, 668)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+zoom = Vector2(1.5, 1.5)
+script = ExtResource("6_camera")
+
+[node name="HUD" parent="." instance=ExtResource("5_hud")]

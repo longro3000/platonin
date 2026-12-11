@@ -1,5 +1,5 @@
 # ABOUTME: Camera2D that follows Hopmaru with a ledge peek once he stands still (down past a ledge ahead, or up at a
-# ABOUTME: platform ahead), pans away to show something and back, and shakes on top. Joins camera_shake for HitEffects.
+# ABOUTME: platform ahead, never a ceiling he is under), pans away and back, and shakes on top. Joins camera_shake.
 class_name ShakeCamera
 extends Camera2D
 
@@ -21,6 +21,8 @@ const RISE_REACH := 120.0
 const LOOK_DOWN := 640.0
 ## Platforms further above his feet than this are not looked for.
 const LOOK_UP := 420.0
+## A platform ahead whose underside is within this of the ceiling's over his head is more of that ceiling.
+const CEILING_LEVEL := 4.0
 ## From his center to his feet.
 const FEET := 16.0
 ## A floor within this far below his feet at the ledge probe means there is no ledge there.
@@ -108,22 +110,27 @@ func _drop_ahead(player: Player) -> float:
 	return INF if below.is_empty() else below.position.y - feet.y
 
 
-## How far above his feet the top of the nearest platform overhead (above him or just ahead) lies, or 0 for none.
+## How far above his feet the top of a platform just ahead lies, or 0 for none. A platform straight over his head is a
+## ceiling he stands under, not a ledge he could get onto, and so is the rest of that ceiling ahead: any platform whose
+## underside is level with it (a tunnel's ceiling may be cut into pieces).
 func _rise_ahead(player: Player) -> float:
 	var feet := player.global_position + Vector2(0.0, FEET)
-	var nearest := 0.0
-	for x in [feet.x, feet.x + player.facing() * RISE_REACH]:
-		var from := Vector2(x, feet.y - 2.0 * FEET)
-		if _solid_at(player, from):
-			continue  # inside a wall: what is above it is the wall's own top, not a platform to reach
-		var hit := _ray(player, from, Vector2(x, feet.y - LOOK_UP))
-		var platform := hit.get("collider") as Platform
-		if platform == null:
-			continue
-		var rise := feet.y - platform.world_rect().position.y
-		if nearest == 0.0 or rise < nearest:
-			nearest = rise
-	return nearest
+	var ceiling := _platform_above(player, feet, feet.x)
+	var ahead := _platform_above(player, feet, feet.x + player.facing() * RISE_REACH)
+	if ahead.is_empty():
+		return 0.0
+	if not ceiling.is_empty() and absf(ahead.position.y - ceiling.position.y) <= CEILING_LEVEL:
+		return 0.0
+	return feet.y - (ahead.collider as Platform).world_rect().position.y
+
+
+## The ray hit on the underside of the nearest platform above his feet at x, within LOOK_UP, or {} for none.
+func _platform_above(player: Player, feet: Vector2, x: float) -> Dictionary:
+	var from := Vector2(x, feet.y - 2.0 * FEET)
+	if _solid_at(player, from):
+		return {}  # inside a wall: what is above it is the wall's own top, not a platform to reach
+	var hit := _ray(player, from, Vector2(x, feet.y - LOOK_UP))
+	return hit if hit.get("collider") is Platform else {}
 
 
 func _solid_at(player: Player, point: Vector2) -> bool:

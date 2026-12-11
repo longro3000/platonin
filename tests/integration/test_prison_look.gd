@@ -95,6 +95,37 @@ func test_lanterns_cast_light_in_a_dark_level() -> void:
 			assert_true(glow.enabled, "a lantern's light should be on in the dark")
 
 
+func test_lit_lanterns_burn_brighter_than_drawn_only_in_the_dark() -> void:
+	var dark: Level = MainScene.instantiate()
+	dark.darkness = 0.4
+	add_child_autofree(dark)
+	var lit: Level = MainScene.instantiate()
+	add_child_autofree(lit)
+	for lantern in dark.get_tree().get_nodes_in_group("lanterns"):
+		var sprite := lantern as CanvasItem
+		if dark.is_ancestor_of(lantern):
+			assert_gt(sprite.self_modulate.r, 1.0, "%s should burn brighter than drawn in the dark" % lantern.name)
+		elif lit.is_ancestor_of(lantern):
+			assert_eq(sprite.self_modulate, Color.WHITE, "%s keeps its drawn colours in a lit level" % lantern.name)
+
+
+func _glow_energy_at(darkness: float) -> float:
+	var level: Level = MainScene.instantiate()
+	level.darkness = darkness
+	add_child(level)
+	var energy := _glows(level)[0].energy
+	level.free()
+	return energy
+
+
+func test_darker_levels_have_brighter_lantern_pools() -> void:
+	var lighter := _glow_energy_at(0.4)
+	var darker := _glow_energy_at(0.6)
+	assert_gt(darker, lighter, "a darker level needs a stronger pool to follow")
+	assert_almost_eq(lighter, 0.8, 0.05)
+	assert_almost_eq(_glow_energy_at(0.9), 1.3, 0.05)
+
+
 func test_lanterns_cast_no_light_in_a_lit_level() -> void:
 	var level: Level = MainScene.instantiate()
 	add_child_autofree(level)

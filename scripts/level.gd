@@ -37,6 +37,10 @@ const PAN_TIME := ShakeCamera.PAN_TIME
 const PAN_HOLD := 0.7
 ## The colour a level at full darkness is multiplied by: a cold, dim blue-grey.
 const DARK_TINT := Color(0.42, 0.4, 0.48)
+## A lantern's Glow energy in a dark level is this plus the level's darkness: 0.8 at 0.4, 1.3 at 0.9.
+const GLOW_BASE := 0.4
+## In a dark level a lantern (unshaded) burns this much brighter than drawn, so it outshines what its pool lights.
+const LANTERN_BURN := Color(1.4, 1.3, 1.15)
 
 @onready var player: Player = $Player
 @onready var spawn_point: Marker2D = $SpawnPoint
@@ -141,7 +145,8 @@ func hold_for_gate(gate: IronGate) -> void:
 
 
 ## A dark level gets a CanvasModulate tinting everything on the level's canvas toward DARK_TINT, and every lit lantern
-## switches on its Glow, a warm pool of light around it, so the lanterns are the brightest things in the dark.
+## burns at LANTERN_BURN and switches on its Glow, a warm pool of light around it, so the lanterns are the brightest
+## things in the dark. The darker the level, the stronger the pool (GLOW_BASE + darkness), so it stays easy to follow.
 func _darken() -> void:
 	if darkness <= 0.0:
 		return
@@ -151,7 +156,10 @@ func _darken() -> void:
 	add_child(shade)
 	for lantern in get_tree().get_nodes_in_group("lanterns"):
 		if is_ancestor_of(lantern):
-			(lantern.get_node("Glow") as PointLight2D).enabled = true
+			var glow := lantern.get_node("Glow") as PointLight2D
+			glow.energy = GLOW_BASE + darkness
+			glow.enabled = true
+			(lantern as CanvasItem).self_modulate = LANTERN_BURN
 
 
 ## Stops everything in the level but the camera.

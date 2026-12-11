@@ -1,9 +1,10 @@
-# ABOUTME: Integration tests for the level camera's ledge peek in real levels: once he stands still it looks down past a
-# ABOUTME: ledge he faces or up at a walkway ahead, never peeks at a wall he hugs or right as he stops, and still shakes.
+# ABOUTME: Integration tests for the level camera's ledge peek: once he stands still it looks down past a ledge he faces
+# ABOUTME: or up at a walkway ahead, never at a wall he hugs, a tunnel ceiling over him, or right as he stops; still shakes.
 extends GutTest
 
 ## Long enough to stand still past the dwell and for the peek to ease almost all the way to its target.
 const SETTLE := 2.5
+const PRISON_TUNNEL := "res://tests/fixtures/prison_tunnel.tscn"
 
 var level: Level
 
@@ -54,6 +55,27 @@ func test_on_open_floor_it_stays_on_hopmaru() -> void:
 func test_before_a_walkway_overhead_it_looks_up() -> void:
 	# 3-1: CanopyLog (top 480) spans x 950..1250 over FloorA (760).
 	var camera := await _stand_in("res://scenes/levels/level_3_1.tscn", 850.0, 760.0)
+	assert_lt(camera.peek_offset, -60.0)
+
+
+func test_under_a_thick_tunnel_ceiling_it_stays_on_hopmaru() -> void:
+	# Prison tunnel: CeilingA (x -100..300) is rock 240px thick, its underside 240px over the floor (top 700).
+	var camera := await _stand_in(PRISON_TUNNEL, 120.0, 700.0)
+	assert_true(level.player.is_on_floor())
+	assert_almost_eq(camera.peek_offset, 0.0, 1.0)
+
+
+func test_where_the_tunnel_ceiling_changes_pieces_it_stays_on_hopmaru() -> void:
+	# Straight up is CeilingA, ahead is CeilingB (x 300..600): one ceiling in two pieces, level underneath.
+	var camera := await _stand_in(PRISON_TUNNEL, 240.0, 700.0)
+	assert_true(level.player.is_on_floor())
+	assert_almost_eq(camera.peek_offset, 0.0, 1.0)
+
+
+func test_at_a_tunnel_mouth_it_still_looks_up_at_a_ledge_ahead() -> void:
+	# The tunnel opens at x 600 into a tall chamber; the Ledge (top 370, x 660..900) lies ahead of x 560.
+	var camera := await _stand_in(PRISON_TUNNEL, 560.0, 700.0)
+	assert_true(level.player.is_on_floor())
 	assert_lt(camera.peek_offset, -60.0)
 
 
