@@ -547,7 +547,7 @@
   - at least two routes;
   - at least 12 enemies, mixing guards with monks, archers, samurai and rope ninjas;
   - the goal guarded and anywhere (not at the far right);
-  - `darkness` about `0.3`.
+  - `darkness` about `0.4`.
 
 - [ ] **Step 1: Write the failing rule tests** in `test_chapter_levels.gd`. Put the general rules into one test per rule that loops over the prison levels (`PRISON_LEVELS` const: the chapter 4 levels after 4-3):
   - `test_prison_levels_are_enclosed_in_prison_rock`: a PRISON platform spans each side of the maze bounds, and the camera limits equal the bounds.
@@ -586,7 +586,7 @@
   - **its goal behind a breakable wall** (`hides = "gate"`);
   - one or more guard packs;
   - at least as many enemies as 4-4;
-  - `darkness` about `0.45`.
+  - `darkness` about `0.6`.
 
 - [ ] **Step 1: Write the failing rule tests:**
   - `test_four_five_pans_to_a_gate_out_of_view`: its lever and gate do not fit in one view.
