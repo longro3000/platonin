@@ -2,6 +2,10 @@
 # ABOUTME: Everything else (hopping obstacles, smashing crates and walls, fighting) the bot works out from the level itself.
 extends RefCounted
 
+## heading: which way the bot sets off, 1 right (the default) or -1 left. Everything it does it can do either way: x
+##   values below are passed the way it is heading, and it smashes, fights, waits and steers the way it is heading.
+## Any jump (as a dictionary), dash, climb or hook may carry "heading": 1 or -1, and is then only taken while the bot heads
+##   that way, for a maze route that crosses the same floor both ways.
 ## jumps: in route order. A number jumps once the player's x passes it on any floor; a dictionary
 ##   {"x": ..., "on": "FloorName", "dash": true} only jumps from that floor (when "on" is given) and dash jumps
 ##   (when "dash" is set), for pits too wide for a plain running jump.
@@ -10,17 +14,23 @@ extends RefCounted
 ##   Every moving platform starts at its near end (left for sideways ones, bottom for lifts).
 ## climbs: wall-jump shafts in route order, {"on": "ShaftFloor", "x": ..., "first": 1 or -1}: from the shaft's floor
 ##   past x, bounce between its walls (first toward the "first" side) until landing on another floor.
-## dashes: in route order, {"x": ..., "on": "FloorName", "log": "LogName", "when": 0..1}: dash right once past x on
+## dashes: in route order, {"x": ..., "on": "FloorName", "log": "LogName", "when": 0..1}: dash on once past x on
 ##   that floor (to tear a shoji screen or slip past a log); with "log", wait for that point of the log's swing first.
 ## off_route: enemies the bot never meets because they guard the other branch of a split route; every other enemy
 ##   must be defeated before the gate.
 ## springs: bending bamboo in route order, {"bamboo": "BambooName", "land": "FloorName"}: jump up onto the bamboo's
-##   top, wait for its fling, then steer right onto the "land" floor once above it. Rope ninjas need no route: the bot
-##   waits out each swing short of his anchor and slashes him while he hangs dazed.
+##   top, wait for its fling, then steer onto the "land" floor (the way the bot is heading) once above it. Rope ninjas
+##   need no route: the bot waits out each swing short of his anchor (or, met from behind his perch, just inside it) and
+##   slashes him while he hangs dazed.
 ## turns: in route order, {"on": "FloorName", "x": ..., "dir": -1 or 1}: once standing on that floor past x (the way the
 ##   bot is heading), it heads dir from then on, to double back to a gate. Jumps, dashes and climbs listed after a turn
-##   trigger once the bot passes their x the new way. Rope ninjas and bamboo are only met heading right; crates and
-##   breakable walls are smashed the way the bot is heading.
+##   trigger once the bot passes their x the new way (give them a "heading" when the bot is already past it that way).
+##   Crates, breakable walls and rope ninjas are met the way the bot is heading. Off the edge of a floor into a shaft
+##   the bot simply drops, still heading the same way.
+## Levers and iron gates need no route: the bot slashes an unpulled lever right ahead the way it is heading, waits at a
+##   closed gate right ahead until it is up, and does nothing at all while the level holds still for a gate's camera pan.
+## Prison guard packs need no route either: against a whole pack the bot runs at the front guard, jumps over him and
+##   Dive Strikes the middle one, then fights the wounded guards as any foe.
 ## hooks: the Hook, in route order: {"x": ..., "on": "FloorName" (optional), "aim": &"ahead", &"up" or &"down", "ring": "NodePath",
 ##   "release": degrees, "land": "FloorName" (optional)}. Past x (and standing on "on", when given; without it the hook may be
 ##   fired in the air) the bot holds the aim and taps I until it catches the ring (a HookRing, or a tree's HookTree/HookPoint).
@@ -133,6 +143,14 @@ const ROUTES := {
 		],
 		"jumps": [{"x": 2680.0, "on": "FloorC"}],
 		"hook_drops": [{"tree": "TreeYard", "foe": "MonkYard"}],
+	},
+	"res://tests/e2e/fixtures/maze_course.tscn": {
+		# Left from the top right (the lever, the crate, the rope ninja) and down the shaft to the bottom band; back right
+		# through the lever's gate and up the wall-jump shaft to the middle band; left through the breakable wall, the guard
+		# pack and the far lever's gate, and down to the goal.
+		"heading": -1,
+		"turns": [{"on": "Rock10", "x": 960.0, "dir": 1}, {"on": "Rock7", "x": 2100.0, "dir": -1}],
+		"climbs": [{"on": "Rock10", "x": 2330.0, "first": 1, "heading": 1}],
 	},
 	# Each log's "when" is the middle of its widest safe window, worked out by simulating the swing and the dash.
 	"res://scenes/levels/level_3_1.tscn": {

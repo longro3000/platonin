@@ -1,8 +1,9 @@
 # ABOUTME: Shared e2e driver that plays a level with real input events, following its route in tests/e2e/routes.gd.
 # ABOUTME: It runs, jumps, dashes, climbs, rides, swings and drops with the Hook, fights foes, and hands a boss fight over.
-# Along the route it runs right, jumps, dashes and wall-jump climbs where told, rides platforms and bamboo springs, swings
-# and drops with the Hook, smashes crates and breakable walls, hops obstacles, fights foes (waiting out rope ninjas'
-# swings, breaking monks' guards), and hands a boss fight over.
+# Along the route it runs its heading (right, or left where the route says), drops down shafts, jumps, dashes and
+# wall-jump climbs where told, rides platforms and bamboo springs, swings and drops with the Hook, smashes crates and
+# breakable walls, pulls levers and waits for their gates (and out a gate's camera pan), hops obstacles, fights foes
+# (waiting out rope ninjas' swings, breaking monks' guards), and hands a boss fight over.
 extends RefCounted
 
 const Routes := preload("res://tests/e2e/routes.gd")
@@ -22,6 +23,11 @@ const FLOOR_PROBE := 24.0
 const SMASH_REACH := 50.0
 ## Slash a breakable wall whose near face is this close ahead of the player's center (the katana reaches 58px).
 const WALL_SMASH_REACH := 40.0
+## Slash an unpulled lever whose center is ahead within SMASH_REACH and this close to the player's height (a lever sits
+## 16px above a standing player's center).
+const LEVER_HEIGHT := 24.0
+## Wait while a closed iron gate's near face is this close ahead of the player's center (touching it is 16px).
+const GATE_WAIT_REACH := 40.0
 const JUMP_HOLD_FRAMES := 20
 ## Throw at archers this close; the shuriken flies 256px.
 const THROW_REACH := 220.0
@@ -45,6 +51,10 @@ const NINJA_BEHIND := 40.0
 ## Where the bot waits out a rope ninja's swing: this far short of his anchor, inside his trigger range but beyond
 ## the reach of his blade at a standing ninja's height.
 const NINJA_WAIT := 180.0
+## A rope ninja met from behind his perch notices Hopmaru only ahead of it, so there the bot waits this far short of
+## the perch, under it: his swing sets off away from the bot, and his blade dips to a standing player's height only
+## within about 90px of the anchor.
+const NINJA_PERCH_WAIT := 30.0
 const NINJA_WAIT_SLACK := 6.0
 ## While jumping onto a bamboo spring, how close to its stalk counts as over it.
 const SPRING_BOARD_REACH := 110.0
@@ -54,6 +64,11 @@ const HOOK_RETRY_FRAMES := 24
 const DEFAULT_RELEASE_DEGREES := 35.0
 ## While steering for a landing floor after a swing, stop pressing once this far inside the floor's edge.
 const LAND_MARGIN := 24.0
+
+## Against a whole prison guard pack (three guards, whose spears out-reach the katana), leap once the front guard is
+## this close, and Dive Strike once over the middle guard, this close to him (horizontally).
+const PACK_LEAP_GAP := 80.0
+const PACK_DIVE_GAP := 12.0
 
 ## A route hook runs from casting (holding the aim and pressing I until the ring is caught), through swinging (pumping until
 ## the release angle) to landing (steering for the "land" floor).
@@ -103,6 +118,13 @@ var _aim_held := &""
 ## Which way the bot walks when nothing else steers it (1 right, -1 left), and the next route turn to make.
 var _heading := 1
 var _next_turn := 0
+## The middle guard of the pack the bot is leaping over to Dive Strike (null when not leaping), and the packs it has
+## already dived into, by pack name.
+var _leap_target: PrisonGuard
+var _dived_packs: Array[StringName] = []
+## The level's levers and iron gates.
+var _levers: Array[Lever] = []
+var _gates: Array[IronGate] = []
 
 
 func _init(start_level: Level) -> void:
@@ -135,12 +157,19 @@ func restart_on(fresh: Level) -> void:
 	_hook_wait = 0
 	_drop = 0
 	_hold_aim(&"")
-	_heading = 1
+	_heading = _route.get("heading", 1)
 	_next_turn = 0
+	_leap_target = null
+	_dived_packs.clear()
+	_levers.assign(fresh.find_children("*", "Lever", true, false))
+	_gates.assign(fresh.find_children("*", "IronGate", true, false))
 
 
-## Call once per physics frame.
+## Call once per physics frame. While the level holds still for a gate's camera pan the bot does nothing at all: keys
+## stay as they are and its timers wait, so play resumes as it stopped.
 func step() -> void:
+	if level.is_holding():
+		return
 	_tick_releases()
 	_tick_jump_hold()
 	_attack_wait = maxi(_attack_wait - 1, 0)
@@ -149,6 +178,8 @@ func step() -> void:
 		_boss_bot = _boss_bot_for(level)
 	if _boss_bot.fighting():
 		_fight_boss()
+		return
+	if _drive_pack_leap():
 		return
 	var under := level.player.standing_on()
 	if fights and under and under.get_parent() is Enemy:
@@ -171,6 +202,10 @@ func step() -> void:
 	if _drive_climbs():
 		return
 	if _smash_breakable_ahead():
+		return
+	if _pull_lever_ahead():
+		return
+	if _wait_at_closed_gate():
 		return
 	if _drive_dashes():
 		return
@@ -206,6 +241,38 @@ func _smash_breakable_ahead() -> bool:
 		var bottom := wall.global_position.y + wall.size.y / 2.0
 		if ahead > 0.0 and ahead <= WALL_SMASH_REACH and player.global_position.y > top and player.global_position.y < bottom:
 			_slash_toward_heading()
+			return true
+	return false
+
+
+## Stops and slashes an unpulled lever right in front of the player the way he is heading. Returns true while doing so.
+func _pull_lever_ahead() -> bool:
+	var player := level.player
+	if not player.is_on_floor():
+		return false
+	for lever in _levers:
+		if lever.is_pulled():
+			continue
+		var offset := lever.global_position - player.global_position
+		if offset.x * _heading > 0.0 and absf(offset.x) <= SMASH_REACH and absf(offset.y) < LEVER_HEIGHT:
+			_slash_toward_heading()
+			return true
+	return false
+
+
+## Stands still while a closed iron gate is right ahead the way he is heading (its lever pulled, it is rising).
+## Returns true while waiting.
+func _wait_at_closed_gate() -> bool:
+	var player := level.player
+	for gate in _gates:
+		if gate.is_open():
+			continue
+		var rect := gate.world_rect()
+		var near_face := rect.get_center().x - _heading * rect.size.x / 2.0
+		var ahead := (near_face - player.global_position.x) * _heading
+		if ahead > 0.0 and ahead <= GATE_WAIT_REACH and player.global_position.y > rect.position.y \
+				and player.global_position.y < rect.end.y:
+			_set_move(0)
 			return true
 	return false
 
@@ -247,7 +314,7 @@ func _drive_rides() -> bool:
 		else:
 			_steer_over(platform)
 			return true
-	if on_floor and floor == level.get_node(ride.from) and player.global_position.x >= ride.wait_x:
+	if on_floor and floor == level.get_node(ride.from) and _past(ride.wait_x):
 		if _jump_hold_left == 0 and _resting_at(platform, platform.route_start()):
 			_boarding = true
 			_start_jump()
@@ -275,7 +342,7 @@ func _drive_climbs() -> bool:
 			_climb += 1
 			return false
 		_climbing = false
-		if player.standing_on() != shaft_floor or not _past(climb.x):
+		if player.standing_on() != shaft_floor or not _reached(climb):
 			return false
 		_climbing = true
 		_climb_dir = climb.get("first", 1)
@@ -291,9 +358,9 @@ func _drive_climbs() -> bool:
 	return true
 
 
-## Deals with the nearest living rope ninja ahead whose swing bottoms out at Hopmaru's height: waits NINJA_WAIT
-## short of his anchor (which sets off his swing but stays clear of it) until he hangs dazed at the bottom, then runs
-## in and slashes him. Returns true while in charge of movement.
+## Deals with the nearest living rope ninja ahead (the way the bot is heading) whose swing bottoms out at Hopmaru's
+## height: waits NINJA_WAIT short of his anchor (which sets off his swing but stays clear of it) until he hangs dazed at
+## the bottom, then runs in and slashes him. Returns true while in charge of movement.
 func _drive_rope_ninjas() -> bool:
 	var player := level.player
 	if not player.is_on_floor():
@@ -301,15 +368,15 @@ func _drive_rope_ninjas() -> bool:
 	var ninja := _nearest_rope_ninja()
 	if ninja == null:
 		return false
-	var wait_x := ninja.anchor().x - NINJA_WAIT
+	var wait_x := _ninja_wait_x(ninja)
 	if ninja.brain_state() == RopeNinjaBrain.State.HANG:
-		var dx := ninja.global_position.x - player.global_position.x
-		if dx > SLASH_REACH:
-			_set_move(1)
-		elif dx < TOO_CLOSE:
-			_set_move(-1)
-		elif player.facing() < 0.0:
-			_set_move(1)
+		var ahead := (ninja.global_position.x - player.global_position.x) * _heading
+		if ahead > SLASH_REACH:
+			_set_move(_heading)
+		elif ahead < TOO_CLOSE:
+			_set_move(-_heading)
+		elif player.facing() != float(_heading):
+			_set_move(_heading)
 		else:
 			_set_move(0)
 			if _attack_wait == 0:
@@ -324,6 +391,16 @@ func _drive_rope_ninjas() -> bool:
 	return true
 
 
+## Where to wait out a rope ninja's swing, short of his anchor the way the bot is heading: NINJA_WAIT short when he
+## faces the bot, or just inside his perch when the bot comes from behind it.
+func _ninja_wait_x(ninja: RopeNinja) -> float:
+	if ninja.ninja.facing() == -float(_heading):
+		return ninja.anchor().x - NINJA_WAIT * _heading
+	var tuning := ninja.tuning as RopeNinjaTuning
+	var perch := sin(deg_to_rad(tuning.swing_degrees)) * tuning.rope_length
+	return ninja.anchor().x - (perch - NINJA_PERCH_WAIT) * _heading
+
+
 func _nearest_rope_ninja() -> RopeNinja:
 	var player := level.player
 	var best: RopeNinja = null
@@ -331,17 +408,18 @@ func _nearest_rope_ninja() -> RopeNinja:
 		var ninja := node as RopeNinja
 		if ninja == null or ninja.health.is_dead():
 			continue
-		var ahead := ninja.anchor().x - player.global_position.x
+		var ahead := (ninja.anchor().x - player.global_position.x) * _heading
 		var bottom := ninja.anchor().y + (ninja.tuning as RopeNinjaTuning).rope_length
 		if ahead > NINJA_AHEAD or ahead < -NINJA_BEHIND or absf(bottom - player.global_position.y) > 24.0:
 			continue
-		if best == null or ahead < best.anchor().x - player.global_position.x:
+		if best == null or ahead < (best.anchor().x - player.global_position.x) * _heading:
 			best = ninja
 	return best
 
 
 ## Rides the route's bamboo springs in order: from the floor the bamboo stands on, jumps up onto its top (steering for
-## the stalk), stands still until it flings, then once his feet are above the "land" floor steers right onto it.
+## the stalk), stands still until it flings, then once his feet are above the "land" floor steers onto it the way the
+## bot is heading.
 ## Returns true while in charge of movement.
 func _drive_springs() -> bool:
 	var springs: Array = _route.get("springs", [])
@@ -360,7 +438,7 @@ func _drive_springs() -> bool:
 			_flung = false  # fell short: start over from wherever he landed
 			return false
 		var feet := player.global_position.y + 16.0
-		_set_move(1 if feet < land.world_rect().position.y - 4.0 else 0)
+		_set_move(_heading if feet < land.world_rect().position.y - 4.0 else 0)
 		return true
 	if player.is_on_floor() and player.standing_on() == bamboo.top():
 		_set_move(0)
@@ -399,7 +477,7 @@ func _cast_hook(hook: Dictionary) -> bool:
 		_hold_aim(&"")
 		_hook_stage = HookStage.SWINGING
 		return _swing_on_hook(hook)
-	if not _past(hook.x) or (hook.has("on") and not _stands_on(hook.on)):
+	if not _reached(hook) or (hook.has("on") and not _stands_on(hook.on)):
 		return false
 	_hold_aim(&"move_up" if hook.aim == &"up" else &"move_down" if hook.aim == &"down" else &"")
 	_set_move(_heading)
@@ -518,7 +596,7 @@ func _drive_dashes() -> bool:
 		return false
 	var dash: Dictionary = dashes[_next_dash]
 	var player := level.player
-	if not player.is_on_floor() or not _past(dash.x):
+	if not player.is_on_floor() or not _reached(dash):
 		return false
 	if dash.has("on") and player.standing_on() != level.get_node(dash.on):
 		return false
@@ -597,11 +675,14 @@ func _nearest_enemy_in_reach() -> Enemy:
 	return best
 
 
-## How far off the bot starts dealing with a foe: archers are shot, monks are hooked, the rest are walked up to.
+## How far off the bot starts dealing with a foe: archers are shot, monks are hooked, the rest are walked up to. A foe
+## whose reach is long (a guard's spear) is dealt with out to where the bot dodges his blows, or it would walk back in.
 func _engage_reach(enemy: Enemy) -> float:
 	if enemy is TempleMonk:
 		return level.player.tuning.hook_reach
-	return THROW_REACH if enemy.tuning.attack_kind == EnemyTuning.AttackKind.RANGED else MELEE_ENGAGE
+	if enemy.tuning.attack_kind == EnemyTuning.AttackKind.RANGED:
+		return THROW_REACH
+	return maxf(MELEE_ENGAGE, enemy.tuning.attack_range + DODGE_MARGIN)
 
 
 ## The world-layer body right under a node's feet (or null).
@@ -614,6 +695,8 @@ func _floor_under(node: Node2D) -> Object:
 
 
 func _fight(enemy: Enemy) -> void:
+	if enemy is PrisonGuard and _leap_over_pack(enemy as PrisonGuard):
+		return
 	var player := level.player
 	var dx := enemy.global_position.x - player.global_position.x
 	var toward := 1 if dx >= 0.0 else -1
@@ -638,6 +721,51 @@ func _fight(enemy: Enemy) -> void:
 	if _attack_wait == 0:
 		_tap(&"slash" if melee else &"throw")
 		_attack_wait = ATTACK_GAP_FRAMES
+
+
+## Against a whole pack the generic bait and punish trades hits: while the bot watches the front guard, the one whose
+## turn it is strikes past him. So it runs at the front guard and, once he is PACK_LEAP_GAP away, jumps over him (and
+## _drive_pack_leap Dive Strikes the middle guard). The Dive Strike wounds the whole pack, after which each guard falls
+## to one slash and the usual fighting finishes them. Returns true while it is the bot's answer.
+func _leap_over_pack(front: PrisonGuard) -> bool:
+	var player := level.player
+	var mates := front.packmates()
+	if not player.knows_skill(&"dive_strike") or mates.size() < 2 or _dived_packs.has(front.pack):
+		return false
+	var toward := 1 if front.global_position.x >= player.global_position.x else -1
+	var gap := absf(front.global_position.x - player.global_position.x)
+	_set_move(toward)
+	if gap <= PACK_LEAP_GAP and player.facing() == float(toward) and _jump_hold_left == 0:
+		mates.sort_custom(func(a: PrisonGuard, b: PrisonGuard) -> bool:
+			return absf(a.global_position.x - player.global_position.x) < absf(b.global_position.x - player.global_position.x))
+		_leap_target = mates[0]
+		_dived_packs.append(front.pack)
+		_start_jump()
+	return true
+
+
+## In the air over a pack: steers on, and once over the middle guard lets go of jump, holds S and taps J for a Dive
+## Strike; on landing it hands back to the rest of the bot. Returns true while leaping or diving.
+func _drive_pack_leap() -> bool:
+	if _leap_target == null:
+		return false
+	var player := level.player
+	if player.is_on_floor() and _jump_hold_left < JUMP_HOLD_FRAMES - 2:
+		_leap_target = null
+		_hold_aim(&"")
+		return false
+	if _aim_held == &"move_down" or not is_instance_valid(_leap_target):
+		return true  # diving: S stays held until he lands
+	var dx := _leap_target.global_position.x - player.global_position.x
+	if absf(dx) <= PACK_DIVE_GAP:
+		send(&"jump", false)
+		_jump_hold_left = 0
+		_set_move(0)
+		_hold_aim(&"move_down")
+		_tap(&"slash")
+	else:
+		_set_move(int(signf(dx)))
+	return true
 
 
 ## The bot that fights this level's boss (Tsukikage's or Kagari's own, or the Warden's for chapter 1 and levels without
@@ -708,7 +836,7 @@ func _drive_jump() -> void:
 		return
 	if jump is Dictionary and jump.has("on") and player.standing_on() != level.get_node(jump.on):
 		return
-	if _past(at_x) and player.is_on_floor():
+	if _past(at_x) and player.is_on_floor() and (not jump is Dictionary or _heads_for(jump)):
 		if jump is Dictionary and jump.get("dash", false):
 			_tap(&"dash")
 			_dash_jump_pending = true
@@ -728,7 +856,7 @@ func _drive_dummies() -> void:
 	if _next_dummy >= dummies.size():
 		return
 	var attack: Dictionary = dummies[_next_dummy]
-	if level.player.global_position.x >= attack.x:
+	if _past(attack.x):
 		_next_dummy += 1
 		_tap(attack.action)
 
@@ -749,6 +877,17 @@ func _drive_turns() -> void:
 ## True once the player is at or beyond x, the way the bot is heading.
 func _past(x: float) -> bool:
 	return (level.player.global_position.x - x) * _heading >= 0.0
+
+
+## True once the player is past a route step's x heading the step's "heading" (when it gives one).
+func _reached(route_step: Dictionary) -> bool:
+	return _heads_for(route_step) and _past(route_step.x)
+
+
+## A route step with a "heading" is only taken while the bot heads that way: a maze route crosses the same floor both
+## ways, and a step meant for the way back must not fire on the way out.
+func _heads_for(route_step: Dictionary) -> bool:
+	return route_step.get("heading", _heading) == _heading
 
 
 ## -1 holds left, 1 holds right, 0 lets go of both.

@@ -627,6 +627,28 @@ FIXTURES = {
       "########################",
     ],
   },
+  # The route bot's maze course: from the top right it heads left past a lever (its gate far off in the middle band,
+  # so the level holds for the pan), a crate and a rope ninja, drops down the shaft to the bottom band, runs right to
+  # pull the lever beside its gate, climbs the wall-jump shaft to the middle band, heads left through the breakable
+  # wall, the guard pack and the far gate, and drops to the goal at the bottom left.
+  "tests/e2e/fixtures/maze_course.tscn": {
+    "root": "MazeCourse", "title": "Maze Course", "darkness": 0.4, "facings": [1], "hides": ["shortcut"],
+    "grid": [
+      "########################################",
+      "#############..........................#",
+      "#############..........................#",
+      "#############.............n......c..L.S#",
+      "#############..#########################",
+      "#############..#....I..........B......##",
+      "#############..#....I..........B......##",
+      "#############..#....I..PPP.....B......##",
+      "#############..#..##################..##",
+      "#..........................I.......#..##",
+      "#..........................I.......#..##",
+      "#.G.o.....................LI..........##",
+      "########################################",
+    ],
+  },
 }
 
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ABOUTME: Runs every Cube Hopper test suite: the level generators' Python tests, GUT unit + integration tests, then the headless e2e runs (level 1, chapters 1
-# ABOUTME: to 4, reset, touch, sight, controls, skills, lost run, secret, ledge peek, bosses, hook, Kagari guard, temple monk, route bot hook course, early hooks in 4-1, 4-2 and 4-3, lever and iron gate, guard pack). Non-zero on fail.
+# ABOUTME: to 4, reset, touch, sight, controls, skills, lost run, secret, ledge peek, bosses, hook, Kagari guard, temple monk, route bot hook course, early hooks in 4-1, 4-2 and 4-3, lever and iron gate, guard pack, route bot maze course). Non-zero on fail.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -96,3 +96,6 @@ godot --headless --fixed-fps 60 -s res://tests/e2e/lever_gate.gd
 
 echo "== End-to-end prison guard pack =="
 godot --headless --fixed-fps 60 -s res://tests/e2e/guard_pack.gd
+
+echo "== End-to-end route bot maze course =="
+godot --headless --fixed-fps 60 -s res://tests/e2e/maze_course.gd

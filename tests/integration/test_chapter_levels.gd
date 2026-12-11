@@ -709,9 +709,10 @@ func _hook_points(level: Level) -> Array[HookRing]:
 	return points
 
 
-## Gaps the Hook must cross, heading right: from a still floor's right edge to the nearest floor or canopy beyond it that
-## lies no higher than a jump, when no dash jump clears it. Each is {"takeoff": Platform, "from": the edge on the
-## floor's top, "to": the near edge on the landing's top}. A level's last floor, with only its wall beyond, has none.
+## Gaps the Hook must cross, heading right or left: from a still floor's edge to the nearest floor or canopy beyond it
+## that way that lies no higher than a jump, when no dash jump clears it. Each is {"takeoff": Platform, "heading": 1
+## (right) or -1 (left), "from": the edge on the floor's top, "to": the near edge on the landing's top}. A level's end
+## floor, with only its wall beyond, has none that way.
 func _hook_pits(level: Level) -> Array[Dictionary]:
 	var landings: Array[Rect2] = []
 	for platform in _still_platforms(level):
@@ -719,31 +720,42 @@ func _hook_pits(level: Level) -> Array[Dictionary]:
 	for tree: HookTree in _children_of_type(level, HookTree):
 		landings.append(_canopy_rect(tree))
 	var pits: Array[Dictionary] = []
-	for takeoff in _still_platforms(level):
-		var edge := _right(takeoff)
-		var far := Vector2(INF, 0.0)
-		for rect in landings:
-			if rect.position.y <= _top(takeoff) - PLAIN_JUMP_HEIGHT or rect.end.x <= edge:
-				continue
-			var near := maxf(rect.position.x, edge)
-			if near < far.x:
-				far = Vector2(near, rect.position.y)
-		if far.x != INF and far.x - edge > _widest_gap_without_the_hook(far.y - _top(takeoff)):
-			pits.append({"takeoff": takeoff, "from": Vector2(edge, _top(takeoff)), "to": far})
+	for heading in [1, -1]:
+		for takeoff in _still_platforms(level):
+			var edge := _right(takeoff) if heading > 0 else _left(takeoff)
+			var far := Vector2(INF, 0.0)
+			var nearest := INF
+			for rect in landings:
+				var beyond := rect.end.x > edge if heading > 0 else rect.position.x < edge
+				if rect.position.y <= _top(takeoff) - PLAIN_JUMP_HEIGHT or not beyond:
+					continue
+				var near := maxf(rect.position.x, edge) if heading > 0 else minf(rect.end.x, edge)
+				if (near - edge) * heading < nearest:
+					nearest = (near - edge) * heading
+					far = Vector2(near, rect.position.y)
+			if nearest != INF and nearest > _widest_gap_without_the_hook(far.y - _top(takeoff)):
+				pits.append({"takeoff": takeoff, "heading": heading, "from": Vector2(edge, _top(takeoff)), "to": far})
 	return pits
 
 
-## The hook points over a pit (or in reach behind its edge) and above its takeoff floor, left to right.
+## The Hook gaps a level asks Hopmaru to cross: a level laid out left to right is played heading right, a prison maze
+## (drawn as a grid) either way.
+func _required_pits(level: Level) -> Array[Dictionary]:
+	return _hook_pits(level).filter(func(pit: Dictionary) -> bool: return pit.heading == 1 or not level.maze_rows.is_empty())
+
+
+## The hook points over a pit (or in reach behind its edge) and above its takeoff floor, in the order the pit is crossed.
 func _points_over(level: Level, pit: Dictionary) -> Array[Vector2]:
 	var from: Vector2 = pit.from
 	var to: Vector2 = pit.to
+	var heading: int = pit.heading
 	var reach := _player_tuning().hook_reach
 	var points: Array[Vector2] = []
 	for ring in _hook_points(level):
 		var at := ring.anchor()
-		if at.x > from.x - reach and at.x < to.x and at.y < from.y:
+		if (at.x - from.x) * heading > -reach and (to.x - at.x) * heading > 0.0 and at.y < from.y:
 			points.append(at)
-	points.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	points.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x * heading < b.x * heading)
 	return points
 
 
@@ -773,6 +785,34 @@ func _drops_on(level: Level, tree: HookTree, foe: Vector2) -> bool:
 			return true
 		x += CANOPY_STEP
 	return false
+
+
+## A still floor standing alone, its top at top, from left to right.
+func _loose_floor(level: Level, left: float, right: float, top: float) -> Platform:
+	var platform: Platform = load("res://scenes/platform.tscn").instantiate()
+	platform.size = Vector2(right - left, 40.0)
+	platform.position = Vector2((left + right) / 2.0, top + 20.0)
+	level.add_child(platform)
+	return platform
+
+
+func test_hook_pits_finds_a_leftward_required_gap() -> void:
+	# Heading left, from the right floor's left edge, across a 520px gap with a ring over it, onto the left floor.
+	var level: Level = autofree(Level.new())
+	_loose_floor(level, 0.0, 480.0, 600.0)
+	var takeoff := _loose_floor(level, 1000.0, 1400.0, 600.0)
+	var ring: HookRing = load("res://scenes/hook_ring.tscn").instantiate()
+	ring.position = Vector2(740.0, 420.0)
+	level.add_child(ring)
+	var leftward := _hook_pits(level).filter(func(pit: Dictionary) -> bool: return pit.takeoff == takeoff)
+	assert_eq(leftward.size(), 1, "the gap left of the right floor is one the Hook must cross")
+	if leftward.is_empty():
+		return
+	var pit: Dictionary = leftward[0]
+	assert_eq(pit.heading, -1, "it is crossed heading left")
+	assert_eq(pit.from, Vector2(1000.0, 600.0), "from the right floor's left edge")
+	assert_eq(pit.to, Vector2(480.0, 600.0), "to the left floor's right edge")
+	assert_eq(_points_over(level, pit), [ring.anchor()] as Array[Vector2], "the ring hangs over it")
 
 
 func test_hook_rings_and_trees_appear_only_in_3_7_and_chapter_4() -> void:
@@ -812,7 +852,7 @@ func test_every_chapter_four_level_has_hook_trees_monks_and_a_swing_to_make() ->
 		var level := _open(path)
 		assert_gt(_children_of_type(level, HookTree).size(), 0, "%s has a hook tree" % path)
 		assert_gt(_children_of_type(level, TempleMonk).size(), 0, "%s has a temple monk" % path)
-		var swings := _hook_pits(level).filter(func(pit: Dictionary) -> bool: return not _points_over(level, pit).is_empty())
+		var swings := _required_pits(level).filter(func(pit: Dictionary) -> bool: return not _points_over(level, pit).is_empty())
 		assert_gt(swings.size(), 0, "%s: a gap wider than a dash jump that the Hook crosses" % path)
 
 
@@ -878,9 +918,9 @@ func test_hook_points_are_spaced_for_a_swing() -> void:
 	var reach := _player_tuning().hook_reach
 	for path in _chapter_four().levels:
 		var level := _open(path)
-		for pit in _hook_pits(level):
+		for pit in _required_pits(level):
 			var label := "%s: the gap past %s" % [path, (pit.takeoff as Platform).name]
-			var gap: float = pit.to.x - pit.from.x
+			var gap: float = (pit.to.x - pit.from.x) * pit.heading
 			var no_hook := _widest_gap_without_the_hook(pit.to.y - pit.from.y)
 			assert_gte(gap, no_hook + HOOK_ONLY_MARGIN, "%s (%.0fpx) is clearly too wide for a dash jump (%.0fpx)" % [
 				label, gap, no_hook])
@@ -953,7 +993,7 @@ func test_the_great_stage_swings_ring_to_tree_to_ring_with_a_chained_hook() -> v
 		tree_points.append((tree.get_node("HookPoint") as HookRing).anchor())
 	var route: Array[String] = []
 	var chained := false
-	var pits := _hook_pits(level)
+	var pits := _required_pits(level)
 	pits.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.from.x < b.from.x)
 	for pit in pits:
 		var points := _points_over(level, pit)
@@ -999,7 +1039,7 @@ func test_four_three_goes_underground_and_swings_there() -> void:
 		return not tree_points.has(ring) and ring.anchor().y > TEMPLE_FLOOR and is_zero_approx(ring.stalk_height))
 	assert_gt(roof_rings.size(), 0, "a ring bolted in the cave roof, below the temple grounds")
 	var anchors := roof_rings.map(func(ring: HookRing) -> Vector2: return ring.anchor())
-	var underground_swings := _hook_pits(level).filter(func(pit: Dictionary) -> bool:
+	var underground_swings := _required_pits(level).filter(func(pit: Dictionary) -> bool:
 		return tunnels.has(pit.takeoff) and _points_over(level, pit).any(func(at: Vector2) -> bool:
 			return anchors.has(at)))
 	assert_gt(underground_swings.size(), 0, "a gap in a tunnel floor that the Hook crosses by a roof ring")

@@ -1,0 +1,146 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/stone_lantern.tscn" id="5_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Resource" path="res://resources/chapter_4.tres" id="8_chapter"]
+[ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
+[ext_resource type="PackedScene" path="res://scenes/rope_ninja.tscn" id="14_ninja"]
+[ext_resource type="PackedScene" path="res://scenes/crate.tscn" id="18_crate"]
+[ext_resource type="PackedScene" path="res://scenes/breakable_wall.tscn" id="21_breakable_wall"]
+[ext_resource type="PackedScene" path="res://scenes/prison_backdrop.tscn" id="26_prison_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/lever.tscn" id="27_lever"]
+[ext_resource type="PackedScene" path="res://scenes/iron_gate.tscn" id="28_iron_gate"]
+[ext_resource type="PackedScene" path="res://scenes/prison_guard.tscn" id="29_prison_guard"]
+
+[node name="MazeCourse" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 1032.0
+chapter = ExtResource("8_chapter")
+level_title = "Maze Course"
+darkness = 0.4
+maze_rows = PackedStringArray("########################################", "#############..........................#", "#############..........................#", "#############.............n......c..L.S#", "#############..#########################", "#############..#....I..........B......##", "#############..#....I..........B......##", "#############..#....I..PPP.....B......##", "#############..#..##################..##", "#..........................I.......#..##", "#..........................I.......#..##", "#.G.o.....................LI..........##", "########################################")
+
+[node name="Backdrop" parent="." instance=ExtResource("26_prison_backdrop")]
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(2464, 240)
+
+[node name="Rock10" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1280, 800)
+size = Vector2(2560, 64)
+style = 7
+
+[node name="Rock8" parent="." instance=ExtResource("3_platform")]
+position = Vector2(32, 656)
+size = Vector2(64, 224)
+style = 7
+
+[node name="Rock9" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2272, 624)
+size = Vector2(64, 160)
+style = 7
+
+[node name="Rock7" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1728, 544)
+size = Vector2(1152, 64)
+style = 7
+
+[node name="Rock5" parent="." instance=ExtResource("3_platform")]
+position = Vector2(992, 432)
+size = Vector2(64, 288)
+style = 7
+
+[node name="Rock6" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2496, 528)
+size = Vector2(128, 480)
+style = 7
+
+[node name="Rock4" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1760, 288)
+size = Vector2(1600, 64)
+style = 7
+
+[node name="Rock2" parent="." instance=ExtResource("3_platform")]
+position = Vector2(416, 304)
+size = Vector2(832, 544)
+style = 7
+
+[node name="Rock3" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2528, 144)
+size = Vector2(64, 224)
+style = 7
+
+[node name="Rock1" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1280, 32)
+size = Vector2(2560, 64)
+style = 7
+
+[node name="Gate1" parent="." instance=ExtResource("28_iron_gate")]
+position = Vector2(1312, 416)
+height = 192.0
+mark = 0
+
+[node name="Gate2" parent="." instance=ExtResource("28_iron_gate")]
+position = Vector2(1760, 672)
+height = 192.0
+mark = 1
+
+[node name="Wall1" parent="." instance=ExtResource("21_breakable_wall")]
+position = Vector2(2016, 416)
+size = Vector2(64, 192)
+style = 7
+hides = &"shortcut"
+
+[node name="Lantern1" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(288, 768)
+
+[node name="Crate1" parent="." instance=ExtResource("18_crate")]
+position = Vector2(2144, 256)
+
+[node name="Lever1" parent="." instance=ExtResource("27_lever")]
+position = Vector2(2336, 224)
+gate = NodePath("../Gate1")
+mark = 0
+
+[node name="Lever2" parent="." instance=ExtResource("27_lever")]
+position = Vector2(1696, 736)
+gate = NodePath("../Gate2")
+mark = 1
+
+[node name="Pack1Guard1" parent="." instance=ExtResource("29_prison_guard")]
+position = Vector2(1528, 496)
+pack = &"pack1"
+start_facing = 1.0
+
+[node name="Pack1Guard2" parent="." instance=ExtResource("29_prison_guard")]
+position = Vector2(1568, 496)
+pack = &"pack1"
+start_facing = 1.0
+
+[node name="Pack1Guard3" parent="." instance=ExtResource("29_prison_guard")]
+position = Vector2(1608, 496)
+pack = &"pack1"
+start_facing = 1.0
+
+[node name="Ninja1" parent="." instance=ExtResource("14_ninja")]
+position = Vector2(1696, 64)
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(160, 712)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+zoom = Vector2(1.5, 1.5)
+limit_left = 0
+limit_top = 0
+limit_right = 2560
+limit_bottom = 832
+position_smoothing_enabled = true
+script = ExtResource("13_camera")
+
+[node name="HUD" parent="." instance=ExtResource("7_hud")]

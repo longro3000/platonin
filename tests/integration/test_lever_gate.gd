@@ -139,6 +139,32 @@ func test_a_dive_strike_pulls_it() -> void:
 	assert_true(near_lever.is_pulled())
 
 
+func test_a_real_dive_strike_landing_beside_a_wall_lever_pulls_it() -> void:
+	# Hopmaru in the air 40px short of the near lever, which hangs on the wall 32px over the floor: Down + J plunges him.
+	var player := level.player
+	player.learn_skill(&"dive_strike")
+	watch_signals(player)
+	player.global_position = Vector2(near_lever.global_position.x - 40.0, FLOOR_TOP - 140.0)
+	player.velocity = Vector2.ZERO
+	await wait_physics_frames(2)
+	var down := InputEventAction.new()
+	down.action = &"move_down"
+	down.pressed = true
+	Input.parse_input_event(down)
+	Input.flush_buffered_events()
+	await _tap(&"slash")
+	for frame in 60:
+		if player.is_on_floor():
+			break
+		await wait_physics_frames(1)
+	Input.action_release(&"move_down")
+	assert_signal_emitted(player, "dive_struck", "Down + J in the air is a Dive Strike")
+	assert_signal_emitted(player, "dive_landed", "it lands")
+	assert_true(near_lever.is_pulled(), "the Dive Strike pulls the lever beside where it lands")
+	await wait_seconds(IronGate.RISE_TIME + 0.1)
+	assert_true(near_gate.is_open(), "and its gate rises")
+
+
 func test_every_blade_pulls_it_but_the_hook_does_not() -> void:
 	for kind in [&"slash", &"spin", &"dash_slash", &"spear_charge"]:
 		var lever := _lever_with_gate()
