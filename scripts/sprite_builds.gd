@@ -52,6 +52,9 @@ const SPLITS := {
 	"res://art/temple_cloud.pxl": "res://assets/background",
 	"res://art/rubble.pxl": "res://assets/sprites",
 	"res://art/iron_gate.pxl": "res://assets/sprites",
+	"res://art/prison_tiles.pxl": "res://assets/tiles",
+	"res://art/prison_far.pxl": "res://assets/background",
+	"res://art/prison_mid.pxl": "res://assets/background",
 }
 
 

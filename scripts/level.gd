@@ -1,5 +1,5 @@
-# ABOUTME: Level rules: spawning, pits (a heart, then back on safe ground), lost runs (one more foe or a tougher boss
-# ABOUTME: till cleared or back on the map), secret hearts, a boss arena, gate pans, the goal, reset and map; syncs the HUD.
+# ABOUTME: Level rules: spawning, pits (a heart, then back on safe ground), lost runs (more foes or a tougher boss till
+# ABOUTME: cleared or back on the map), secret hearts, a boss arena, gate pans, darkness, the goal, reset and map; HUD sync.
 class_name Level
 extends Node2D
 
@@ -21,6 +21,10 @@ signal left_for_map(map: ChapterMap)
 @export_file("*.tscn") var map_scene: String = "res://scenes/chapter_map.tscn"
 ## Seconds a HUD notice (a lost run, a secret heart) stays up.
 @export var notice_time: float = 2.5
+## How dark the level is, from 0 (as drawn) to 1 (DARK_TINT). Anything above 0 dims the whole level with a
+## CanvasModulate and lights the lanterns' glows; the HUD, on its own canvas layer, and the lanterns (unshaded) keep
+## their light.
+@export_range(0.0, 1.0) var darkness: float = 0.0
 
 ## How far to the right of its original an extra foe stands. Enemies stand at least 100px from their floor's ends.
 const EXTRA_FOE_OFFSET := 56.0
@@ -31,6 +35,8 @@ const PACK_STRIDE := 3.0 * PrisonGuard.GUARD_SPACING + 40.0
 ## A gate opening out of view: the camera pans there in PAN_TIME, holds PAN_HOLD while it rises, and pans back.
 const PAN_TIME := ShakeCamera.PAN_TIME
 const PAN_HOLD := 0.7
+## The colour a level at full darkness is multiplied by: a cold, dim blue-grey.
+const DARK_TINT := Color(0.42, 0.4, 0.48)
 
 @onready var player: Player = $Player
 @onready var spawn_point: Marker2D = $SpawnPoint
@@ -66,6 +72,7 @@ var _holding: bool = false
 func _ready() -> void:
 	player.respawn_at(spawn_point.global_position)
 	_safe_ground = SafeGround.new(spawn_point.global_position)
+	_darken()
 	_bring_extra_foes()
 	_pace_foes()
 	if boss_arena:
@@ -131,6 +138,20 @@ func hold_for_gate(gate: IronGate) -> void:
 		node.process_mode = modes[node]
 	player.unhurtable = false
 	_holding = false
+
+
+## A dark level gets a CanvasModulate tinting everything on the level's canvas toward DARK_TINT, and every lit lantern
+## switches on its Glow, a warm pool of light around it, so the lanterns are the brightest things in the dark.
+func _darken() -> void:
+	if darkness <= 0.0:
+		return
+	var shade := CanvasModulate.new()
+	shade.name = "Darkness"
+	shade.color = Color.WHITE.lerp(DARK_TINT, darkness)
+	add_child(shade)
+	for lantern in get_tree().get_nodes_in_group("lanterns"):
+		if is_ancestor_of(lantern):
+			(lantern.get_node("Glow") as PointLight2D).enabled = true
 
 
 ## Stops everything in the level but the camera.
