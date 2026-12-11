@@ -17,3 +17,6 @@ exports/
 *.swp
 .env
 .env.*
+
+# Python bytecode from the level generators and their tests
+__pycache__/

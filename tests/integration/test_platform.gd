@@ -1,4 +1,4 @@
-# ABOUTME: Integration tests for Platform: collision sizing and the tiled pixel-art style it draws.
+# ABOUTME: Integration tests for Platform: collision sizing, one-way ledges and the tiled pixel-art style it draws.
 # ABOUTME: Each style must use its own top and fill tiles and repeat them across the platform.
 extends GutTest
 
@@ -65,3 +65,38 @@ func test_cave_style_uses_root_cave_tiles() -> void:
 func test_tiles_repeat_across_platform() -> void:
 	var platform := _make(Platform.Style.WOOD, Vector2(140, 32))
 	assert_eq(platform.texture_repeat, CanvasItem.TEXTURE_REPEAT_ENABLED)
+
+
+## A 16x16 body standing at position, to probe which ways a platform stops it.
+func _probe_at(position: Vector2) -> CharacterBody2D:
+	var body := CharacterBody2D.new()
+	var shape := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = Vector2(16, 16)
+	shape.shape = box
+	body.add_child(shape)
+	add_child_autofree(body)
+	body.global_position = position
+	return body
+
+
+func test_a_platform_blocks_from_below_unless_one_way() -> void:
+	var platform := _make(Platform.Style.PRISON, Vector2(128, 16))
+	assert_false(platform.one_way, "platforms are solid all round unless told otherwise")
+	var body := _probe_at(Vector2(0, 40))
+	await wait_physics_frames(1)
+	assert_true(body.test_move(body.global_transform, Vector2(0, -80)), "a solid platform stops a rise from below")
+
+
+func test_a_one_way_platform_is_jumped_up_through_and_stood_on() -> void:
+	var platform := _make(Platform.Style.PRISON, Vector2(128, 16))
+	platform.one_way = true
+	# Side by side, so the rising probe never meets the other.
+	var below := _probe_at(Vector2(-40, 40))
+	var above := _probe_at(Vector2(40, -40))
+	await wait_physics_frames(1)
+	assert_false(below.test_move(below.global_transform, Vector2(0, -80)), "a rise from below passes up through it")
+	assert_true(above.test_move(above.global_transform, Vector2(0, 80)), "a fall from above lands on it")
+	platform.size = Vector2(64, 16)
+	await wait_physics_frames(1)
+	assert_false(below.test_move(below.global_transform, Vector2(0, -80)), "it stays one-way when resized")

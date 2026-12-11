@@ -25,6 +25,9 @@ signal left_for_map(map: ChapterMap)
 ## CanvasModulate and lights the lanterns' glows; the HUD, on its own canvas layer, and the lanterns (unshaded) keep
 ## their light.
 @export_range(0.0, 1.0) var darkness: float = 0.0
+## A prison maze's text grid, one string per row (see tools/levels/maze_grid.py), written by the level generator so
+## rule tests can walk the maze's cells. Empty for levels not drawn as a grid.
+@export var maze_rows: PackedStringArray = PackedStringArray()
 
 ## How far to the right of its original an extra foe stands. Enemies stand at least 100px from their floor's ends.
 const EXTRA_FOE_OFFSET := 56.0

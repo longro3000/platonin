@@ -1,5 +1,5 @@
-# ABOUTME: A solid rectangle whose collision matches its exported size, drawn with repeating pixel-art tiles.
-# ABOUTME: Optionally moves back and forth (travel); riders are carried. Resizing in the editor updates live.
+# ABOUTME: A solid rectangle (or a one-way ledge) whose collision matches its exported size, drawn with repeating pixel-art
+# ABOUTME: tiles. Optionally moves back and forth (travel); riders are carried. Resizing in the editor updates live.
 @tool
 class_name Platform
 extends AnimatableBody2D
@@ -39,6 +39,13 @@ const TILES := {
 	set(value):
 		tile_offset = value
 		queue_redraw()
+
+## Only stops what comes down onto it: Hopmaru and foes jump up through it from below (a prison maze's ledge).
+@export var one_way: bool = false:
+	set(value):
+		one_way = value
+		if is_node_ready():
+			_apply_size()
 
 @export_group("Movement")
 ## Offset from the placed position to the far end of the route. Zero keeps the platform still.
@@ -105,6 +112,7 @@ func _apply_size() -> void:
 	var shape := RectangleShape2D.new()
 	shape.size = size
 	$CollisionShape2D.shape = shape
+	$CollisionShape2D.one_way_collision = one_way
 	queue_redraw()
 
 

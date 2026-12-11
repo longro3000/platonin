@@ -1,0 +1,279 @@
+# ABOUTME: Unit tests for make_chapter4.grid_level: a maze drawn as a text grid becomes level scene text (rock, ledges,
+# ABOUTME: walls before foes, named guard packs, lever-gate pairs, camera and kill line); coordinate levels stay unchanged.
+import os
+import re
+import tempfile
+import unittest
+
+import make_chapter4
+from make_chapter4 import CELL, grid_level, level
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+FOE_SCENES = {"res://scenes/prison_guard.tscn", "res://scenes/samurai.tscn", "res://scenes/archer.tscn",
+              "res://scenes/temple_monk.tscn", "res://scenes/rope_ninja.tscn"}
+WALL_SCENE = "res://scenes/breakable_wall.tscn"
+
+# Every legend character at least once: a lever by its gate, a floor block over a drop, a one-way ledge, a pack of three
+# and a lone guard, a rope ninja three cells under rock and a hook ring bolted under it.
+EVERYTHING = [
+    "########################",
+    "#.......#.......#......#",
+    "#.......#.......#...R..#",
+    "#S.o.L..I...s...B......#",
+    "#########bb###########.#",
+    "#......................#",
+    "#.......------.........#",
+    "#.n.c.m^...a.PPP..P.oG.#",
+    "########################",
+]
+
+
+def spec(**changes):
+    base = {"root": "GridTest", "title": "Grid Test", "grid": EVERYTHING, "facings": [1, -1],
+            "hides": ["shortcut", "secret"], "darkness": 0.4}
+    base.update(changes)
+    return base
+
+
+def resources(text):
+    """ext_resource id -> path."""
+    return dict((rid, path) for path, rid in re.findall(r'\[ext_resource type="[^"]+" path="([^"]+)" id="([^"]+)"\]', text))
+
+
+def nodes(text):
+    """Every node in tree order: {"name", "scene" (the instanced scene's path or None), "type", "props"}."""
+    paths = resources(text)
+    found = []
+    for header, body in re.findall(r'^\[node ([^\]]*)\]\n((?:[^\[\n][^\n]*\n?)*)', text, re.M):
+        instance = re.search(r'instance=ExtResource\("([^"]+)"\)', header)
+        kind = re.search(r'type="([^"]+)"', header)
+        props = dict(line.split(" = ", 1) for line in body.strip().splitlines())
+        found.append({"name": re.search(r'name="([^"]+)"', header).group(1),
+                      "scene": paths[instance.group(1)] if instance else None,
+                      "type": kind.group(1) if kind else None, "props": props})
+    return found
+
+
+def vector(value):
+    x, y = re.match(r"Vector2\(([-\d.]+), ([-\d.]+)\)", value).groups()
+    return (float(x), float(y))
+
+
+def of_scene(found, scene):
+    return [node for node in found if node["scene"] == scene]
+
+
+class GridLevelTest(unittest.TestCase):
+    def setUp(self):
+        self.text = grid_level(spec())
+        self.nodes = nodes(self.text)
+
+    def named(self, name):
+        return next(node for node in self.nodes if node["name"] == name)
+
+    def test_walls_are_written_before_every_foe(self):
+        order = [node["scene"] for node in self.nodes]
+        walls = [i for i, scene in enumerate(order) if scene == WALL_SCENE]
+        foes = [i for i, scene in enumerate(order) if scene in FOE_SCENES]
+        self.assertEqual(len(walls), 2)
+        self.assertEqual(len(foes), 8)
+        self.assertLess(max(walls), min(foes))
+
+    def test_each_pack_gets_one_distinct_non_empty_name(self):
+        guards = of_scene(self.nodes, "res://scenes/prison_guard.tscn")
+        self.assertEqual([guard["props"]["pack"] for guard in guards], ['&"pack1"'] * 3 + ['&"pack2"'])
+
+    def test_a_pack_stands_in_line_at_guard_spacing_facing_as_told(self):
+        guards = of_scene(self.nodes, "res://scenes/prison_guard.tscn")
+        spots = [vector(guard["props"]["position"]) for guard in guards]
+        # The run of three covers cells 13..15: the line is centered on cell 14, 40px apart, feet on row 8's top.
+        self.assertEqual(spots[:3], [(14.5 * CELL - 40, 8 * CELL - 16), (14.5 * CELL, 8 * CELL - 16),
+                                     (14.5 * CELL + 40, 8 * CELL - 16)])
+        self.assertEqual(spots[3], (18.5 * CELL, 8 * CELL - 16))
+        self.assertEqual([guard["props"]["start_facing"] for guard in guards], ["1.0"] * 3 + ["-1.0"])
+
+    def test_guard_spacing_matches_the_prison_guard(self):
+        with open(os.path.join(ROOT, "scripts", "prison_guard.gd")) as script:
+            source = script.read()
+        spacing = re.search(r"const GUARD_SPACING := ([\d.]+)", source).group(1)
+        self.assertEqual(float(spacing), make_chapter4.GUARD_SPACING)
+
+    def test_each_lever_opens_its_gate_and_shares_its_mark(self):
+        lever, gate = self.named("Lever1"), self.named("Gate1")
+        self.assertEqual(lever["props"]["gate"], 'NodePath("../Gate1")')
+        self.assertEqual(lever["props"]["mark"], "0")
+        self.assertEqual(gate["props"]["mark"], "0")
+        self.assertEqual(vector(lever["props"]["position"]), (5.5 * CELL, 4 * CELL - 32))
+        # One cell tall, from the rock above row 3 down to the floor under it.
+        self.assertEqual(vector(gate["props"]["position"]), (8.5 * CELL, 3.5 * CELL))
+        self.assertEqual(gate["props"]["height"], "64.0")
+
+    def test_second_levers_take_the_second_mark(self):
+        grid = ["#########",
+                "#..######",
+                "#..I#I..#",
+                "#SLI#IGL#",
+                "#########"]
+        found = nodes(grid_level(spec(grid=grid, facings=[], hides=[])))
+        levers = [node for node in found if node["name"].startswith("Lever")]
+        self.assertEqual([(lever["props"]["gate"], lever["props"]["mark"]) for lever in levers],
+                         [('NodePath("../Gate1")', "0"), ('NodePath("../Gate2")', "1")])
+
+    def test_rock_becomes_prison_platforms_inside_the_bounds(self):
+        rocks = [node for node in self.nodes if node["name"].startswith("Rock")]
+        self.assertEqual(len(rocks), 9)
+        for rock in rocks:
+            self.assertEqual(rock["props"]["style"], "7")
+            x, y = vector(rock["props"]["position"])
+            w, h = vector(rock["props"]["size"])
+            self.assertTrue(0 <= x - w / 2 and x + w / 2 <= 24 * CELL and 0 <= y - h / 2 and y + h / 2 <= 9 * CELL,
+                            rock["name"])
+
+    def test_rock_under_rock_reaches_up_behind_it_so_no_lip_shows_inside_the_rock(self):
+        # The left border below the top row: drawn before the top row, reaching a tile up into it.
+        left = self.named("Rock2")
+        self.assertEqual(vector(left["props"]["position"]), (CELL / 2, (CELL - 32 + 4 * CELL) / 2))
+        self.assertEqual(vector(left["props"]["size"]), (CELL, 3 * CELL + 32))
+        order = [node["name"] for node in self.nodes]
+        self.assertLess(order.index("Rock2"), order.index("Rock1"))
+        # The floor under the start's row has open cells above it: its top is a walking surface and keeps its lip.
+        floor = self.named("Rock6")
+        self.assertEqual(vector(floor["props"]["size"]), (9 * CELL, CELL))
+
+    def test_the_level_keeps_to_the_maze(self):
+        root = self.nodes[0]
+        self.assertEqual(root["name"], "GridTest")
+        self.assertEqual(root["props"]["kill_y"], "%d.0" % (9 * CELL + 200))
+        self.assertEqual(root["props"]["darkness"], "0.4")
+        self.assertEqual(root["props"]["level_title"], '"Grid Test"')
+        self.assertEqual(root["props"]["maze_rows"], "PackedStringArray(%s)" % ", ".join('"%s"' % row for row in EVERYTHING))
+        self.assertEqual(self.named("Backdrop")["scene"], "res://scenes/prison_backdrop.tscn")
+        camera = self.named("Camera2D")["props"]
+        self.assertEqual((camera["limit_left"], camera["limit_top"], camera["limit_right"], camera["limit_bottom"]),
+                         ("0", "0", str(24 * CELL), str(9 * CELL)))
+
+    def test_a_ledge_is_a_thin_one_way_platform_at_the_top_of_its_cells(self):
+        ledge = self.named("Ledge1")
+        self.assertEqual(ledge["props"]["one_way"], "true")
+        self.assertEqual(vector(ledge["props"]["size"]), (6 * CELL, 16))
+        self.assertEqual(vector(ledge["props"]["position"]), (11 * CELL, 6 * CELL + 8))
+
+    def test_breakable_walls_take_their_hides_in_reading_order(self):
+        upright, block = self.named("Wall1"), self.named("Wall2")
+        self.assertEqual(upright["props"]["hides"], '&"shortcut"')
+        self.assertNotIn("floor_block", upright["props"])
+        self.assertEqual(vector(upright["props"]["size"]), (CELL, CELL))
+        self.assertEqual(block["props"]["hides"], '&"secret"')
+        self.assertEqual(block["props"]["floor_block"], "true")
+        self.assertEqual(vector(block["props"]["position"]), (10 * CELL, 4.5 * CELL))
+        self.assertEqual(vector(block["props"]["size"]), (2 * CELL, CELL))
+        self.assertEqual(block["props"]["style"], "7")
+
+    def test_things_stand_on_the_floor_of_their_cell(self):
+        floor = 4 * CELL
+        self.assertEqual(vector(self.named("SpawnPoint")["props"]["position"]), (1.5 * CELL, floor - 16))
+        self.assertEqual(vector(self.named("Lantern1")["props"]["position"]), (3.5 * CELL, floor))
+        self.assertEqual(vector(self.named("Samurai1")["props"]["position"]), (12.5 * CELL, floor - 16))
+        low = 8 * CELL
+        self.assertEqual(vector(self.named("Goal")["props"]["position"]), (21.5 * CELL, low - 56))
+        self.assertEqual(vector(self.named("Crate1")["props"]["position"]), (4.5 * CELL, low))
+        self.assertEqual(vector(self.named("Monk1")["props"]["position"]), (6.5 * CELL, low - 16))
+        self.assertEqual(vector(self.named("Archer1")["props"]["position"]), (11.5 * CELL, low - 16))
+        spikes = self.named("Spikes1")["props"]
+        self.assertEqual((vector(spikes["position"]), spikes["width"]), ((7.5 * CELL, low), "64.0"))
+
+    def test_a_rope_ninja_hangs_from_the_rock_above(self):
+        self.assertEqual(vector(self.named("Ninja1")["props"]["position"]), (2.5 * CELL, 5 * CELL))
+        # Open the rock over him: the nearest rock above is then the maze's top row, far out of his rope's reach.
+        too_high = list(EVERYTHING)
+        too_high[4] = "##.######bb###########.#"
+        with self.assertRaisesRegex(ValueError, "rope ninja"):
+            grid_level(spec(grid=too_high))
+
+    def test_a_hook_ring_is_bolted_to_the_rock_above(self):
+        ring = self.named("Ring1")["props"]
+        self.assertEqual(vector(ring["position"]), (20.5 * CELL, 2.5 * CELL))
+        bolt = self.named("Bolt1")["props"]
+        # From under the top row down to the ring's top, 8px above its center.
+        self.assertEqual(vector(bolt["size"]), (32, 2.5 * CELL - 8 - CELL))
+        self.assertEqual(vector(bolt["position"]), (20.5 * CELL, (CELL + 2.5 * CELL - 8) / 2))
+        self.assertEqual(bolt["style"], "7")
+
+    def test_no_platform_overlaps_a_breakable_wall(self):
+        def rect(node):
+            (x, y), (w, h) = vector(node["props"]["position"]), vector(node["props"]["size"])
+            return (x - w / 2, y - h / 2, x + w / 2, y + h / 2)
+        walls = [rect(node) for node in of_scene(self.nodes, WALL_SCENE)]
+        platforms = of_scene(self.nodes, "res://scenes/platform.tscn")
+        self.assertEqual(len(platforms), 11)
+        for platform in platforms:
+            left, top, right, bottom = rect(platform)
+            for w_left, w_top, w_right, w_bottom in walls:
+                self.assertFalse(left < w_right and w_left < right and top < w_bottom and w_top < bottom,
+                                 "%s overlaps a wall's chamber" % platform["name"])
+
+    def test_a_ring_or_rope_hangs_through_open_cells_only(self):
+        under_a_wall = list(EVERYTHING)
+        under_a_wall[1] = "#.......#.......#...B..#"
+        with self.assertRaisesRegex(ValueError, "open cells"):
+            grid_level(spec(grid=under_a_wall, hides=["shortcut", "shortcut", "secret"]))
+        under_a_ledge = list(EVERYTHING)
+        under_a_ledge[5] = "#.-....................#"
+        with self.assertRaisesRegex(ValueError, "open cells"):
+            grid_level(spec(grid=under_a_ledge))
+
+    def test_mismatched_settings_and_misplaced_things_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "facings"):
+            grid_level(spec(facings=[1]))
+        with self.assertRaisesRegex(ValueError, "facing"):
+            grid_level(spec(facings=[1, 0]))
+        with self.assertRaisesRegex(ValueError, "hides"):
+            grid_level(spec(hides=["shortcut"]))
+        with self.assertRaisesRegex(ValueError, "hides"):
+            grid_level(spec(hides=["shortcut", "treasure"]))
+        no_start = [row.replace("S", ".") for row in EVERYTHING]
+        with self.assertRaisesRegex(ValueError, "one S"):
+            grid_level(spec(grid=no_start))
+        floating = list(EVERYTHING)
+        floating[5] = "#..s...................#"
+        with self.assertRaisesRegex(ValueError, "floor"):
+            grid_level(spec(grid=floating))
+
+    def test_a_gate_must_hang_from_rock(self):
+        # Clear the rock over the gate, so it would hang in the open.
+        loose = list(EVERYTHING)
+        loose[1] = "#...............#......#"
+        loose[2] = "#...............#...R..#"
+        with self.assertRaisesRegex(ValueError, "gate"):
+            grid_level(spec(grid=loose))
+
+    def test_writes_the_scene_to_the_given_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "maze.tscn")
+            text = grid_level(spec(), path)
+            with open(path) as written:
+                self.assertEqual(written.read(), text)
+
+    def test_the_header_counts_its_resources(self):
+        count = self.text.count("[ext_resource")
+        self.assertTrue(self.text.startswith("[gd_scene load_steps=%d format=3]\n" % (count + 1)))
+        used = set(re.findall(r'ExtResource\("([^"]+)"\)', self.text))
+        self.assertEqual(used, set(resources(self.text)), "every resource is used and every used one is declared")
+
+
+class CoordinateLevelsTest(unittest.TestCase):
+    def test_coordinate_levels_regenerate_unchanged(self):
+        for fname, level_spec in make_chapter4.LEVELS.items():
+            if "grid" in level_spec:
+                continue
+            with open(os.path.join(ROOT, "scenes", "levels", fname)) as scene:
+                self.assertEqual(level(level_spec), scene.read(), fname)
+
+    def test_grid_fixtures_are_up_to_date(self):
+        for path, fixture in make_chapter4.FIXTURES.items():
+            with open(os.path.join(ROOT, path)) as scene:
+                self.assertEqual(grid_level(fixture), scene.read(), path)
+
+
+if __name__ == "__main__":
+    unittest.main()
