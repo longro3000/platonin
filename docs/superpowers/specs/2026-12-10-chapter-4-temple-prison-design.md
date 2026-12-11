@@ -138,7 +138,7 @@ Nguyen Bui picked B, and the text-grid mazes.
   blue cloth under the armour, a helmet with a small crescent crest, and a long wooden spear, held upright at rest
   and levelled to attack. He reads as a guard, not a samurai.
 - **Alone, he is weak.**
-  - **2 HP.** A sneak attack still one-shots him, as with every foe.
+  - **4 HP: two katana hits** (the katana does 2). A sneak attack still one-shots him, as with every foe.
   - His spear thrust reaches **about 110px**, further than the katana.
   - He follows the usual wind-up, attack and recovery rhythm at chapter pace.
 - **Together, they are dangerous.**
@@ -265,7 +265,7 @@ routes, lit lanterns on the main path, one or more guard packs, and its gate any
 - **Breakable wall:** 2 katana hits or 1 Dive Strike. Shuriken bounce off it.
 - **Lever and gate:** a lever and its gate share a painted mark, and the camera pans to an off-screen gate for about
   1.5s.
-- **Guard:** 2 HP, a spear reach of about 110px, and only one thrust per pack at a time.
+- **Guard:** 4 HP (two katana hits), a spear reach of about 110px, and only one thrust per pack at a time.
 - **The prison look:** a new PRISON platform style, and each level darker than the last.
 - **Chapter rules:** chapter 4 keeps `foe_pace` 0.65 throughout, and the "never fewer enemies" rule carries on from
   4-3's 12. That makes even the teaching maze, 4-4, busy.

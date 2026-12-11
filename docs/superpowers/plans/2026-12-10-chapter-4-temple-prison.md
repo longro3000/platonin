@@ -36,7 +36,7 @@
 - **Breakable wall.** It takes `2` melee hits (`&"slash"`, `&"spin"`, `&"dash_slash"`, `&"spear_charge"`, one hit each), or `1` `&"dive_strike"`. Shuriken never break it.
 - **Lever.** One melee hit or Dive Strike pulls it, and shuriken never do. The iron gate rises over `0.6`s and stays up.
 - **Camera pan.** When a lever opens a gate that is off screen, the level holds still while the camera pans to the gate and back, about `1.5`s in all. Hopmaru can't be hurt meanwhile. A gate on screen gets no pan.
-- **Guard.** `2` HP, spear reach `110`px, packs of `3`. Only one guard per pack winds up or thrusts at a time. When one guard notices Hopmaru, the whole pack does.
+- **Guard.** `4` HP (two katana hits; the katana does 2), spear reach `110`px, packs of `3`. Only one guard per pack winds up or thrusts at a time. When one guard notices Hopmaru, the whole pack does.
 - **Lost runs in guard levels.** Each lost run adds a pack behind the first, capped at `2` extra packs (`3` in all). This replaces the one-extra-foe rule there. The banner reads exactly `Run lost - another guard pack joins this level`.
 - **Prison levels** are enclosed in rock and use the text grid. Each is about 2-3 screens tall and 3-4 wide, has at least two routes, and has lit lanterns on the main path. Drops are free; there is no fall damage.
 - **4-4** puts its lever right beside its iron gate, both on screen together.
@@ -281,7 +281,7 @@
 
   | Field | Value |
   |---|---|
-  | `max_hp` | `2` |
+  | `max_hp` | `4` |
   | `damage` | `1` |
   | `attack_range` | `110.0` |
   | `vertical_reach` | `40.0` |
