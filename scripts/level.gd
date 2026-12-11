@@ -24,6 +24,10 @@ signal left_for_map(map: ChapterMap)
 
 ## How far to the right of its original an extra foe stands. Enemies stand at least 100px from their floor's ends.
 const EXTRA_FOE_OFFSET := 56.0
+## A level holding prison guards gains whole packs from lost runs instead, at most this many.
+const MAX_EXTRA_PACKS := 2
+## How far behind the one before it each extra pack stands: three guards' spacing plus a gap.
+const PACK_STRIDE := 3.0 * PrisonGuard.GUARD_SPACING + 40.0
 ## A gate opening out of view: the camera pans there in PAN_TIME, holds PAN_HOLD while it rises, and pans back.
 const PAN_TIME := ShakeCamera.PAN_TIME
 const PAN_HOLD := 0.7
@@ -207,6 +211,9 @@ func _enemies() -> Array[Enemy]:
 func _bring_extra_foes() -> void:
 	var originals := _enemies()
 	_original_foes = originals.size()
+	if _has_guards():
+		_bring_extra_packs()
+		return
 	var extra := mini(ProgressStore.of(self).progress.extra_foes(scene_file_path), _original_foes)
 	for i in extra:
 		var copy: Enemy = originals[i].duplicate()
@@ -215,6 +222,40 @@ func _bring_extra_foes() -> void:
 		originals[i].add_sibling(copy)
 	foes_label.visible = extra > 0
 	foes_label.text = "Extra foes: %d / %d" % [extra, _original_foes]
+
+
+## Guard levels: each lost run duplicates the first pack's guards one PACK_STRIDE further behind the one before, as a
+## pack of their own (so it takes its own turns), up to MAX_EXTRA_PACKS.
+func _bring_extra_packs() -> void:
+	var extra := mini(ProgressStore.of(self).progress.extra_foes(scene_file_path), MAX_EXTRA_PACKS)
+	var first_pack := _guards()[0].pack
+	var originals := _guards().filter(func(guard: PrisonGuard) -> bool: return guard.pack == first_pack)
+	for k in range(1, extra + 1):
+		for original: PrisonGuard in originals:
+			var copy: PrisonGuard = original.duplicate()
+			copy.name = "%sPack%d" % [original.name, k]
+			copy.pack = StringName("%s+%d" % [first_pack, k])
+			copy.position = original.position - Vector2(_facing_of(original) * PACK_STRIDE * k, 0)
+			original.add_sibling(copy)
+	foes_label.visible = extra > 0
+	foes_label.text = "Extra packs: %d / %d" % [extra, MAX_EXTRA_PACKS]
+
+
+func _guards() -> Array[PrisonGuard]:
+	var found: Array[PrisonGuard] = []
+	for enemy in _enemies():
+		if enemy is PrisonGuard:
+			found.append(enemy)
+	return found
+
+
+func _has_guards() -> bool:
+	return not _guards().is_empty()
+
+
+## The way a guard faces when the level starts (a guard with no start_facing faces left).
+func _facing_of(guard: PrisonGuard) -> float:
+	return signf(guard.start_facing) if guard.start_facing != 0.0 else -1.0
 
 
 ## Later chapters' foes act quicker: each takes its chapter's foe_pace.
@@ -237,12 +278,16 @@ func _prepare_boss_fight() -> void:
 func _lost_run_notice() -> String:
 	if boss_arena:
 		return "Run lost - %s grows stronger" % boss_arena.boss().tuning.called
+	if _has_guards():
+		return "Run lost - another guard pack joins this level"
 	return "Run lost - an extra foe joins this level"
 
 
-## How many lost runs this level keeps count of: its own foe count, or a boss's max_rage.
+## How many lost runs this level keeps count of: its own foe count, a boss's max_rage, or a guard level's extra packs.
 func _penalty_cap() -> int:
-	return boss_arena.boss().tuning.max_rage if boss_arena else _original_foes
+	if boss_arena:
+		return boss_arena.boss().tuning.max_rage
+	return MAX_EXTRA_PACKS if _has_guards() else _original_foes
 
 
 ## A secret heart already found is gone; one still hidden is watched for Hopmaru picking it up.
