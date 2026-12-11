@@ -1,5 +1,5 @@
 # ABOUTME: Unit tests for EnemyBrain, the attack cycle shared by samurai and archers.
-# ABOUTME: Covers range checks, wind-up, strike timing, cooldown, stagger, facing, patrol, chase, retreat and awareness.
+# ABOUTME: Covers range, wind-up, strike timing, time left, cooldown, stagger, facing, patrol, chase, retreat, awareness.
 extends GutTest
 
 const DT := 1.0 / 60.0
@@ -306,3 +306,11 @@ func test_a_hit_alerts_it() -> void:
 	brain.alert()
 	assert_true(brain.aware)
 	assert_eq(brain.observe(Vector2(40, 0), -1.0), Vector2(40, 0), "now it tracks him even behind it")
+
+
+func test_time_left_counts_down_the_wind_up() -> void:
+	assert_eq(brain.time_left(), 0.0, "idle has no clock")
+	brain.tick(DT, NEAR)
+	assert_eq(brain.time_left(), tuning.windup_time, "a fresh wind-up starts from its full time")
+	_run(0.2, NEAR)
+	assert_almost_eq(brain.time_left(), tuning.windup_time - 0.2, DT)

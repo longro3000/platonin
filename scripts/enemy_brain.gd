@@ -97,6 +97,11 @@ func is_attacking() -> bool:
 	return state == State.ATTACK
 
 
+## Seconds left in the current state (0 while idle).
+func time_left() -> float:
+	return maxf(_timer, 0.0)
+
+
 func pose() -> StringName:
 	match state:
 		State.WINDUP:

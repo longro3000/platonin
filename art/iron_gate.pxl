@@ -1,0 +1,69 @@
+# Iron gate (portcullis), 16px wide, drawn at 2x: a riveted top beam with a pale spot for its painted mark (painted
+# over in code), dark iron bars with crossbars that tile down to any height, and spiked tips. See-through between bars.
+# Each frame is built to its own PNG in assets/sprites/.
+
+size 16 16
+
+color . transparent
+# outline
+color K 1a1c2c
+# dark iron
+color i 333c57
+# lit iron edge
+color h 8b9bb4
+# where the mark is painted
+color m f4f4f4
+
+frame iron_gate_top
+KKKKKKKKKKKKKKKK
+KhhhhhhhhhhhhhhK
+KiiiiKKKKKiiiiiK
+KiiiiKmmmKiiiiiK
+KihiiKmmmKiiihiK
+KiiiiKmmmKiiiiiK
+KiiiiKKKKKiiiiiK
+KKKKKKKKKKKKKKKK
+................
+................
+................
+................
+................
+................
+................
+................
+
+frame iron_gate_bars
+Kih...Kih....Kih
+Kih...Kih....Kih
+Kih...Kih....Kih
+Kih...Kih....Kih
+Kih...Kih....Kih
+Kih...Kih....Kih
+hhhhhhhhhhhhhhhh
+iiiiiiiiiiiiiiii
+KKKKKKKKKKKKKKKK
+Kih...Kih....Kih
+Kih...Kih....Kih
+Kih...Kih....Kih
+Kih...Kih....Kih
+Kih...Kih....Kih
+Kih...Kih....Kih
+Kih...Kih....Kih
+
+frame iron_gate_tips
+Kih...Kih....Kih
+Kih...Kih....Kih
+.ih....ih.....ih
+.h......h......h
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................

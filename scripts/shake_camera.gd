@@ -1,7 +1,10 @@
 # ABOUTME: Camera2D that follows Hopmaru with a ledge peek once he stands still (down past a ledge ahead, or up at a
-# ABOUTME: platform ahead) and trauma-based screen shake on top. Joins camera_shake so HitEffects.shake can reach it.
+# ABOUTME: platform ahead), pans away to show something and back, and shakes on top. Joins camera_shake for HitEffects.
 class_name ShakeCamera
 extends Camera2D
+
+## Emitted when a pan (see pan_to) reaches its target, as its hold there begins.
+signal pan_arrived
 
 ## Largest offset in pixels at full trauma.
 @export var max_offset: float = 10.0
@@ -24,6 +27,8 @@ const FEET := 16.0
 const STEP_DOWN := 12.0
 ## Slower than this (pixels per second) counts as standing still.
 const STILL_SPEED := 1.0
+## Seconds a pan takes each way.
+const PAN_TIME := 0.4
 
 ## The vertical offset the ledge peek has eased to (positive looks down).
 var peek_offset: float = 0.0
@@ -33,6 +38,9 @@ var _still_for: float = 0.0
 
 var _trauma: float = 0.0
 var _shake := Vector2.ZERO
+## How far a pan has moved the view off Hopmaru, and the tween moving it.
+var _pan := Vector2.ZERO
+var _pan_tween: Tween
 var _peek := LedgePeek.new()
 
 
@@ -45,9 +53,29 @@ func shake(strength: float) -> void:
 	_trauma = minf(_trauma + strength, 1.0)
 
 
+## Eases the view over until target is at its center (PAN_TIME), holds it there for hold seconds, then eases back
+## (PAN_TIME). The view never goes past the camera's limits, so near an edge target sits off center. The returned
+## signal fires once the view is back on Hopmaru.
+func pan_to(target: Vector2, hold: float) -> Signal:
+	if _pan_tween:
+		_pan_tween.kill()
+	var goal := _pan + _within_limits(target) - get_screen_center_position()
+	_pan_tween = create_tween()
+	_pan_tween.tween_property(self, "_pan", goal, PAN_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_pan_tween.tween_callback(pan_arrived.emit)
+	_pan_tween.tween_interval(hold)
+	_pan_tween.tween_property(self, "_pan", Vector2.ZERO, PAN_TIME).set_trans(Tween.TRANS_SINE) \
+		.set_ease(Tween.EASE_IN_OUT)
+	return _pan_tween.finished
+
+
+func is_panning() -> bool:
+	return _pan_tween != null and _pan_tween.is_running()
+
+
 func _physics_process(delta: float) -> void:
 	var player := get_parent() as Player
-	if not ledge_peek or player == null:
+	if not ledge_peek or player == null or is_panning():
 		return
 	var still := player.is_on_floor() and player.velocity.length() < STILL_SPEED
 	_still_for = _still_for + delta if still else 0.0
@@ -64,7 +92,7 @@ func _process(delta: float) -> void:
 		_shake = Vector2(randf_range(-amount, amount), randf_range(-amount, amount))
 	else:
 		_shake = Vector2.ZERO
-	offset = Vector2(0.0, peek_offset) + _shake
+	offset = Vector2(0.0, peek_offset) + _shake + _pan
 
 
 ## How far below his feet the floor past a ledge just ahead lies: 0 when the floor goes on or a wall stands there,
@@ -109,3 +137,13 @@ func _solid_at(player: Player, point: Vector2) -> bool:
 func _ray(player: Player, from: Vector2, to: Vector2) -> Dictionary:
 	var query := PhysicsRayQueryParameters2D.create(from, to, Combat.WORLD_LAYER, [player.get_rid()])
 	return get_world_2d().direct_space_state.intersect_ray(query)
+
+
+## The view center nearest to point that keeps the view inside the camera's limits (offsets alone ignore them). On
+## an axis where the limits are narrower than the view, the point is left as it is.
+func _within_limits(point: Vector2) -> Vector2:
+	var half := get_viewport_rect().size / zoom / 2.0
+	var low := Vector2(limit_left, limit_top) + half
+	var high := Vector2(limit_right, limit_bottom) - half
+	return Vector2(clampf(point.x, low.x, high.x) if low.x <= high.x else point.x,
+		clampf(point.y, low.y, high.y) if low.y <= high.y else point.y)

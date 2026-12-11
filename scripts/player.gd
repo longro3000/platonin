@@ -34,6 +34,8 @@ const HOOK_ROPE_COLOR := Color(0.94, 0.49, 0.34)
 var health: Health
 ## Off while a cutscene (a boss intro) holds him still: no moves, jumps, dashes or attacks, but he still falls.
 var controls_enabled: bool = true
+## Set while his level holds still (a camera pan to an opening gate): no hit lands on him.
+var unhurtable: bool = false
 
 var _motion: PlatformerMotion
 var _combat: CombatState
@@ -258,6 +260,8 @@ func facing() -> float:
 
 ## Called by the Hurtbox when an enemy attack lands. from_direction is the way the hit travels.
 func take_hit(damage: int, from_direction: float = 0.0) -> void:
+	if unhurtable:
+		return
 	if _combat.is_spear_charging():
 		return  # nothing lands during a spear charge: he runs straight through
 	if not health.apply_damage(damage):

@@ -1,5 +1,5 @@
 # ABOUTME: Level rules: spawning, pits (a heart, then back on safe ground), lost runs (one more foe or a tougher boss
-# ABOUTME: till cleared or back on the map), secret hearts, a boss arena, the goal, R to reset and the map; syncs the HUD.
+# ABOUTME: till cleared or back on the map), secret hearts, a boss arena, gate pans, the goal, reset and map; syncs the HUD.
 class_name Level
 extends Node2D
 
@@ -24,6 +24,9 @@ signal left_for_map(map: ChapterMap)
 
 ## How far to the right of its original an extra foe stands. Enemies stand at least 100px from their floor's ends.
 const EXTRA_FOE_OFFSET := 56.0
+## A gate opening out of view: the camera pans there in PAN_TIME, holds PAN_HOLD while it rises, and pans back.
+const PAN_TIME := ShakeCamera.PAN_TIME
+const PAN_HOLD := 0.7
 
 @onready var player: Player = $Player
 @onready var spawn_point: Marker2D = $SpawnPoint
@@ -52,6 +55,8 @@ var _advance_left: float = -1.0
 var _original_foes: int = 0
 var _safe_ground: SafeGround
 var _notice_left: float = 0.0
+## True while the level holds still for a camera pan to an opening gate.
+var _holding: bool = false
 
 
 func _ready() -> void:
@@ -92,6 +97,56 @@ func restart() -> void:
 		return
 	_leaving = true
 	_swap_in_fresh_copy.call_deferred()
+
+
+func is_holding() -> bool:
+	return _holding
+
+
+## Shows Hopmaru a gate opening out of his view. The whole level holds still (foes, projectiles, timers and Hopmaru,
+## who can't be hurt meanwhile) while the camera pans to the gate, holds while it rises, and pans back; then play
+## resumes exactly where it stopped. A gate already in view, or a hold already running, gets no hold. The SceneTree
+## is never paused (tests share it): the level is disabled, and only the camera and the gate are let run.
+func hold_for_gate(gate: IronGate) -> void:
+	var camera := _camera()
+	if _holding or camera == null or _in_view(gate, camera):
+		return
+	_holding = true
+	player.unhurtable = true
+	var modes := {self: process_mode, camera: camera.process_mode, gate: gate.process_mode}
+	# The gate stays shut until the camera reaches it; then it rises in full view.
+	gate.process_mode = PROCESS_MODE_DISABLED
+	# A pull lands inside a physics callback (the katana's), where Godot won't take that hitbox out of the physics
+	# world, so the rest of the level holds still from the end of this frame.
+	_hold_still.call_deferred(camera)
+	var panned := camera.pan_to(gate.global_position, PAN_HOLD)
+	await camera.pan_arrived
+	gate.process_mode = PROCESS_MODE_ALWAYS
+	await panned
+	for node: Node in modes:
+		node.process_mode = modes[node]
+	player.unhurtable = false
+	_holding = false
+
+
+## Stops everything in the level but the camera.
+func _hold_still(camera: ShakeCamera) -> void:
+	camera.process_mode = PROCESS_MODE_ALWAYS
+	process_mode = PROCESS_MODE_DISABLED
+
+
+func _camera() -> ShakeCamera:
+	for child in player.get_children():
+		if child is ShakeCamera:
+			return child
+	return null
+
+
+## Whether the whole gate is inside what the camera shows.
+func _in_view(gate: IronGate, camera: ShakeCamera) -> bool:
+	var view_size := get_viewport_rect().size / camera.zoom
+	var view := Rect2(camera.get_screen_center_position() - view_size / 2.0, view_size)
+	return view.encloses(gate.world_rect())
 
 
 ## Leaves for the chapter map at the end of the frame. Only a level reached through its goal counts as cleared.

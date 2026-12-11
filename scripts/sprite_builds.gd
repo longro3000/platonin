@@ -22,6 +22,7 @@ const SHEETS := {
 	"res://art/kagari.pxl": "res://assets/sprites/kagari.png",
 	"res://art/hook_ring.pxl": "res://assets/sprites/hook_ring.png",
 	"res://art/temple_monk.pxl": "res://assets/sprites/temple_monk.png",
+	"res://art/lever.pxl": "res://assets/sprites/lever.png",
 }
 
 ## Tile and prop sources: each frame becomes its own PNG named after the frame, in the given folder.
@@ -49,6 +50,7 @@ const SPLITS := {
 	"res://art/temple_near.pxl": "res://assets/background",
 	"res://art/temple_cloud.pxl": "res://assets/background",
 	"res://art/rubble.pxl": "res://assets/sprites",
+	"res://art/iron_gate.pxl": "res://assets/sprites",
 }
 
 
