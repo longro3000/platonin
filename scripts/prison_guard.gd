@@ -17,6 +17,11 @@ const PACK_GAP := 36.0
 ## Whether he knew where Hopmaru was at the end of his last frame, so he tells his pack only as he notices.
 var _knew := false
 
+## His tuning with the guard's own numbers (tuning, typed as his).
+var guard_tuning: PrisonGuardTuning:
+	get:
+		return tuning as PrisonGuardTuning
+
 
 func _ready() -> void:
 	super._ready()
@@ -37,6 +42,14 @@ func _physics_process(delta: float) -> void:
 		for mate in mates:
 			mate.brain.alert()
 	_knew = knows
+
+
+## Hopmaru's melee attacks strike here (Combat.melee_hit). A Hook strike also staggers him; every strike lands as on
+## any foe, a sneak attack when he is unaware.
+func take_strike(damage: int, from_direction: float, kind: StringName) -> void:
+	if kind == &"hook" and not health.is_dead():
+		brain.stagger(guard_tuning.hook_stagger_time)
+	take_melee_hit(damage, from_direction)
 
 
 ## 1.0 when facing right, -1.0 when facing left.

@@ -1,5 +1,5 @@
 # ABOUTME: Integration tests for the prison guard with the real player and floor: two katana hits, a 110px spear, packs
-# ABOUTME: of three that take turns, keep their spacing and notice Hopmaru together, a fallen turn holder freeing the turn.
+# ABOUTME: of three that take turns, keep their spacing and notice Hopmaru together, the Hook staggering one, start facing.
 extends GutTest
 
 const PlayerScene := preload("res://scenes/player.tscn")
@@ -31,7 +31,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	for action in ["move_left", "move_right", "jump", "dash", "slash"]:
+	for action in ["move_left", "move_right", "jump", "dash", "slash", "hook"]:
 		Input.action_release(action)
 	for group in ["damage_numbers", "hit_sparks"]:
 		for node in get_tree().get_nodes_in_group(group):
@@ -154,13 +154,19 @@ func test_packmates_never_bunch_up_while_chasing() -> void:
 
 
 func test_when_one_notices_hopmaru_the_whole_pack_does() -> void:
-	var guards := _pack(&"A", FRONT_X, -1.0, _stand_still)
-	guards[1].start_facing = 1.0
-	guards[2].start_facing = 1.0
-	await wait_physics_frames(1)
+	# Only the front guard faces Hopmaru; the two behind him face away from the start, so they can't spot him.
+	var guards: Array[PrisonGuard] = [
+		_guard(&"A", FRONT_X, -1.0, _stand_still),
+		_guard(&"A", FRONT_X + PrisonGuard.GUARD_SPACING, 1.0, _stand_still),
+		_guard(&"A", FRONT_X + PrisonGuard.GUARD_SPACING * 2.0, 1.0, _stand_still),
+	]
 	for guard in [guards[1], guards[2]]:
-		assert_false(guard.brain.notices(player.global_position - guard.global_position, guard.start_facing),
-			"facing away, he couldn't have spotted Hopmaru himself")
+		assert_gt(guard.facing(), 0.0, "he faces away from Hopmaru")
+		assert_false(guard.brain.notices(player.global_position - guard.global_position, guard.facing()),
+			"facing away, he couldn't spot Hopmaru himself")
+	assert_true(guards[0].brain.notices(player.global_position - guards[0].global_position, guards[0].facing()),
+		"the front guard can")
+	await wait_physics_frames(1)
 	for guard in guards:
 		assert_false(guard.is_unaware(), "the front guard spotted him, so the whole pack knows")
 
@@ -191,6 +197,43 @@ func test_another_pack_takes_its_own_turns() -> void:
 			both = true
 			break
 	assert_true(both, "pack B's guard winds up while pack A's does")
+
+
+func test_hooking_the_front_guard_staggers_him_and_a_slash_finishes_him() -> void:
+	player.position.x = FRONT_X - 150.0
+	var guards := _pack(&"A", FRONT_X, -1.0, _stand_still)
+	var front := guards[0]
+	await wait_physics_frames(3)
+	assert_false(front.is_unaware(), "the pack has seen Hopmaru")
+	player.learn_skill(&"hook")
+	Input.action_press("hook")
+	await wait_physics_frames(1)
+	Input.action_release("hook")
+	var frames := 0
+	while front.health.hp == front.health.max_hp and frames < 60:
+		await wait_physics_frames(1)
+		frames += 1
+	assert_eq(front.health.hp, front.health.max_hp - player.combat.hook_strike_damage, "the Hook strike wounds him")
+	assert_eq(front.brain.state, EnemyBrain.State.RECOVER, "and staggers him")
+	# He bounces off and lands; then he walks back in and slashes.
+	frames = 0
+	while not player.is_on_floor() and frames < 60:
+		await wait_physics_frames(1)
+		frames += 1
+	assert_eq(player.health.hp, player.health.max_hp, "the bounce off him leaves Hopmaru unhurt")
+	frames = 0
+	while front.global_position.x - player.global_position.x > 40.0 and frames < 60:
+		Input.action_press("move_right")
+		await wait_physics_frames(1)
+		frames += 1
+	Input.action_release("move_right")
+	assert_eq(front.brain.state, EnemyBrain.State.RECOVER, "still staggered as Hopmaru closes in")
+	Input.action_press("slash")
+	await wait_physics_frames(2)
+	Input.action_release("slash")
+	await wait_physics_frames(3)
+	assert_true(front.health.is_dead(), "a slash finishes him")
+	assert_eq(player.health.hp, player.health.max_hp, "and no spear touched Hopmaru")
 
 
 func test_he_faces_his_start_facing() -> void:

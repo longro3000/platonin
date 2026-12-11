@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="EnemyTuning" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="PrisonGuardTuning" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/enemy_tuning.gd" id="1_tuning"]
+[ext_resource type="Script" path="res://scripts/prison_guard_tuning.gd" id="1_tuning"]
 
 [resource]
 script = ExtResource("1_tuning")
@@ -17,3 +17,4 @@ stagger_time = 0.0
 patrol_speed = 40.0
 patrol_distance = 40.0
 chase_speed = 120.0
+hook_stagger_time = 1.0
