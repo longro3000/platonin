@@ -60,15 +60,18 @@ clearing the level.
   run adds one and R keeps them, but **clearing the level** or **going back to the chapter map** sends them away,
   so a rerun of a level starts at its own difficulty. They are never saved. The HUD shows "Extra foes: N / M", and
   the fresh level says the run was lost.
-- **Secret hearts.** Each chapter hides one secret heart in a chamber behind a **false wall** that looks like the
-  wall around it (`scenes/false_wall.tscn`). The wall isn't solid and fades while Hopmaru is inside. Taking the
-  heart raises his max hearts by one for good, in every level, and the chapter map says whether the chapter's
-  heart is found. Chapter 1's is in 1-4: walk right into the rampart's face from the street. Chapter 2's is in
-  2-1: walk back left from the street into the house you dropped from.
-- **Hidden gates.** From chapter 2 on, 40-60% of each chapter's levels (boss levels aside) hide their goal gate in
-  a chamber behind a false wall, picked at random when the chapter was laid out. Unlike a secret heart's wall, a gate's
-  wall shows the hint: a few faint hairline cracks (`FalseWall.cracked`). Gates in plain sight sit on a different
-  floor or tier from the level before's, and every gate is guarded by at least two foes.
+- **Breakable walls.** A section of wall in the style around it, but plainly weak: bold cracks, missing chips, a
+  rubble pile at its foot and a warmer tint (`scenes/breakable_wall.tscn`). It is solid until broken: two katana
+  hits (slash, spin, dash slash or spear charge) or one Dive Strike crumble it, while shuriken and the Hook only
+  clink. Once broken it stays open for the run; a reset or a lost run brings it back. Each wall says what it hides
+  (`BreakableWall.hides`: a gate, a secret heart or a shortcut), and its face is drawn over what it hides.
+- **Secret hearts.** Each chapter hides one secret heart in a chamber behind a breakable wall. Taking the heart
+  raises his max hearts by one for good, in every level, and the chapter map says whether the chapter's heart is
+  found. Chapter 1's is in 1-4: break into the rampart's face from the street. Chapter 2's is in 2-1: break back
+  left from the street into the house you dropped from.
+- **Hidden gates.** Some levels from chapter 2 on (2-1, 2-2, 3-1, 3-4, 3-5 and 4-2) hide their goal gate in a
+  chamber behind a breakable wall, picked at random when the chapter was laid out. Gates in plain sight sit on a
+  different floor or tier from the level before's, and every gate is guarded by at least two foes.
 - **Foe pace.** Each chapter sets how quickly its foes act (`Chapter.foe_pace`: 1.0, then 0.85 in chapter 2 and
   0.75 in chapter 3). Wind-ups and cooldowns, and a rope ninja's dazed hang and rest, take that share of their own
   time; health, damage and reach stay, so a sneak attack still fells a foe in one hit.
@@ -274,7 +277,7 @@ The levels are generated from compact specs (tier heights, shafts with a taller 
 only comes out one way, hazards placed relative to floors), and `tests/integration/test_chapter_levels.gd` checks
 the rules: three tiers, a climbable shaft, at least two kinds of hazard per level, every hazard standing on (or
 hanging over) a floor, crumbling planks bridging floors at their height, a moving platform in every level, and gates
-guarded and on different floors level to level (`tests/integration/test_hidden_gates.gd` checks the hidden ones). The
+guarded and on different floors level to level (`tests/integration/test_breakable_walls.gd` checks the hidden ones). The
 generators live in `tools/levels/` (`python3 tools/levels/make_chapter2.py`, run from the project root).
 
 ## Chapter 4: Mountain Temple
@@ -305,9 +308,8 @@ Hook makes, and its foes include the **temple monk** (see Enemies), who is guard
   520px. The swings are chained: the second point is caught mid-swing. `tests/e2e/early_hook.gd` presses I 0.2s early
   at each of them.
 - **Bolted rings:** in 4-3's cavern the rings hang under spurs of the roof, with no pole.
-- **Secret heart:** back under 4-2's veranda, walk left along the lower deck into its stone pier. 4-1 and 4-3
-  have no hidden gate or secret heart: a single random roll gave both to 4-2. The 40-60% hidden gate share for the
-  chapter is checked once all six levels exist (`SHARE_WAITS_FOR_LEVELS` in `test_hidden_gates.gd`).
+- **Secret heart:** back under 4-2's veranda, walk left along the lower deck and break into its stone pier. 4-1
+  and 4-3 have no hidden gate or secret heart: a single random roll gave both to 4-2.
 - **Tuning for the playtest:** the monk's numbers, whether the archers cover the gaps (they see Hopmaru only on their
   own floor), the bamboo stub under bolted rings, the shaded scenery torii (it can read as a goal) and the bamboo art
   reused for ring poles are open for the playtest.
@@ -463,11 +465,12 @@ screen shake, and a fade-out on defeat.
   away, and 1-1 played again from the map must start with its own foes
 - `tests/e2e/ledge_peek.gd` — RouteBot plays 2-1 down to the street, stops near its end over the cellar, and the
   camera must ease down until the cellar floor is in view
-- `tests/e2e/find_secret.gd` — in 1-4, fights past the samurai with Right and C, walks into the rampart's false wall
-  and takes the heart; the map must say it is found and 1-1 must then start with 6 hearts
+- `tests/e2e/find_secret.gd` — in 1-4, fights past the samurai with Right and C, breaks the rampart's wall with J
+  twice, walks in and takes the heart; the map must say it is found and 1-1 must then start with 6 hearts
 - `tests/e2e/route_bot.gd` — the shared bot: follows each level's route in `tests/e2e/routes.gd` (where to jump or
   dash jump, which moving platforms to ride, which shafts to wall-jump up, where to dash through shoji screens,
-  and when in a log's swing it is safe to dash past it), hops barrels, smashes crates in its way, and fights enemies on its own
+  and when in a log's swing it is safe to dash past it), hops barrels, smashes crates and breakable walls in its way (the
+  way it is heading), and fights enemies on its own
   platform that it has a clear shot at
 - `tests/e2e/beat_boss.gd -- <n>` — fights chapter n's boss (the Gate Warden in 1-6, Tsukikage in 2-5, Kagari in 3-7) at rage 3
   (three earlier lost runs) with real key presses and must win without losing the run: the gate must shut, the

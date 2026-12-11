@@ -41,7 +41,7 @@ LOG_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/swinging_l
 '''
 CRUMBLE_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/crumbling_floor.tscn" id="20_crumble"]
 '''
-FALSE_WALL_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="21_false_wall"]
+BREAKABLE_WALL_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/breakable_wall.tscn" id="21_breakable_wall"]
 '''
 SECRET_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/secret_heart.tscn" id="22_secret_heart"]
 '''
@@ -78,7 +78,7 @@ def vec(x, y):
 
 def level(spec):
     header = HEADER + (LOG_RESOURCE if "logs" in spec else "") + (CRUMBLE_RESOURCE if "crumbles" in spec else "") \
-        + (FALSE_WALL_RESOURCE if "secret" in spec or "gate_wall" in spec else "") \
+        + (BREAKABLE_WALL_RESOURCE if "secret" in spec or "gate_wall" in spec else "") \
         + (SECRET_RESOURCE if "secret" in spec else "") + (TREE_RESOURCE if "trees" in spec else "") \
         + (RING_RESOURCE if "rings" in spec else "") + (TORII_RESOURCE if "gates" in spec else "") \
         + (BAMBOO_RESOURCE if "bamboos" in spec else "")
@@ -173,13 +173,13 @@ def level(spec):
         out.append("\n".join(lines) + "\n")
     if "secret" in spec:
         name, left, right, top, bottom, offset = spec["secret"]["wall"]
-        out.append('[node name="%s" parent="." instance=ExtResource("21_false_wall")]\nposition = %s\nsize = %s\nstyle = %d\ntile_offset = %s\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), STONE, vec(*offset)))
+        out.append('[node name="%s" parent="." instance=ExtResource("21_breakable_wall")]\nposition = %s\nsize = %s\nstyle = %d\ntile_offset = %s\nhides = &"secret"\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), STONE, vec(*offset)))
         out.append('[node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]\nposition = %s\n' % vec(*spec["secret"]["heart"]))
     if "gate_wall" in spec:
-        # A hidden gate: a cracked false wall (the hint) over the chamber; the Goal comes after it, so it is drawn over
-        # the chamber's dark inside but under the wall's face until Hopmaru steps in.
+        # A hidden gate: a breakable wall over the chamber; the Goal comes after it, so it is drawn over the chamber's
+        # dark inside but under the wall's face until Hopmaru breaks it.
         name, left, right, top, bottom, offset = spec["gate_wall"]
-        out.append('[node name="%s" parent="." instance=ExtResource("21_false_wall")]\nposition = %s\nsize = %s\nstyle = %d\ntile_offset = %s\ncracked = true\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), STONE, vec(*offset)))
+        out.append('[node name="%s" parent="." instance=ExtResource("21_breakable_wall")]\nposition = %s\nsize = %s\nstyle = %d\ntile_offset = %s\nhides = &"gate"\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), STONE, vec(*offset)))
     gx, on = spec["goal"]
     out.append('[node name="Goal" parent="." instance=ExtResource("4_goal")]\nposition = %s\n' % vec(gx, tops[on] - 56))
     out.append('[node name="Player" parent="." instance=ExtResource("2_player")]\n')

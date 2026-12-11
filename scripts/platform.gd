@@ -111,7 +111,7 @@ func _draw() -> void:
 
 
 ## Draws a size-sized block of the style's tiles centered on the item's origin, the pattern shifted by tile_offset
-## pixels. The item needs texture_repeat enabled. Shared with false walls, so they look like the walls around them.
+## pixels. The item needs texture_repeat enabled. Shared with breakable walls, so they look like the walls around them.
 static func draw_tiles(item: CanvasItem, block_size: Vector2, block_style: Style, offset: Vector2) -> void:
 	var tiles: Array = TILES[block_style]
 	var art_size := block_size / PIXEL_SCALE

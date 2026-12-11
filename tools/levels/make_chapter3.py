@@ -31,7 +31,7 @@ LOG_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/swinging_l
 '''
 CRUMBLE_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/crumbling_floor.tscn" id="20_crumble"]
 '''
-FALSE_WALL_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="21_false_wall"]
+BREAKABLE_WALL_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/breakable_wall.tscn" id="21_breakable_wall"]
 '''
 SECRET_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/secret_heart.tscn" id="22_secret_heart"]
 '''
@@ -56,7 +56,7 @@ def vec(x, y):
 
 def level(spec):
     header = HEADER + (LOG_RESOURCE if "logs" in spec else "") + (CRUMBLE_RESOURCE if "crumbles" in spec else "") \
-        + (FALSE_WALL_RESOURCE if "secret" in spec or "gate_wall" in spec else "") \
+        + (BREAKABLE_WALL_RESOURCE if "secret" in spec or "gate_wall" in spec else "") \
         + (SECRET_RESOURCE if "secret" in spec else "")
     out = [header % (header.count("[ext_resource") + 1)]
     kill = spec.get("kill", KILL_Y)
@@ -122,13 +122,13 @@ def level(spec):
         out.append("\n".join(lines) + "\n")
     if "secret" in spec:
         name, left, right, top, bottom, offset = spec["secret"]["wall"]
-        out.append('[node name="%s" parent="." instance=ExtResource("21_false_wall")]\nposition = %s\nsize = %s\nstyle = %d\ntile_offset = %s\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), MOSS, vec(*offset)))
+        out.append('[node name="%s" parent="." instance=ExtResource("21_breakable_wall")]\nposition = %s\nsize = %s\nstyle = %d\ntile_offset = %s\nhides = &"secret"\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), MOSS, vec(*offset)))
         out.append('[node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]\nposition = %s\n' % vec(*spec["secret"]["heart"]))
     if "gate_wall" in spec:
-        # A hidden gate: a cracked false wall (the hint) over the chamber; the Goal comes after it, so it is drawn over
-        # the chamber's dark inside but under the wall's face until Hopmaru steps in.
+        # A hidden gate: a breakable wall over the chamber; the Goal comes after it, so it is drawn over the chamber's
+        # dark inside but under the wall's face until Hopmaru breaks it.
         name, left, right, top, bottom, offset = spec["gate_wall"]
-        out.append('[node name="%s" parent="." instance=ExtResource("21_false_wall")]\nposition = %s\nsize = %s\nstyle = %d\ntile_offset = %s\ncracked = true\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), MOSS, vec(*offset)))
+        out.append('[node name="%s" parent="." instance=ExtResource("21_breakable_wall")]\nposition = %s\nsize = %s\nstyle = %d\ntile_offset = %s\nhides = &"gate"\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), MOSS, vec(*offset)))
     gx, on = spec["goal"]
     out.append('[node name="Goal" parent="." instance=ExtResource("4_goal")]\nposition = %s\n' % vec(gx, tops[on] - 56))
     out.append('[node name="Player" parent="." instance=ExtResource("2_player")]\n')
@@ -208,7 +208,7 @@ LEVELS = {
     "root": "SpringingStalks", "title": "Springing Stalks", "tint": ("0.88", "0.9", "0.86"), "spawn": (260, 720),
     "width": 5000,
     "platforms": [WALL_L, floor("FloorA", 0, 900),
-      # A mossy bank at the very start, its lower part a false wall hiding the secret heart's chamber.
+      # A mossy bank at the very start, its lower part a breakable wall hiding the secret heart's chamber.
       ("BankTop", 0, 160, 640, 696, MOSS),
       canopy("CanopyA", 900, 1500), floor("Island", 1560, 1900), canopy("CanopyB", 1900, 2600),
       floor("FloorB", 2600, 2900), floor("FloorC", 3140, 5000), canopy("CanopyLog", 3300, 3600),

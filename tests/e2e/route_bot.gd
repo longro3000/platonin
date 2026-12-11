@@ -1,8 +1,8 @@
 # ABOUTME: Shared e2e driver that plays a level with real input events, following its route in tests/e2e/routes.gd.
 # ABOUTME: It runs, jumps, dashes, climbs, rides, swings and drops with the Hook, fights foes, and hands a boss fight over.
 # Along the route it runs right, jumps, dashes and wall-jump climbs where told, rides platforms and bamboo springs, swings
-# and drops with the Hook, smashes crates, hops obstacles, fights foes (waiting out rope ninjas' swings, breaking monks'
-# guards), and hands a boss fight over.
+# and drops with the Hook, smashes crates and breakable walls, hops obstacles, fights foes (waiting out rope ninjas'
+# swings, breaking monks' guards), and hands a boss fight over.
 extends RefCounted
 
 const Routes := preload("res://tests/e2e/routes.gd")
@@ -20,6 +20,8 @@ const STEER_DEADZONE := 8.0
 const FLOOR_PROBE := 24.0
 ## Slash a breakable crate whose center is this close ahead.
 const SMASH_REACH := 50.0
+## Slash a breakable wall whose near face is this close ahead of the player's center (the katana reaches 58px).
+const WALL_SMASH_REACH := 40.0
 const JUMP_HOLD_FRAMES := 20
 ## Throw at archers this close; the shuriken flies 256px.
 const THROW_REACH := 220.0
@@ -179,7 +181,8 @@ func step() -> void:
 	_drive_dummies()
 
 
-## Stops and slashes a breakable crate right in front of the player. Returns true while doing so.
+## Stops and slashes a breakable crate, or an unbroken breakable wall, right in front of the player the way he is
+## heading, until it breaks. Returns true while doing so.
 func _smash_breakable_ahead() -> bool:
 	var player := level.player
 	if not player.is_on_floor():
@@ -190,16 +193,32 @@ func _smash_breakable_ahead() -> bool:
 			continue
 		var dx := crate.global_position.x - player.global_position.x
 		var dy := (crate.global_position.y - 16.0) - player.global_position.y
-		if dx > 0.0 and dx <= SMASH_REACH and absf(dy) < 24.0:
-			if player.facing() < 0.0:
-				_set_move(1)  # turn toward the crate first (steering onto a lift can leave him facing left)
-				return true
-			_set_move(0)
-			if _attack_wait == 0:
-				_tap(&"slash")
-				_attack_wait = ATTACK_GAP_FRAMES
+		if dx * _heading > 0.0 and absf(dx) <= SMASH_REACH and absf(dy) < 24.0:
+			_slash_toward_heading()
+			return true
+	for node in level.get_tree().get_nodes_in_group("breakable_walls"):
+		var wall := node as BreakableWall
+		if wall == null or wall.is_broken():
+			continue
+		var near_face := wall.global_position.x - _heading * wall.size.x / 2.0
+		var ahead := (near_face - player.global_position.x) * _heading
+		var top := wall.global_position.y - wall.size.y / 2.0
+		var bottom := wall.global_position.y + wall.size.y / 2.0
+		if ahead > 0.0 and ahead <= WALL_SMASH_REACH and player.global_position.y > top and player.global_position.y < bottom:
+			_slash_toward_heading()
 			return true
 	return false
+
+
+## Turns to face the heading first (steering onto a lift can leave him facing the other way), then stands and slashes.
+func _slash_toward_heading() -> void:
+	if level.player.facing() != float(_heading):
+		_set_move(_heading)
+		return
+	_set_move(0)
+	if _attack_wait == 0:
+		_tap(&"slash")
+		_attack_wait = ATTACK_GAP_FRAMES
 
 
 ## Rides the route's moving platforms in order: wait on the "from" floor at wait_x until the platform sits still at

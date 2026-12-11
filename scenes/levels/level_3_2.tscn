@@ -17,7 +17,7 @@
 [ext_resource type="PackedScene" path="res://scenes/crate.tscn" id="18_crate"]
 [ext_resource type="PackedScene" path="res://scenes/swinging_log.tscn" id="19_log"]
 [ext_resource type="PackedScene" path="res://scenes/crumbling_floor.tscn" id="20_crumble"]
-[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="21_false_wall"]
+[ext_resource type="PackedScene" path="res://scenes/breakable_wall.tscn" id="21_breakable_wall"]
 [ext_resource type="PackedScene" path="res://scenes/secret_heart.tscn" id="22_secret_heart"]
 
 [node name="SpringingStalks" type="Node2D"]
@@ -164,11 +164,12 @@ position = Vector2(3450, 512)
 rope_length = 238.0
 swing_degrees = 40.0
 
-[node name="SecretBank" parent="." instance=ExtResource("21_false_wall")]
+[node name="SecretBank" parent="." instance=ExtResource("21_breakable_wall")]
 position = Vector2(80, 728)
 size = Vector2(160, 64)
 style = 3
 tile_offset = Vector2(0, 56)
+hides = &"secret"
 
 [node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]
 position = Vector2(60, 734)

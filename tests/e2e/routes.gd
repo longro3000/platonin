@@ -1,5 +1,5 @@
 # ABOUTME: Per-level routes for RouteBot, keyed by level scene path: where to jump and which moving platforms to ride.
-# ABOUTME: Everything else (hopping obstacles, smashing crates, fighting) the bot works out from the level itself.
+# ABOUTME: Everything else (hopping obstacles, smashing crates and walls, fighting) the bot works out from the level itself.
 extends RefCounted
 
 ## jumps: in route order. A number jumps once the player's x passes it on any floor; a dictionary
@@ -19,7 +19,8 @@ extends RefCounted
 ##   waits out each swing short of his anchor and slashes him while he hangs dazed.
 ## turns: in route order, {"on": "FloorName", "x": ..., "dir": -1 or 1}: once standing on that floor past x (the way the
 ##   bot is heading), it heads dir from then on, to double back to a gate. Jumps, dashes and climbs listed after a turn
-##   trigger once the bot passes their x the new way. Rope ninjas, bamboo and crates are only met heading right.
+##   trigger once the bot passes their x the new way. Rope ninjas and bamboo are only met heading right; crates and
+##   breakable walls are smashed the way the bot is heading.
 ## hooks: the Hook, in route order: {"x": ..., "on": "FloorName" (optional), "aim": &"ahead", &"up" or &"down", "ring": "NodePath",
 ##   "release": degrees, "land": "FloorName" (optional)}. Past x (and standing on "on", when given; without it the hook may be
 ##   fired in the air) the bot holds the aim and taps I until it catches the ring (a HookRing, or a tree's HookTree/HookPoint).

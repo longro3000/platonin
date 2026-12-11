@@ -1,10 +1,7 @@
-# ABOUTME: Integration tests for secret hearts: one per chapter, hidden in a chamber behind a false wall Hopmaru can walk
-# ABOUTME: through; picking it up raises his max hearts for good, in every level, and it is gone once found.
+# ABOUTME: Integration tests for secret hearts: one per chapter, hidden in a chamber behind a breakable wall Hopmaru slashes
+# ABOUTME: open; picking it up raises his max hearts for good, in every level, and it is gone once found.
 extends GutTest
 
-const PlayerScene := preload("res://scenes/player.tscn")
-const PlatformScene := preload("res://scenes/platform.tscn")
-const FalseWallScene := preload("res://scenes/false_wall.tscn")
 const ALL_CHAPTERS := ["res://resources/chapter_1.tres", "res://resources/chapter_2.tres",
 	"res://resources/chapter_3.tres", "res://resources/chapter_4.tres"]
 const MAIN_PATH := "res://scenes/main.tscn"
@@ -20,7 +17,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	for action in ["move_left", "move_right"]:
+	for action in ["move_left", "move_right", "slash"]:
 		Input.action_release(action)
 	for node in opened:
 		if is_instance_valid(node):
@@ -43,7 +40,7 @@ func _hearts(level: Level) -> Array:
 	return _of_type(level, SecretHeart)
 
 
-func _wall_rect(wall: FalseWall) -> Rect2:
+func _wall_rect(wall: BreakableWall) -> Rect2:
 	return Rect2(wall.global_position - wall.size / 2.0, wall.size)
 
 
@@ -67,81 +64,15 @@ func test_every_chapter_hides_exactly_one_secret_heart() -> void:
 		assert_eq(count, 1, "%s has one secret heart" % chapter_path)
 
 
-func test_every_secret_heart_hides_behind_a_false_wall() -> void:
+func test_every_secret_heart_hides_behind_a_breakable_wall() -> void:
 	for chapter_path in ALL_CHAPTERS:
 		for path in (load(chapter_path) as Chapter).levels:
 			var level := _open(path)
 			for heart: SecretHeart in _hearts(level):
-				var hidden := _of_type(level, FalseWall).any(
-					func(wall: FalseWall) -> bool: return _wall_rect(wall).has_point(heart.global_position))
-				assert_true(hidden, "%s: the heart is behind a false wall" % path)
+				var hidden := _of_type(level, BreakableWall).any(func(wall: BreakableWall) -> bool:
+					return wall.hides == &"secret" and _wall_rect(wall).has_point(heart.global_position))
+				assert_true(hidden, "%s: the heart is behind a breakable wall that hides a secret" % path)
 			level.free()
-
-
-func test_a_false_wall_is_drawn_in_front_of_hopmaru_and_its_dark_inside_behind_him() -> void:
-	for path in [SECRET_LEVEL, "res://scenes/levels/level_2_1.tscn"]:
-		var level := _open(path)
-		var wall: FalseWall = _of_type(level, FalseWall)[0]
-		assert_gt(wall.z_index, level.player.z_index)
-		var inside: ColorRect = wall.get_node("Inside")
-		assert_eq(wall.z_index + inside.z_index, level.player.z_index, "the inside shares his layer...")
-		assert_lt(wall.get_index(), level.player.get_index(), "...and comes before him, so it draws behind him")
-		assert_gt(wall.get_index(), level.get_node("Backdrop").get_index(), "but in front of the backdrop")
-		level.free()
-
-
-# --- the false wall ---
-
-func _floor() -> void:
-	var platform: Platform = PlatformScene.instantiate()
-	platform.size = Vector2(1200, 40)
-	platform.position = Vector2(0, 200)
-	add_child(platform)
-	opened.append(platform)
-
-
-func _player_at(x: float) -> Player:
-	var player: Player = PlayerScene.instantiate()
-	player.position = Vector2(x, 164)
-	add_child(player)
-	opened.append(player)
-	return player
-
-
-func _wall_at(x: float) -> FalseWall:
-	var wall: FalseWall = FalseWallScene.instantiate()
-	wall.size = Vector2(96, 64)
-	wall.position = Vector2(x, 148)
-	add_child(wall)
-	opened.append(wall)
-	return wall
-
-
-func test_hopmaru_walks_straight_through_a_false_wall() -> void:
-	_floor()
-	_wall_at(200)
-	var player := _player_at(0)
-	await wait_physics_frames(3)
-	Input.action_press("move_right")
-	await wait_seconds(1.2)
-	assert_gt(player.global_position.x, 300.0)
-
-
-func test_a_false_wall_fades_while_he_is_inside_and_comes_back_after() -> void:
-	_floor()
-	var wall := _wall_at(200)
-	var player := _player_at(0)
-	await wait_physics_frames(3)
-	assert_false(wall.is_revealed())
-	assert_eq(wall.modulate.a, 1.0)
-	player.respawn_at(Vector2(200, 164))
-	await wait_seconds(0.5)
-	assert_true(wall.is_revealed())
-	assert_lt(wall.modulate.a, 0.5)
-	player.respawn_at(Vector2(-300, 164))
-	await wait_seconds(0.5)
-	assert_false(wall.is_revealed())
-	assert_eq(wall.modulate.a, 1.0)
 
 
 # --- picking it up ---
@@ -187,35 +118,61 @@ func test_found_hearts_raise_max_hearts_in_every_level() -> void:
 
 # --- reaching it the way a player would ---
 
-func _walk_into_chamber(path: String, start: Vector2, action: StringName) -> Level:
+## A real key press and release, as the keyboard sends them.
+func _tap_key(keycode: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = keycode
+		event.physical_keycode = keycode
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		await wait_physics_frames(2)
+
+
+## Walks up to the level's secret wall, breaks it with two presses of J, then walks on into the chamber behind it.
+func _break_in_and_walk_into_chamber(path: String, start: Vector2, action: StringName) -> Level:
 	var level := _open(path)
 	await wait_physics_frames(3)
 	for enemy in _of_type(level, Enemy):
 		enemy.free()
+	var wall: BreakableWall = _of_type(level, BreakableWall).filter(
+		func(found: BreakableWall) -> bool: return found.hides == &"secret")[0]
 	level.player.respawn_at(start)
 	await wait_physics_frames(10)
 	Input.action_press(action)
-	await wait_seconds(1.5)
+	await wait_seconds(1.0)
+	Input.action_release(action)
+	assert_false(Progress.progress.is_secret_found(path), "the intact wall keeps him out")
+	assert_false(wall.is_broken())
+	await _tap_key(KEY_J)
+	await wait_seconds(0.4)
+	assert_eq(wall.hits_left(), 1, "the first slash lands")
+	await _tap_key(KEY_J)
+	await wait_seconds(0.4)
+	assert_true(wall.is_broken(), "the second slash breaks it")
+	Input.action_press(action)
+	await wait_seconds(1.0)
 	Input.action_release(action)
 	return level
 
 
-func test_chapter_one_s_heart_is_reached_by_walking_into_the_rampart_from_the_street() -> void:
-	var level := await _walk_into_chamber(SECRET_LEVEL, Vector2(760, 560), &"move_right")
+func test_chapter_one_s_heart_is_reached_by_breaking_into_the_rampart_from_the_street() -> void:
+	var level := await _break_in_and_walk_into_chamber(SECRET_LEVEL, Vector2(760, 560), &"move_right")
 	assert_true(Progress.progress.is_secret_found(SECRET_LEVEL))
 	assert_eq(level.player.health.max_hp, level.player.combat.player_max_hp + 1)
 
 
-func test_chapter_two_s_heart_is_reached_by_walking_back_into_the_house_from_the_street() -> void:
+func test_chapter_two_s_heart_is_reached_by_breaking_back_into_the_house_from_the_street() -> void:
 	var path := "res://scenes/levels/level_2_1.tscn"
-	await _walk_into_chamber(path, Vector2(1960, 720), &"move_left")
+	await _break_in_and_walk_into_chamber(path, Vector2(1960, 720), &"move_left")
 	assert_true(Progress.progress.is_secret_found(path))
 
 
-func test_chapter_four_s_heart_is_reached_by_walking_back_under_the_veranda_into_its_stone_pier() -> void:
+func test_chapter_four_s_heart_is_reached_by_breaking_back_under_the_veranda_into_its_stone_pier() -> void:
 	var path := "res://scenes/levels/level_4_2.tscn"
 	assert_true(ResourceLoader.exists(path), "4-2 is built")
 	if not ResourceLoader.exists(path):
 		return
-	await _walk_into_chamber(path, Vector2(4000, 644), &"move_left")
+	await _break_in_and_walk_into_chamber(path, Vector2(4000, 644), &"move_left")
 	assert_true(Progress.progress.is_secret_found(path))

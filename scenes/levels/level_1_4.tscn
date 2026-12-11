@@ -13,7 +13,7 @@
 [ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
 [ext_resource type="PackedScene" path="res://scenes/crate.tscn" id="15_crate"]
 [ext_resource type="PackedScene" path="res://scenes/barrel.tscn" id="16_barrel"]
-[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="17_false_wall"]
+[ext_resource type="PackedScene" path="res://scenes/breakable_wall.tscn" id="17_breakable_wall"]
 [ext_resource type="PackedScene" path="res://scenes/secret_heart.tscn" id="18_secret_heart"]
 
 [node name="CastleWall" type="Node2D"]
@@ -117,10 +117,11 @@ position = Vector2(2150, 384)
 [node name="GateCrate" parent="." instance=ExtResource("15_crate")]
 position = Vector2(2440, 220)
 
-[node name="SecretWall" parent="." instance=ExtResource("17_false_wall")]
+[node name="SecretWall" parent="." instance=ExtResource("17_breakable_wall")]
 position = Vector2(970, 568)
 size = Vector2(160, 64)
 tile_offset = Vector2(0, 106)
+hides = &"secret"
 
 [node name="SecretHeart" parent="." instance=ExtResource("18_secret_heart")]
 position = Vector2(1020, 574)

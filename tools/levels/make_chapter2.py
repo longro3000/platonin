@@ -24,7 +24,7 @@ HEADER = '''[gd_scene load_steps=%d format=3]
 [ext_resource type="PackedScene" path="res://scenes/swinging_log.tscn" id="19_log"]
 [ext_resource type="PackedScene" path="res://scenes/shoji_wall.tscn" id="20_shoji"]
 '''
-FALSE_WALL_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="21_false_wall"]
+BREAKABLE_WALL_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/breakable_wall.tscn" id="21_breakable_wall"]
 '''
 SECRET_RESOURCE = '''[ext_resource type="PackedScene" path="res://scenes/secret_heart.tscn" id="22_secret_heart"]
 '''
@@ -41,7 +41,7 @@ def vec(x, y):
     return "Vector2(%s, %s)" % (num(x), num(y))
 
 def level(spec):
-    header = HEADER + (FALSE_WALL_RESOURCE if "secret" in spec or "gate_wall" in spec else "") \
+    header = HEADER + (BREAKABLE_WALL_RESOURCE if "secret" in spec or "gate_wall" in spec else "") \
         + (SECRET_RESOURCE if "secret" in spec else "")
     out = [header % (header.count("[ext_resource") + 1)]
     out.append('[node name="%s" type="Node2D"]\nscript = ExtResource("1_level")\nkill_y = %s.0\nchapter = ExtResource("8_chapter")\nlevel_title = "%s"\n' % (spec["root"], KILL_Y, spec["title"]))
@@ -94,15 +94,15 @@ def level(spec):
     for name, x, top, bottom in spec.get("shojis", []):
         out.append('[node name="%s" parent="." instance=ExtResource("20_shoji")]\nposition = %s\nsize = %s\n' % (name, vec(x, (top + bottom) / 2), vec(32, bottom - top)))
     if "secret" in spec:
-        # A false wall (drawn before the player, so its dark inside sits behind him) and the heart in the chamber.
+        # A breakable wall (drawn before the player, so its dark inside sits behind him) and the heart in the chamber.
         name, left, right, top, bottom, offset = spec["secret"]["wall"]
-        out.append('[node name="%s" parent="." instance=ExtResource("21_false_wall")]\nposition = %s\nsize = %s\ntile_offset = %s\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), vec(*offset)))
+        out.append('[node name="%s" parent="." instance=ExtResource("21_breakable_wall")]\nposition = %s\nsize = %s\ntile_offset = %s\nhides = &"secret"\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), vec(*offset)))
         out.append('[node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]\nposition = %s\n' % vec(*spec["secret"]["heart"]))
     if "gate_wall" in spec:
-        # A hidden gate: a cracked false wall (the hint) over the chamber; the Goal comes after it, so it is drawn over
-        # the chamber's dark inside but under the wall's face until Hopmaru steps in.
+        # A hidden gate: a breakable wall over the chamber; the Goal comes after it, so it is drawn over the chamber's
+        # dark inside but under the wall's face until Hopmaru breaks it.
         name, left, right, top, bottom, offset = spec["gate_wall"]
-        out.append('[node name="%s" parent="." instance=ExtResource("21_false_wall")]\nposition = %s\nsize = %s\ntile_offset = %s\ncracked = true\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), vec(*offset)))
+        out.append('[node name="%s" parent="." instance=ExtResource("21_breakable_wall")]\nposition = %s\nsize = %s\ntile_offset = %s\nhides = &"gate"\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), vec(*offset)))
     gx, on = spec["goal"]
     out.append('[node name="Goal" parent="." instance=ExtResource("4_goal")]\nposition = %s\n' % vec(gx, tops[on] - 56))
     out.append('[node name="Player" parent="." instance=ExtResource("2_player")]\n')

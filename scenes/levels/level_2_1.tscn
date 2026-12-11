@@ -17,7 +17,7 @@
 [ext_resource type="PackedScene" path="res://scenes/crumbling_floor.tscn" id="18_crumble"]
 [ext_resource type="PackedScene" path="res://scenes/swinging_log.tscn" id="19_log"]
 [ext_resource type="PackedScene" path="res://scenes/shoji_wall.tscn" id="20_shoji"]
-[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="21_false_wall"]
+[ext_resource type="PackedScene" path="res://scenes/breakable_wall.tscn" id="21_breakable_wall"]
 [ext_resource type="PackedScene" path="res://scenes/secret_heart.tscn" id="22_secret_heart"]
 
 [node name="TiledRooftops" type="Node2D"]
@@ -217,19 +217,20 @@ rope_length = 230.0
 swing_degrees = 40.0
 phase = 0.3
 
-[node name="SecretWall" parent="." instance=ExtResource("21_false_wall")]
+[node name="SecretWall" parent="." instance=ExtResource("21_breakable_wall")]
 position = Vector2(1720, 728)
 size = Vector2(160, 64)
 tile_offset = Vector2(220, 244)
+hides = &"secret"
 
 [node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]
 position = Vector2(1680, 734)
 
-[node name="GateVault" parent="." instance=ExtResource("21_false_wall")]
+[node name="GateVault" parent="." instance=ExtResource("21_breakable_wall")]
 position = Vector2(3530, 1020)
 size = Vector2(180, 120)
 tile_offset = Vector2(0, 120)
-cracked = true
+hides = &"gate"
 
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
 position = Vector2(3500, 1024)

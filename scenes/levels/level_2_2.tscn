@@ -17,7 +17,7 @@
 [ext_resource type="PackedScene" path="res://scenes/crumbling_floor.tscn" id="18_crumble"]
 [ext_resource type="PackedScene" path="res://scenes/swinging_log.tscn" id="19_log"]
 [ext_resource type="PackedScene" path="res://scenes/shoji_wall.tscn" id="20_shoji"]
-[ext_resource type="PackedScene" path="res://scenes/false_wall.tscn" id="21_false_wall"]
+[ext_resource type="PackedScene" path="res://scenes/breakable_wall.tscn" id="21_breakable_wall"]
 
 [node name="CanalCellars" type="Node2D"]
 script = ExtResource("1_level")
@@ -216,11 +216,11 @@ phase = 0.7
 position = Vector2(1560, 960)
 size = Vector2(32, 240)
 
-[node name="GateTower" parent="." instance=ExtResource("21_false_wall")]
+[node name="GateTower" parent="." instance=ExtResource("21_breakable_wall")]
 position = Vector2(4570, 460)
 size = Vector2(180, 120)
 tile_offset = Vector2(0, 100)
-cracked = true
+hides = &"gate"
 
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
 position = Vector2(4570, 464)

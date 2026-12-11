@@ -1,14 +1,17 @@
-# ABOUTME: End-to-end test for chapter 1's secret heart with real key presses: in 1-4 Hopmaru fights past the samurai, walks
-# ABOUTME: into the rampart's false wall and takes the heart; the map then says it is found, and 1-1 starts with a bonus heart.
+# ABOUTME: End-to-end test for chapter 1's secret heart with real key presses: in 1-4 Hopmaru fights past the samurai, breaks
+# ABOUTME: the rampart's wall with J twice, walks in and takes the heart; the map says it is found, and 1-1 has a bonus heart.
 extends SceneTree
 
 const SECRET_LEVEL := "res://scenes/levels/level_1_4.tscn"
 const E2E_SAVE := "user://e2e_progress.cfg"
 const MAX_FRAMES := 2400
-## Frames between katana presses while walking toward the rampart.
+## Frames between katana presses while walking toward the rampart, and between the two that break its wall.
 const SLASH_EVERY := 14
+const BREAK_GAP := 24
+## Stop and break the wall once its face is this close ahead of Hopmaru's center.
+const WALL_REACH := 24.0
 
-enum Step { WALKING, FOUND, ON_MAP, IN_FIRST_LEVEL }
+enum Step { WALKING, BREAKING, WALKING_IN, FOUND, ON_MAP, IN_FIRST_LEVEL }
 
 var _progress: ProgressStore
 var _level: Level
@@ -17,6 +20,8 @@ var _step := Step.WALKING
 var _frame := 0
 var _step_frame := 0
 var _base_hearts := 0
+var _wall: BreakableWall
+var _breaks_pressed := 0
 var _finished := false
 
 
@@ -27,6 +32,7 @@ func _initialize() -> void:
 	root.add_child(_level)
 	current_scene = _level
 	_level.restarted.connect(func(_fresh: Level) -> void: _fail("lost the run on the way to the secret"))
+	_wall = _level.get_node("SecretWall")
 
 
 func _physics_process(_delta: float) -> bool:
@@ -40,6 +46,10 @@ func _physics_process(_delta: float) -> bool:
 	match _step:
 		Step.WALKING:
 			_walk_and_fight()
+		Step.BREAKING:
+			_break_the_wall()
+		Step.WALKING_IN:
+			_walk_in()
 		Step.FOUND:
 			_leave_for_map()
 		Step.ON_MAP:
@@ -49,18 +59,42 @@ func _physics_process(_delta: float) -> bool:
 	return false
 
 
+## Walks right, slashing as it goes to fight past the samurai, until the wall's face is right ahead.
 func _walk_and_fight() -> void:
 	if _frame == 2:
 		_base_hearts = _level.player.health.max_hp
 		_key(KEY_RIGHT, true)
+	var face := _wall.global_position.x - _wall.size.x / 2.0
+	if face - _level.player.global_position.x <= WALL_REACH:
+		_key(KEY_RIGHT, false)
+		if _wall.hits_left() != BreakableWall.HITS_TO_BREAK:
+			_fail("the wall was hit before Hopmaru reached it")
+			return
+		_go(Step.BREAKING)
+		return
 	if _frame % SLASH_EVERY == 0:
 		_tap(KEY_C)
+
+
+## Presses J twice, a beat apart; the second press must break the wall.
+func _break_the_wall() -> void:
+	if _step_frame % BREAK_GAP != 1:
+		return
+	if _breaks_pressed == 2:
+		if not _wall.is_broken():
+			_fail("two presses of J left the wall with %d hits to go" % _wall.hits_left())
+			return
+		print("E2E broke the rampart's wall with J twice at x=%.0f" % _level.player.global_position.x)
+		_key(KEY_RIGHT, true)
+		_go(Step.WALKING_IN)
+		return
+	_tap(KEY_J)
+	_breaks_pressed += 1
+
+
+func _walk_in() -> void:
 	if _progress.progress.is_secret_found(SECRET_LEVEL):
 		_key(KEY_RIGHT, false)
-		var wall: FalseWall = _level.get_node("SecretWall")
-		if not wall.is_revealed():
-			_fail("took the heart without being inside the false wall")
-			return
 		print("E2E found the secret heart at x=%.0f" % _level.player.global_position.x)
 		_go(Step.FOUND)
 
@@ -103,7 +137,7 @@ func _check_bonus_heart() -> void:
 		_fail("%s starts with %d/%d hearts, expected %d" % [
 			_level.scene_file_path, player.health.hp, player.health.max_hp, _base_hearts + 1])
 		return
-	print("E2E PASS: the secret heart behind 1-4's false wall raised max hearts to %d, shown on the map and kept in %s" % [
+	print("E2E PASS: the secret heart behind 1-4's breakable wall raised max hearts to %d, shown on the map and kept in %s" % [
 		player.health.max_hp, _level.level_label.text])
 	_finished = true
 	quit(0)
