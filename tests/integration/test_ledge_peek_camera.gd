@@ -1,5 +1,5 @@
 # ABOUTME: Integration tests for the level camera's ledge peek: once he stands still it looks down past a ledge he faces
-# ABOUTME: or up at a walkway ahead, never at a wall he hugs, a tunnel ceiling over him, or right as he stops; still shakes.
+# ABOUTME: or up at a walkway ahead (even a one-way one over him), never at a wall he hugs, a tunnel ceiling or as he stops.
 extends GutTest
 
 ## Long enough to stand still past the dwell and for the peek to ease almost all the way to its target.
@@ -75,6 +75,14 @@ func test_where_the_tunnel_ceiling_changes_pieces_it_stays_on_hopmaru() -> void:
 func test_at_a_tunnel_mouth_it_still_looks_up_at_a_ledge_ahead() -> void:
 	# The tunnel opens at x 600 into a tall chamber; the Ledge (top 370, x 660..900) lies ahead of x 560.
 	var camera := await _stand_in(PRISON_TUNNEL, 560.0, 700.0)
+	assert_true(level.player.is_on_floor())
+	assert_lt(camera.peek_offset, -60.0)
+
+
+func test_under_a_one_way_ledge_it_still_looks_up_at_it() -> void:
+	# The chamber's OneWayLedge (top 400, x 980..1220) hangs 300px over the floor: Hopmaru can jump up through it, so it
+	# is a ledge to reach, not a ceiling over him.
+	var camera := await _stand_in(PRISON_TUNNEL, 1060.0, 700.0)
 	assert_true(level.player.is_on_floor())
 	assert_lt(camera.peek_offset, -60.0)
 

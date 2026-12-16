@@ -260,12 +260,13 @@ func _pull_lever_ahead() -> bool:
 	return false
 
 
-## Stands still while a closed iron gate is right ahead the way he is heading (its lever pulled, it is rising).
-## Returns true while waiting.
+## Stands still while a closed iron gate is right ahead the way he is heading and its lever is pulled (it is rising).
+## A gate whose lever is not pulled is never waited at: the bot walks on into it, so a route that misses a lever fails
+## where it stalls. Returns true while waiting.
 func _wait_at_closed_gate() -> bool:
 	var player := level.player
 	for gate in _gates:
-		if gate.is_open():
+		if gate.is_open() or not _lever_of(gate).is_pulled():
 			continue
 		var rect := gate.world_rect()
 		var near_face := rect.get_center().x - _heading * rect.size.x / 2.0
@@ -275,6 +276,15 @@ func _wait_at_closed_gate() -> bool:
 			_set_move(0)
 			return true
 	return false
+
+
+## The lever that opens gate (every gate in a level has one).
+func _lever_of(gate: IronGate) -> Lever:
+	for lever in _levers:
+		if lever.get_node_or_null(lever.gate) == gate:
+			return lever
+	assert(false, "%s has no lever" % gate.name)
+	return null
 
 
 ## Turns to face the heading first (steering onto a lift can leave him facing the other way), then stands and slashes.

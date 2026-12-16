@@ -28,7 +28,8 @@ extends RefCounted
 ##   Crates, breakable walls and rope ninjas are met the way the bot is heading. Off the edge of a floor into a shaft
 ##   the bot simply drops, still heading the same way.
 ## Levers and iron gates need no route: the bot slashes an unpulled lever right ahead the way it is heading, waits at a
-##   closed gate right ahead until it is up, and does nothing at all while the level holds still for a gate's camera pan.
+##   closed gate right ahead until it is up (only once its lever is pulled: a route that misses the lever walks into the
+##   shut gate and stalls there), and does nothing at all while the level holds still for a gate's camera pan.
 ## Prison guard packs need no route either: against a whole pack the bot runs at the front guard, jumps over him and
 ##   Dive Strikes the middle one, then fights the wounded guards as any foe.
 ## hooks: the Hook, in route order: {"x": ..., "on": "FloorName" (optional), "aim": &"ahead", &"up" or &"down", "ring": "NodePath",

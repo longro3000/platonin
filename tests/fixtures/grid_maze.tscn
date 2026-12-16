@@ -40,8 +40,8 @@ size = Vector2(1536, 64)
 style = 7
 
 [node name="Rock8" parent="." instance=ExtResource("3_platform")]
-position = Vector2(32, 400)
-size = Vector2(64, 224)
+position = Vector2(32, 416)
+size = Vector2(64, 256)
 style = 7
 
 [node name="Rock6" parent="." instance=ExtResource("3_platform")]
@@ -55,8 +55,8 @@ size = Vector2(704, 64)
 style = 7
 
 [node name="Rock2" parent="." instance=ExtResource("3_platform")]
-position = Vector2(32, 144)
-size = Vector2(64, 224)
+position = Vector2(32, 160)
+size = Vector2(64, 256)
 style = 7
 
 [node name="Rock3" parent="." instance=ExtResource("3_platform")]
@@ -70,8 +70,8 @@ size = Vector2(64, 160)
 style = 7
 
 [node name="Rock5" parent="." instance=ExtResource("3_platform")]
-position = Vector2(1504, 272)
-size = Vector2(64, 480)
+position = Vector2(1504, 288)
+size = Vector2(64, 512)
 style = 7
 
 [node name="Rock1" parent="." instance=ExtResource("3_platform")]

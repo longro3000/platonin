@@ -45,6 +45,12 @@ position = Vector2(780, 386)
 size = Vector2(240, 32)
 style = 7
 
+[node name="OneWayLedge" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1100, 408)
+size = Vector2(240, 16)
+style = 7
+one_way = true
+
 [node name="WallRight" parent="." instance=ExtResource("3_platform")]
 position = Vector2(1450, 400)
 size = Vector2(100, 800)

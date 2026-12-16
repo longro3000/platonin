@@ -195,7 +195,8 @@ def level(spec):
 CELL = 64
 PRISON = 7
 # A rock rect under more rock reaches this far (one 16px tile at 2x) up into it, drawn first, so the rock drawn after it
-# hides its lit top lip: no lip shows inside solid rock.
+# hides its lit top lip: no lip shows inside solid rock. Likewise a rock rect standing on more rock (a wall column on a
+# floor) reaches this far down into it, drawn after it, over the lit lip of the floor's top.
 TILE = 32
 # A one-way ledge is this thick, at the top of its cells.
 LEDGE = 16
@@ -325,13 +326,16 @@ def grid_level(spec, out_path=None):
     body.append(backdrop)
     start = maze.cells("S")[0]
     body.append('[node name="SpawnPoint" type="Marker2D" parent="."]\nposition = %s\n' % vec(_mid_x(start), _floor_y(start) - STANDING))
-    # Rock, bottom rows first: a rect under more rock reaches a tile up into it and is drawn over by it.
+    # Rock, bottom rows first: a rect under more rock reaches a tile up into it and is drawn over by it, and a rect
+    # standing on more rock reaches a tile down over it.
     rocks = []
     for number, (col, row, w, h) in enumerate(maze.rects("#"), 1):
-        top = row * CELL
+        top, bottom = row * CELL, (row + h) * CELL
         if row > 0 and all(maze.at(x, row - 1) == "#" for x in range(col, col + w)):
             top -= TILE
-        rocks.append((row, col, _platform("Rock%d" % number, col * CELL, top, (col + w) * CELL, (row + h) * CELL)))
+        if row + h < rows and all(maze.at(x, row + h) == "#" for x in range(col, col + w)):
+            bottom += TILE
+        rocks.append((row, col, _platform("Rock%d" % number, col * CELL, top, (col + w) * CELL, bottom)))
     body.extend(text for _, _, text in sorted(rocks, key=lambda rock: (-rock[0], rock[1])))
     for number, run in enumerate(maze.runs("-"), 1):
         (left_col, row), right_col = run[0], run[-1][0]

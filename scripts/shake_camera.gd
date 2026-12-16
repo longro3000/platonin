@@ -1,5 +1,5 @@
 # ABOUTME: Camera2D that follows Hopmaru with a ledge peek once he stands still (down past a ledge ahead, or up at a
-# ABOUTME: platform ahead, never a ceiling he is under), pans away and back, and shakes on top. Joins camera_shake.
+# ABOUTME: platform ahead, never a solid ceiling he is under), pans away and back, and shakes on top. Joins camera_shake.
 class_name ShakeCamera
 extends Camera2D
 
@@ -112,14 +112,16 @@ func _drop_ahead(player: Player) -> float:
 
 ## How far above his feet the top of a platform just ahead lies, or 0 for none. A platform straight over his head is a
 ## ceiling he stands under, not a ledge he could get onto, and so is the rest of that ceiling ahead: any platform whose
-## underside is level with it (a tunnel's ceiling may be cut into pieces).
+## underside is level with it (a tunnel's ceiling may be cut into pieces). A one-way ledge over his head is no ceiling:
+## he jumps up through it, so it is a ledge like any other.
 func _rise_ahead(player: Player) -> float:
 	var feet := player.global_position + Vector2(0.0, FEET)
 	var ceiling := _platform_above(player, feet, feet.x)
 	var ahead := _platform_above(player, feet, feet.x + player.facing() * RISE_REACH)
 	if ahead.is_empty():
 		return 0.0
-	if not ceiling.is_empty() and absf(ahead.position.y - ceiling.position.y) <= CEILING_LEVEL:
+	var under_ceiling := not ceiling.is_empty() and not (ceiling.collider as Platform).one_way
+	if under_ceiling and absf(ahead.position.y - ceiling.position.y) <= CEILING_LEVEL:
 		return 0.0
 	return feet.y - (ahead.collider as Platform).world_rect().position.y
 

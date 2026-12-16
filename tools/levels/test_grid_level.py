@@ -130,15 +130,34 @@ class GridLevelTest(unittest.TestCase):
                             rock["name"])
 
     def test_rock_under_rock_reaches_up_behind_it_so_no_lip_shows_inside_the_rock(self):
-        # The left border below the top row: drawn before the top row, reaching a tile up into it.
+        # The left border below the top row: drawn before the top row, reaching a tile up into it (and, standing on the
+        # floor row under it, a tile down into that).
         left = self.named("Rock2")
-        self.assertEqual(vector(left["props"]["position"]), (CELL / 2, (CELL - 32 + 4 * CELL) / 2))
-        self.assertEqual(vector(left["props"]["size"]), (CELL, 3 * CELL + 32))
+        self.assertEqual(vector(left["props"]["position"]), (CELL / 2, (CELL - 32 + 4 * CELL + 32) / 2))
+        self.assertEqual(vector(left["props"]["size"]), (CELL, 3 * CELL + 32 + 32))
         order = [node["name"] for node in self.nodes]
         self.assertLess(order.index("Rock2"), order.index("Rock1"))
         # The floor under the start's row has open cells above it: its top is a walking surface and keeps its lip.
         floor = self.named("Rock6")
         self.assertEqual(vector(floor["props"]["size"]), (9 * CELL, CELL))
+
+    def test_a_wall_column_standing_on_a_floor_reaches_a_tile_down_over_the_floor_s_lip(self):
+        # The middle column stands on the floor row: drawn after the floor, it reaches a tile down into it, so the floor's
+        # lit top lip never shows under the column. The floor, with open cells over it, keeps its top.
+        grid = ["#######",
+                "#..#..#",
+                "#S.#.G#",
+                "#######"]
+        found = nodes(grid_level(spec(grid=grid, facings=[], hides=[])))
+        rocks = dict((node["name"], node) for node in found if node["name"].startswith("Rock"))
+        column = next(rock for rock in rocks.values() if vector(rock["props"]["position"])[0] == 3.5 * CELL
+                      and vector(rock["props"]["size"])[0] == CELL)
+        self.assertEqual(vector(column["props"]["size"]), (CELL, 2 * CELL + 32 + 32))
+        self.assertEqual(vector(column["props"]["position"]), (3.5 * CELL, (CELL - 32 + 3 * CELL + 32) / 2))
+        floor = next(rock for rock in rocks.values() if vector(rock["props"]["position"])[1] == 3.5 * CELL)
+        self.assertEqual(vector(floor["props"]["size"]), (7 * CELL, CELL), "the bottom row reaches no further than the maze")
+        order = [node["name"] for node in found]
+        self.assertLess(order.index(floor["name"]), order.index(column["name"]))
 
     def test_the_level_keeps_to_the_maze(self):
         root = self.nodes[0]
