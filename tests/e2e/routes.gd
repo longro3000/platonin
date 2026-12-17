@@ -232,6 +232,17 @@ const ROUTES := {
 		"turns": [{"on": "Rock16", "x": 3500.0, "dir": -1}],
 		"off_route": ["Samurai2", "Monk1", "Ninja2"],
 	},
+	"res://scenes/levels/level_4_5.tscn": {
+		# Right along the top band (Rock4, then Rock5), jumping the hole into the dark band, through the guard pack and
+		# down the far drop; left along the landing band (Rock10) and down the deep drop; left along the bottom (Rock17)
+		# to pull the lever (the camera pans to its far gate), up the wall-jump shaft beside it, and right along the goal
+		# band (Rock14) through the risen gate to the wall the goal hides behind. The dark band's ninja and samurai, and
+		# the dark tunnels' monk, ninja and samurai, wait off the lit way.
+		"jumps": [{"x": 1370.0, "on": "Rock4"}],
+		"turns": [{"on": "Rock10", "x": 3650.0, "dir": -1}, {"on": "Rock14", "x": 400.0, "dir": 1}],
+		"climbs": [{"on": "Rock17", "x": 140.0, "first": -1, "heading": -1}],
+		"off_route": ["Ninja2", "Samurai2", "Monk1", "Ninja3", "Samurai3"],
+	},
 }
 
 

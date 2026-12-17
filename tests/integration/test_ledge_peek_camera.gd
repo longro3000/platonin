@@ -1,6 +1,7 @@
 # ABOUTME: Integration tests for the level camera's ledge peek: once he stands still it looks down past a ledge he faces
 # ABOUTME: or up at a walkway ahead, never at a wall he hugs, a tunnel ceiling over him, or right as he stops; still shakes.
 # A one-way ledge over his head is a walkway he can jump up through, so the camera still peeks up at it.
+# Where the camera's limits already hold the view off him, a peek never takes the view further than its most.
 extends GutTest
 
 ## Long enough to stand still past the dwell and for the peek to ease almost all the way to its target.
@@ -95,3 +96,13 @@ func test_it_still_shakes_on_top_of_a_peek() -> void:
 	assert_ne(camera.offset, Vector2(0.0, camera.peek_offset), "the shake moves the camera off the peek")
 	await wait_seconds(1.0)
 	assert_almost_eq(camera.offset.y, camera.peek_offset, 0.01, "and settles back onto it")
+
+
+func test_at_the_maze_floor_under_a_shaft_it_keeps_hopmaru_in_view() -> void:
+	# 4-5: the deep drop (x 2560..2944) lands on the maze's bottom floor (top 2048), where the camera's bottom limit
+	# already holds the view well above him. Its wall rises ahead of him, but the peek never takes the view further from
+	# him than its most.
+	var camera := await _stand_in("res://scenes/levels/level_4_5.tscn", 2848.0, 2048.0)
+	assert_true(level.player.is_on_floor())
+	var from_him := camera.get_screen_center_position().y - level.player.global_position.y
+	assert_gte(from_him, -LedgePeek.new().max_peek - 1.0, "the view stays within a peek of Hopmaru (%.0fpx)" % from_him)

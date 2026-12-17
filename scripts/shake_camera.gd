@@ -84,6 +84,13 @@ func _physics_process(delta: float) -> void:
 	var goal := 0.0
 	if _still_for >= _peek.dwell:
 		goal = _peek.target(_still_for, _drop_ahead(player), _rise_ahead(player))
+		# Where the limits already hold the view off him (at a maze's floor or roof), the peek only adds what is left,
+		# so the view never ends up further than max_peek from him.
+		var held := _within_limits(player.global_position).y - player.global_position.y
+		if goal < 0.0:
+			goal = maxf(goal, minf(-_peek.max_peek - held, 0.0))
+		elif goal > 0.0:
+			goal = minf(goal, maxf(_peek.max_peek - held, 0.0))
 	peek_offset = _peek.step(peek_offset, goal, delta)
 
 

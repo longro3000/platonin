@@ -305,11 +305,24 @@ def _check_spec(maze, spec, walls):
             _needs_floor(maze, cell, what)
 
 
+def _over_the_goal(maze, rect):
+    """A wall that hides the gate reaches one cell sideways over the goal standing right beside it, so its face hides
+    the gate until it breaks: (col, w) of the widened wall."""
+    col, row, w, h = rect
+    goal_col, goal_row = maze.cells("G")[0]
+    if row <= goal_row < row + h:
+        if goal_col == col + w:
+            return col, w + 1
+        if goal_col == col - 1:
+            return col - 1, w + 1
+    raise ValueError("the wall at col %d row %d hides the gate, so it must stand right beside the goal" % (col, row))
+
+
 def grid_level(spec, out_path=None):
     """A prison level's scene text from a maze drawn as a text grid: spec["grid"] (its rows), "root", "title", "darkness",
     "facings" (1 or -1 per guard pack, in reading order) and "hides" (per breakable wall, in reading order); "tint" is
     optional. Written to out_path when given. Breakable walls come before every foe in the tree, so an opened wall's
-    dark inside never draws over a foe walking through it."""
+    dark inside never draws over a foe walking through it; a wall that hides the gate also covers the goal beside it."""
     maze = parse(spec["grid"])
     cols, rows = maze.size
     width, height = cols * CELL, rows * CELL
@@ -362,6 +375,8 @@ def grid_level(spec, out_path=None):
         levers.append(_instance("Lever%d" % number, "27_lever", (_mid_x(lever), _floor_y(lever) - LEVER_RISE),
                                 ['gate = NodePath("../Gate%d")' % number, "mark = %d" % (number - 1)]))
     for number, (((col, row, w, h), floor_block), hidden) in enumerate(zip(walls, spec["hides"]), 1):
+        if hidden == "gate":
+            col, w = _over_the_goal(maze, (col, row, w, h))
         extra = ["style = %d" % PRISON] + (["floor_block = true"] if floor_block else []) + ['hides = &"%s"' % hidden]
         body.append(_instance("Wall%d" % number, "21_breakable_wall", ((col + w / 2) * CELL, (row + h / 2) * CELL),
                               ["size = %s" % vec(w * CELL, h * CELL)] + extra))
@@ -641,6 +656,51 @@ LEVELS = {
       "#........................B................................##",
       "#.....................s..B..Go.s...m.........a.......o....##",
       "############################################################",
+    ],
+  },
+  # Deeper into the prison: the lit way runs right along the top band, over a hole, through the guard pack and down
+  # the far drop; left along the landing band and down the deep drop to the bottom band; left along it to the lever,
+  # whose gate is far off up in the goal band (the camera pans to it); then up the wall-jump shaft beside the lever
+  # into the goal band, right through the risen gate to the cracked wall the gate hides behind. Both drops are wide
+  # enough to fall clear of their walls. Two routes rejoin at the far drop: dropping into the hole leads along the dark
+  # band under the pack, through the shortcut wall and a lever's gate beside it. Falling down the far drop, the dark
+  # tunnel off it to the left drops into another that leads back out over the deep drop.
+  "level_4_5.tscn": {
+    "root": "LowerCells", "title": "The Lower Cells", "darkness": 0.6, "facings": [-1], "hides": ["shortcut", "gate"],
+    "grid": [
+      "################################################################",
+      "#.............................................................##",
+      "#.............................................................##",
+      "#..S.o........s...n.......o.............PPP...........o.......##",
+      "######################.#################################......##",
+      "######################............B............I..............##",
+      "######################............B............I..............##",
+      "######################......n.....B.........L..I...s..........##",
+      "########################################################......##",
+      "####..........................................................##",
+      "####..........................................................##",
+      "####................c.........m...............................##",
+      "####..##################################################......##",
+      "####..##################################......................##",
+      "####..##################################......................##",
+      "####..##################################............m.....o...##",
+      "####..##################################......##################",
+      "####..........................................##################",
+      "####..........................................##################",
+      "####..........n...............s...............##################",
+      "########################################......##################",
+      "########################################......##################",
+      "########################################......##################",
+      "########################################......##################",
+      "########################################......##################",
+      "#....................I........B..#######......##################",
+      "#....................I........B..#######......##################",
+      "#....o...............I..a...moBG.#######......##################",
+      "#..#####################################......##################",
+      "#..#..........................................................##",
+      "#..#..........................................................##",
+      "#.....L..o............s.............m.....o...................##",
+      "################################################################",
     ],
   },
 }

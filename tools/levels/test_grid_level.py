@@ -241,6 +241,25 @@ class GridLevelTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "open cells"):
             grid_level(spec(grid=under_a_ledge))
 
+    def test_a_wall_hiding_the_gate_reaches_over_the_goal_beside_it(self):
+        # The upright wall stands right beside the goal: hiding the gate, its face covers the goal's cell too.
+        hidden = [row for row in EVERYTHING]
+        hidden[7] = "#.n.c.m^...a.PPP..P.oBG#"
+        hidden[6] = "#.......------.......B.#"
+        hidden[5] = "#....................B.#"
+        found = nodes(grid_level(spec(grid=hidden, hides=["shortcut", "secret", "gate"])))
+        wall = next(node for node in found if node["name"] == "Wall3")
+        goal = next(node for node in found if node["name"] == "Goal")
+        self.assertEqual(wall["props"]["hides"], '&"gate"')
+        self.assertEqual(vector(wall["props"]["position"]), (22 * CELL, 6.5 * CELL))
+        self.assertEqual(vector(wall["props"]["size"]), (2 * CELL, 3 * CELL))
+        gx, gy = vector(goal["props"]["position"])
+        self.assertTrue(21 * CELL < gx < 23 * CELL and 5 * CELL < gy < 8 * CELL, "the goal is behind the wall's face")
+
+    def test_a_wall_hiding_the_gate_must_stand_beside_the_goal(self):
+        with self.assertRaisesRegex(ValueError, "beside the goal"):
+            grid_level(spec(hides=["gate", "secret"]))
+
     def test_mismatched_settings_and_misplaced_things_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "facings"):
             grid_level(spec(facings=[1]))
