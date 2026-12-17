@@ -1,5 +1,5 @@
-# ABOUTME: Integration tests for the breakable walls in every level: no false wall is left, each wall is solid and opens
-# ABOUTME: onto what it hides (a gate or a secret heart), its face hides that until broken, and a fresh level restores it.
+# ABOUTME: Integration tests for the breakable walls in every level: no false wall is left, each is solid, opens onto what
+# ABOUTME: it hides (a gate or a secret heart) and hides it until broken; a fresh level restores it, and a pulled lever.
 extends GutTest
 
 const CAMPAIGN_PATH := "res://resources/campaign.tres"
@@ -13,6 +13,12 @@ const GATE_LEVELS := ["res://scenes/levels/level_2_1.tscn", "res://scenes/levels
 ## The level and wall the reset tests break.
 const RESET_LEVEL := "res://scenes/levels/level_4_2.tscn"
 const RESET_WALL := "GateCliff"
+## The level, lever and iron gate the lever reset tests pull and open.
+const LEVER_LEVEL := "res://scenes/levels/level_4_4.tscn"
+const RESET_LEVER := "Lever1"
+const RESET_GATE := "Gate1"
+## Physics frames to wait at most for a pulled lever's gate to finish rising and any camera pan to it to end.
+const MAX_RISE_FRAMES := 240
 
 var opened: Array[Node] = []
 
@@ -177,3 +183,47 @@ func test_a_lost_run_restores_a_broken_wall() -> void:
 	assert_true(wall.get_parent().after_lost_run, "the run was lost")
 	assert_false(wall.is_broken())
 	assert_true(_is_solid(wall), "solid again")
+
+
+func _pull_reset_lever(level: Level) -> void:
+	await wait_physics_frames(2)
+	var lever: Lever = level.get_node(RESET_LEVER)
+	var gate: IronGate = level.get_node(RESET_GATE)
+	lever.take_strike(2, 1.0, &"slash")
+	for frame in MAX_RISE_FRAMES:
+		if gate.is_open() and not level.is_holding():
+			break
+		await wait_physics_frames(1)
+	await wait_physics_frames(2)
+	assert_true(lever.is_pulled(), "the lever is pulled before the level starts over")
+	assert_true(gate.is_open(), "its gate has risen before the level starts over")
+	assert_true(gate.get_node("CollisionShape2D").disabled, "the risen gate no longer blocks")
+	assert_false(level.is_holding(), "any pan to the gate is over")
+
+
+## Asserts that the level that replaced the one opened first has its lever up and its gate shut and solid.
+func _assert_fresh_lever_and_gate_reset() -> void:
+	assert_eq(opened.size(), 2, "a fresh level replaced the old one")
+	var fresh: Level = opened[-1]
+	var lever: Lever = fresh.get_node(RESET_LEVER)
+	var gate: IronGate = fresh.get_node(RESET_GATE)
+	assert_false(lever.is_pulled(), "the lever is up again")
+	assert_false(gate.is_open(), "the gate is shut again")
+	assert_false(gate.get_node("CollisionShape2D").disabled, "the shut gate blocks again")
+
+
+func test_a_fresh_level_restores_a_pulled_lever_and_its_shut_gate() -> void:
+	var level := _open(LEVER_LEVEL)
+	await _pull_reset_lever(level)
+	level.restart()
+	await wait_physics_frames(3)
+	_assert_fresh_lever_and_gate_reset()
+
+
+func test_a_lost_run_restores_a_pulled_lever_and_its_shut_gate() -> void:
+	var level := _open(LEVER_LEVEL)
+	await _pull_reset_lever(level)
+	level.player.take_hit(level.player.health.max_hp, 1.0)
+	await wait_physics_frames(3)
+	assert_true(opened[-1].after_lost_run, "the run was lost")
+	_assert_fresh_lever_and_gate_reset()
