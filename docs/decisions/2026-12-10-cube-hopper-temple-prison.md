@@ -23,8 +23,9 @@ from a plain wall; the maze needed walls that read as breakable at a glance. The
   so 2 HP was one hit and a single Dive Strike burst felled a whole pack. At 4 HP a sneak attack (double damage) still
   fells him, and a Dive Strike halves a pack. A Hook strike wounds and staggers him for 1.0s
   (`PrisonGuardTuning.hook_stagger_time`) and his whole pack holds its strikes while he is staggered; Hopmaru's bounce
-  leaves him unhurt. Packmates keep about 32px apart while chasing so the line of spears stays readable.
-- **Mazes are drawn as text grids.** `tools/levels/maze_grid.py` parses a grid (one character per 32px cell: rock, ledge,
+  leaves him unhurt. Guards on one floor keep about 32px apart while chasing, packmates or not, so the line of spears
+  stays readable and an extra pack waits behind the first instead of standing on it.
+- **Mazes are drawn as text grids.** `tools/levels/maze_grid.py` parses a grid (one character per 64px cell: rock, ledge,
   breakable wall, gate, lever, guard, foes, lantern, ring, crate, start, goal) and `make_chapter4.py`'s `grid_level`
   writes the scene. `-` cells are one-way ledges (`Platform.one_way`). Breakable walls are written before foes so foes
   stay visible inside an opened wall; every `P` group gets its own pack name. Fixtures (`tests/fixtures/*.tscn`) come

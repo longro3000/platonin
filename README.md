@@ -17,12 +17,13 @@ dive strike is learned, holding Down/S while pressing C/J in the air plunges str
 I hooks the nearest ring or foe the way Hopmaru faces (Up/W + I aims overhead).
 
 **Ledge peek.** Once Hopmaru has stood still for half a second near a ledge he faces, the camera gently eases down
-(up to 160px) until the floor below is in view, or all the way over a pit with nothing below. Standing under or
-just before a platform whose top is out of view, it eases up instead. A wall he hugs is never mistaken for a ledge, and neither is a ceiling directly over him (unless it is a one-way
-ledge, which he peeks under). The view never ends up more than `max_peek` from Hopmaru, even where the camera's limits
-already hold it off him, so a limit-held level (3-1's walkway, a prison's tunnels) peeks less than an open one.
-Moving or in the air, it eases back onto him, so running past edges never moves the camera. The rules are in `scripts/ledge_peek.gd` (pure,
-unit tested), and the level camera (`scripts/shake_camera.gd`) measures the world and adds its shake on top.
+(up to 160px) until the floor below is in view, or all the way over a pit with nothing below. Standing just before a
+platform whose top is out of view, or under a one-way ledge, it eases up instead. A wall he hugs is never mistaken
+for a ledge, and neither is a solid ceiling directly over him, nor more of that ceiling ahead: he never peeks up into
+it. The view never ends up more than `max_peek` from Hopmaru, even where the camera's limits already hold it off him,
+so a limit-held level (3-1's walkway, a prison's tunnels) peeks less than an open one. Moving or in the air, it eases
+back onto him, so running past edges never moves the camera. The rules are in `scripts/ledge_peek.gd` (pure, unit
+tested), and the level camera (`scripts/shake_camera.gd`) measures the world and adds its shake on top.
 
 ## Movement
 
@@ -61,9 +62,8 @@ clearing the level.
   originals, in order, up to double the level's foes. They last only while you keep retrying the level: each lost
   run adds one and R keeps them, but **clearing the level** or **going back to the chapter map** sends them away,
   so a rerun of a level starts at its own difficulty. They are never saved. A level holding **prison guards** gains
-whole packs instead (see Chapter 4): each lost run adds one pack of three, up to 3 packs in all, and the HUD shows
-"Extra packs: N / 2". The HUD shows "Extra foes: N / M", and
-  the fresh level says the run was lost.
+  whole packs instead (see Chapter 4): each lost run adds one pack of three, up to 3 packs in all. The HUD shows
+  "Extra foes: N / M" (or "Extra packs: N / 2" where guards stand), and the fresh level says the run was lost.
 - **Breakable walls.** A section of wall in the style around it, but plainly weak: bold cracks, missing chips, a
   rubble pile at its foot and a warmer tint (`scenes/breakable_wall.tscn`). It is solid until broken: two katana
   hits (slash, spin, dash slash or spear charge) or one Dive Strike crumble it, while shuriken and the Hook only
@@ -74,8 +74,9 @@ whole packs instead (see Chapter 4): each lost run adds one pack of three, up to
   found. Chapter 1's is in 1-4: break into the rampart's face from the street. Chapter 2's is in 2-1: break back
   left from the street into the house you dropped from.
 - **Hidden gates.** Some levels from chapter 2 on (2-1, 2-2, 3-1, 3-4, 3-5, 4-2 and 4-5) hide their goal gate in a
-  chamber behind a breakable wall, picked at random when the chapter was laid out. Gates in plain sight sit on a
-  different floor or tier from the level before's, and every gate is guarded by at least two foes.
+  chamber behind a breakable wall. Up to 4-2 they were picked at random when each chapter was laid out; 4-5's is part
+  of its maze's design. Gates in plain sight sit on a different floor or tier from the level before's, and every gate
+  is guarded by at least two foes.
 - **Foe pace.** Each chapter sets how quickly its foes act (`Chapter.foe_pace`: 1.0, then 0.85 in chapter 2 and
   0.75 in chapter 3). Wind-ups and cooldowns, and a rope ninja's dazed hang and rest, take that share of their own
   time; health, damage and reach stay, so a sneak attack still fells a foe in one hit.
@@ -298,7 +299,7 @@ Hook makes, and its foes include the **temple monk** (see Enemies), who is guard
 | 4-1 Temple Approach | `scenes/levels/level_4_1.tscn` | 10 (4 samurai, 2 archers, 2 rope ninjas, 2 monks) | stone steps under red gates up to a veranda, three **hook trees**, a 520px gap crossed only by the Hook (near maple's branch, then the far maple's, chained), a drop from a canopy onto the courtyard's monk; the gate stands on the temple stage, guarded by a samurai, a monk and an archer |
 | 4-2 The Great Stage | `scenes/levels/level_4_2.tscn` | 11 (3 samurai, 3 archers, 3 monks, 2 rope ninjas) | a walkway stage on pillars with crumbling planks and spikes, two 520px gaps swung in chains (ring, ring, then tree, ring) with an archer covering each landing, a drop onto the lower deck's monk; **hidden gate** in the cracked foot of the cliff, and the **secret heart** |
 | 4-3 Into the Mountain | `scenes/levels/level_4_3.tscn` | 12 (4 samurai, 2 archers, 3 rope ninjas, 3 monks) | a stone stairway into the mountain, tunnels with a log, a 520px chasm swung by two rings bolted under the cavern roof, a rock ledge, and a bending bamboo flinging him out of the last tunnel up a shaft to the gate |
-| 4-4 Under the Temple | `scenes/levels/level_4_4.tscn` | 12 (1 pack of 3 guards, 3 samurai, 2 archers, 2 monks, 2 rope ninjas) | the first **prison maze**, darkness 0.4: from the start the only way on is an iron gate beside its **lever**; the lit way runs along the top band, down a shaft, through the guard pack, down again and back left to the gate. Wrong turns pay off: the dark end of the middle band drops to the lever's side of the maze or into a lower tunnel; a breakable wall hides a shortcut |
+| 4-4 Under the Temple | `scenes/levels/level_4_4.tscn` | 12 (1 pack of 3 guards, 3 samurai, 2 archers, 2 monks, 2 rope ninjas) | the first **prison maze**, darkness 0.4: from the start the only way on is an iron gate beside its **lever**; the lit way runs along the top band, down a shaft, through the guard pack, down again and back left to the gate. Wrong turns pay off: the dark left end of the middle band drops to the bottom band on the far side of the shortcut wall, or into a lower tunnel; a breakable wall hides that shortcut |
 | 4-5 The Lower Cells | `scenes/levels/level_4_5.tscn` | 15 (1 pack of 3 guards, 4 samurai, 1 archer, 4 monks, 3 rope ninjas) | darkness 0.6: a lever whose gate is far off (the camera pans to it), a wall-jump shaft up into a rock-enclosed goal band, two routes that rejoin (a dark band under the pack and through a shortcut wall, or a dark tunnel off the far drop); **hidden gate** behind a breakable wall |
 
 - **Hook tree** (`scenes/hook_tree.tscn`, `scripts/hook_tree.gd`): a maple whose canopy is a one-way platform he can
@@ -344,13 +345,15 @@ mazes**: a level that bends left, right, down and up, with a lit way to follow a
   110px after a 0.5s wind-up, and he chases at 120px/s. Guards stand in **packs of three** (a horizontal run of `P` in
   the grid, 40px apart). When one notices Hopmaru they all do, and only one guard per pack strikes at a time
   (`scripts/guard_pack.gd`, pure and unit tested: none may wind up while a packmate is winding up, thrusting or
-  recovering). Packmates keep about 32px apart while chasing, so the line of spears never bunches into one. A Hook
-  strike wounds a guard and staggers him for 1.0s (`hook_stagger_time`), and while he is staggered his whole pack
-  holds its strikes; Hopmaru's bounce off him leaves him unhurt. A running jump over the front guard and a Dive Strike
-  into the middle one split a pack; **lost runs** add a pack behind the first (up to 3 packs in all).
-- **Breakable walls** (see Hearts, pits and lost runs) are the maze's shortcuts and secrets; they replaced every false
-  wall in chapters 1 to 4. In a maze they are drawn before the foes, so a foe stays visible inside an opened wall.
-- **Grid legend** (`tools/levels/maze_grid.py`; `make_chapter4.py`'s `grid_level` turns a grid into a scene; 32px per
+  recovering). Guards on one floor keep about 32px apart while chasing, packmates or not, so the line of spears never
+  bunches into one and an extra pack never walks into the first. A Hook strike wounds a guard and staggers him for
+  1.0s (`hook_stagger_time`), and while he is staggered his whole pack holds its strikes; Hopmaru's bounce off him
+  leaves him unhurt. A running jump over the front guard and a Dive Strike into the middle one split a pack; **lost
+  runs** add a pack behind the first (up to 3 packs in all).
+- **Breakable walls** (see Hearts, pits and lost runs) are the maze's shortcuts and secrets; every hidden section in
+  chapters 1 to 4 is a breakable wall. Every level draws its breakable walls before its foes, so a foe stays visible
+  inside an opened wall.
+- **Grid legend** (`tools/levels/maze_grid.py`; `make_chapter4.py`'s `grid_level` turns a grid into a scene; 64px per
   cell, cells counted from the top-left):
 
   | Cell | Meaning | Cell | Meaning |
