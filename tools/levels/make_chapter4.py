@@ -611,6 +611,38 @@ LEVELS = {
       ("samurai", "SamuraiGate", 6560, "FloorC"), ("archer", "ArcherGate", 6780, "FloorC")],
     "goal": (6900, "FloorC"),
   },
+  # The first prison level, where the lever is taught: from the start the only way on is the iron gate beside its lever.
+  # The lit way runs right along the top band, down the shaft, right through the guard pack, down the far shaft and
+  # back left along the bottom to the gate. Wrong turns pay off and skip the pack: left from the foot of the first shaft
+  # (or through the side tunnel above it), the dark end of the middle band drops either to the bottom band's far side,
+  # through the shortcut wall to the gate, or into the lower tunnel, which drops into the bottom band.
+  "level_4_4.tscn": {
+    "root": "UnderTheTemple", "title": "Under the Temple", "darkness": 0.4, "facings": [-1], "hides": ["shortcut"],
+    "grid": [
+      "############################################################",
+      "#..............I..........................##################",
+      "#..............I..........................##################",
+      "#..S.o...s...L.I........n........a....o...##################",
+      "########################################..##################",
+      "##################........................##################",
+      "##################........................##################",
+      "##################........................##################",
+      "##################..####################..##################",
+      "#.........................................................##",
+      "#.........................................................##",
+      "#..............m...........................o...PPP....o...##",
+      "##..######..############################################..##",
+      "##..####..................................................##",
+      "##..####..................................................##",
+      "##..####............n.........c...........................##",
+      "##..########################################..##########..##",
+      "#........................B................................##",
+      "#........................B................................##",
+      "#........................B................................##",
+      "#.....................s..B..Go.s...m.........a.......o....##",
+      "############################################################",
+    ],
+  },
 }
 
 # Grid test fixtures, by path from the project root: built with the same generator as the prison levels.

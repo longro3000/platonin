@@ -1,5 +1,5 @@
 # ABOUTME: Integration tests for the layout rules every level follows, chapter 1's difficulty, chapter 2's tiers,
-# ABOUTME: chapter 3's forest, and chapter 4's mountain temple.
+# ABOUTME: chapter 3's forest, and chapter 4's mountain temple and the prison under it.
 # Every level: its chapter's backdrop, the HUD, goal right of the spawn, fair enemy posts, near-end movers, the sky.
 # Chapter 4: hook trees to stand on and drop from, monks, and swings the Hook must make.
 extends GutTest
@@ -84,11 +84,18 @@ func _post_of(enemy: Enemy) -> Vector2:
 	return enemy.position
 
 
+## A prison maze's rock lies on the grid, so its rope ninjas' swings end at a standing ninja's height or up to this much
+## higher (make_chapter4.py's grid_level holds them to it).
+const GRID_SWING_SLACK := 32.0
+
+
 ## The platform an enemy stands on (a still one, or a moving one it rides), or under a rope ninja's swing; or null.
 func _floor_of(level: Level, enemy: Enemy) -> Platform:
 	var post := _post_of(enemy)
+	var slack := GRID_SWING_SLACK if enemy is RopeNinja and not level.maze_rows.is_empty() else 0.0
 	for platform in _platforms(level):
-		if is_equal_approx(post.y + 16.0, _top(platform)) \
+		var under := _top(platform) - (post.y + 16.0)
+		if (is_equal_approx(under, 0.0) or (under > 0.0 and under <= slack)) \
 				and post.x > _left(platform) and post.x < _right(platform):
 			return platform
 	return null
@@ -114,12 +121,16 @@ func test_title_of_reads_each_level_title_without_playing_it() -> void:
 func test_every_level_uses_its_chapter_s_backdrop_and_the_shared_hud() -> void:
 	for path in _all_levels():
 		var level := _open(path)
-		assert_eq(level.get_node("Backdrop").scene_file_path, level.chapter.backdrop, path)
+		# The prison's mazes lie under the temple, behind the prison backdrop (see the prison's rules).
+		var backdrop := PRISON_BACKDROP if PRISON_LEVELS.has(path) else level.chapter.backdrop
+		assert_eq(level.get_node("Backdrop").scene_file_path, backdrop, path)
 		assert_eq(level.get_node("HUD").scene_file_path, "res://scenes/hud.tscn", path)
 
 
 func test_goal_is_right_of_the_spawn_and_inside_the_camera() -> void:
 	for path in _all_levels():
+		if PRISON_LEVELS.has(path):
+			continue  # a prison maze's goal may be anywhere in it: test_prison_levels_are_enclosed_in_prison_rock
 		var level := _open(path)
 		var camera: Camera2D = level.get_node("Player/Camera2D")
 		assert_gt(level.goal.position.x, level.spawn_point.position.x + 1000.0, path)
@@ -376,6 +387,8 @@ func test_crumbling_floors_bridge_a_gap_between_floors_at_their_height() -> void
 
 func test_extra_foes_fit_beside_their_originals_in_every_level() -> void:
 	for path in _all_levels():
+		if PRISON_LEVELS.has(path):
+			continue  # guard levels bring packs instead: test_extra_packs_land_on_the_floor_inside_the_first_prison
 		Progress.clear()
 		for i in 20:
 			Progress.add_extra_foe(path, 20)
@@ -659,6 +672,15 @@ func _chapter_four() -> Chapter:
 	return load(CHAPTER_FOUR_PATH)
 
 
+## Chapter 4's temple levels, laid out left to right among hook trees: every level before the prison's.
+func _temple_levels() -> PackedStringArray:
+	var paths := PackedStringArray()
+	for path in _chapter_four().levels:
+		if not PRISON_LEVELS.has(path):
+			paths.append(path)
+	return paths
+
+
 func _widest_gap_without_the_hook(drop: float) -> float:
 	if not _no_hook_gaps.has(drop):
 		var tuning := _player_tuning()
@@ -847,8 +869,8 @@ func test_shipped_chapter_four_is_the_mountain_temple() -> void:
 	assert_eq(campaign.chapters[-1], four, "the campaign climbs on to the temple")
 
 
-func test_every_chapter_four_level_has_hook_trees_monks_and_a_swing_to_make() -> void:
-	for path in _chapter_four().levels:
+func test_every_temple_level_has_hook_trees_monks_and_a_swing_to_make() -> void:
+	for path in _temple_levels():
 		var level := _open(path)
 		assert_gt(_children_of_type(level, HookTree).size(), 0, "%s has a hook tree" % path)
 		assert_gt(_children_of_type(level, TempleMonk).size(), 0, "%s has a temple monk" % path)
@@ -937,11 +959,12 @@ func test_hook_points_are_spaced_for_a_swing() -> void:
 			assert_lte(points[-1].distance_to(landing), reach, label + ": the last point is in reach of the far side")
 
 
-func test_chapter_four_floors_are_temple_stone_or_cave() -> void:
+func test_chapter_four_floors_are_temple_stone_or_cave_and_the_prison_s_prison_stone() -> void:
 	var allowed := [Platform.Style.TEMPLE, Platform.Style.STONE, Platform.Style.CAVE]
 	for path in _chapter_four().levels:
+		var styles := [Platform.Style.PRISON] if PRISON_LEVELS.has(path) else allowed
 		for platform in _platforms(_open(path)):
-			assert_has(allowed, platform.style, "%s: %s" % [path, platform.name])
+			assert_has(styles, platform.style, "%s: %s" % [path, platform.name])
 
 
 func test_chapter_four_never_has_fewer_enemies_level_after_level() -> void:
@@ -1052,3 +1075,272 @@ func test_into_the_mountain_brings_more_foes_than_the_great_stage() -> void:
 		return
 	var great_stage := _enemies(_open(GREAT_STAGE_PATH)).size()
 	assert_gt(_enemies(level).size(), great_stage, "more foes than 4-2's %d" % great_stage)
+
+
+# --- chapter 4's prison: mazes drawn as text grids ---
+
+## The prison levels: the chapter 4 levels after 4-3, each a maze drawn as a text grid.
+const PRISON_LEVELS := ["res://scenes/levels/level_4_4.tscn"]
+## The first prison level, where the lever is taught.
+const FIRST_PRISON_PATH := "res://scenes/levels/level_4_4.tscn"
+const PRISON_BACKDROP := "res://scenes/prison_backdrop.tscn"
+## One grid character is a CELL x CELL square.
+const CELL := 64.0
+## One screen: the viewport, in pixels.
+const SCREEN := Vector2(1280.0, 720.0)
+## The main path has a lit lantern for every this many screens of maze, and one this close to the goal's foot.
+const SCREENS_PER_LANTERN := 2.0
+const GOAL_LIGHT := 160.0
+## A goal's origin stands this far above the floor under it.
+const GOAL_RISE := 56.0
+## No two levers stand closer than a katana arc, so one swing never pulls two and every gate is seen opening.
+const KATANA_ARC := 120.0
+
+
+## The maze's bounds: its grid's cells from the top-left.
+func _maze_bounds(level: Level) -> Rect2:
+	return Rect2(0.0, 0.0, level.maze_rows[0].length() * CELL, level.maze_rows.size() * CELL)
+
+
+## True when solid prison rock (not a one-way ledge) covers point.
+func _prison_rock_at(level: Level, point: Vector2) -> bool:
+	return _platforms(level).any(func(p: Platform) -> bool:
+		return p.style == Platform.Style.PRISON and not p.one_way and _rect_of(p).has_point(point))
+
+
+## Everything solid a guard could stand in: rock and ledges, unbroken breakable walls and closed iron gates.
+func _solid_rects(level: Level) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for platform in _platforms(level):
+		rects.append(_rect_of(platform))
+	for wall: BreakableWall in _children_of_type(level, BreakableWall):
+		rects.append(Rect2(wall.global_position - wall.size / 2.0, wall.size))
+	for gate: IronGate in _children_of_type(level, IronGate):
+		rects.append(gate.world_rect())
+	return rects
+
+
+## The first pack's guards, as Level brings extra packs behind them: the pack of the first guard in the tree.
+func _first_pack(level: Level) -> Array[PrisonGuard]:
+	var guards: Array[PrisonGuard] = []
+	guards.assign(_children_of_type(level, PrisonGuard))
+	if guards.is_empty():
+		return guards
+	var first := guards[0].pack
+	return guards.filter(func(guard: PrisonGuard) -> bool: return guard.pack == first)
+
+
+## The open cells of a maze (anything but rock: a wall breaks and a gate opens), with blocked taken out.
+func _open_cells(rows: PackedStringArray, blocked: Vector2i) -> Dictionary:
+	var cells := {}
+	for row in rows.size():
+		for col in rows[row].length():
+			var cell := Vector2i(col, row)
+			if rows[row][col] != "#" and cell != blocked:
+				cells[cell] = true
+	return cells
+
+
+## True when a walk through open cells (up, down, left, right) leads from one cell to the other.
+func _connected(cells: Dictionary, from: Vector2i, to: Vector2i) -> bool:
+	var seen := {from: true}
+	var frontier: Array[Vector2i] = [from]
+	while not frontier.is_empty():
+		var cell: Vector2i = frontier.pop_back()
+		if cell == to:
+			return true
+		for step in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next: Vector2i = cell + step
+			if cells.has(next) and not seen.has(next):
+				seen[next] = true
+				frontier.append(next)
+	return false
+
+
+func _cell_of(rows: PackedStringArray, char: String) -> Vector2i:
+	for row in rows.size():
+		var col := rows[row].find(char)
+		if col >= 0:
+			return Vector2i(col, row)
+	return Vector2i(-1, -1)
+
+
+## A canvas item's z as drawn: its own z_index plus its parents' while each is relative to its parent.
+func _drawn_z(item: CanvasItem) -> int:
+	var z := 0
+	var node: Node = item
+	while node is CanvasItem:
+		z += (node as CanvasItem).z_index
+		if not (node as CanvasItem).z_as_relative:
+			break
+		node = node.get_parent()
+	return z
+
+
+func test_prison_levels_are_drawn_as_grids_under_the_prison_backdrop() -> void:
+	for path in PRISON_LEVELS:
+		assert_has(_chapter_four().levels, path, "%s is in chapter 4" % path)
+		var level := _open(path)
+		assert_false(level.maze_rows.is_empty(), "%s is drawn as a grid" % path)
+		assert_eq(level.get_node("Backdrop").scene_file_path, PRISON_BACKDROP, path)
+	for path in _chapter_four().levels:
+		if not PRISON_LEVELS.has(path):
+			assert_true(_open(path).maze_rows.is_empty(), "%s is a temple level, laid out left to right" % path)
+
+
+func test_prison_levels_are_enclosed_in_prison_rock() -> void:
+	for path in PRISON_LEVELS:
+		var level := _open(path)
+		var rows := level.maze_rows
+		var cols := rows[0].length()
+		for col in cols:
+			for row in [0, rows.size() - 1]:
+				assert_true(_prison_rock_at(level, Vector2((col + 0.5) * CELL, (row + 0.5) * CELL)),
+					"%s: prison rock at border cell %d,%d" % [path, col, row])
+		for row in rows.size():
+			for col in [0, cols - 1]:
+				assert_true(_prison_rock_at(level, Vector2((col + 0.5) * CELL, (row + 0.5) * CELL)),
+					"%s: prison rock at border cell %d,%d" % [path, col, row])
+		var camera: Camera2D = level.get_node("Player/Camera2D")
+		var limits := Rect2(camera.limit_left, camera.limit_top, camera.limit_right - camera.limit_left,
+			camera.limit_bottom - camera.limit_top)
+		assert_eq(limits, _maze_bounds(level), "%s: the camera keeps to the maze" % path)
+		assert_true(limits.has_point(level.goal.global_position), "%s: the goal is inside the maze" % path)
+		assert_gt(level.kill_y, _maze_bounds(level).end.y, "%s: the kill line is below the maze" % path)
+
+
+func test_prison_levels_have_a_guard_post_with_room_for_three_packs() -> void:
+	for path in PRISON_LEVELS:
+		var level := _open(path)
+		var pack := _first_pack(level)
+		assert_eq(pack.size(), 3, "%s: a pack of three at the guard post" % path)
+		if pack.is_empty():
+			continue
+		var facing := signf(pack[0].start_facing) if pack[0].start_facing != 0.0 else -1.0
+		var last: PrisonGuard = pack[0]
+		for guard in pack:
+			if (guard.position.x - last.position.x) * facing < 0.0:
+				last = guard
+		var far_x := last.position.x - facing * 2.0 * Level.PACK_STRIDE
+		var span := Rect2(minf(last.position.x, far_x) - PLAYER_HALF_WIDTH, last.position.y - STANDING_HEIGHT,
+			absf(far_x - last.position.x) + 2.0 * PLAYER_HALF_WIDTH, 2.0 * STANDING_HEIGHT)
+		var floor := _floor_at(level, last.position.x, last.position.y + STANDING_HEIGHT)
+		assert_not_null(floor, "%s: the guard post has a still floor" % path)
+		if floor:
+			assert_true(_left(floor) <= span.position.x and span.end.x <= _right(floor),
+				"%s: %s's floor runs on %.0fpx behind the pack (it spans %.0f..%.0f)" % [path, floor.name,
+				2.0 * Level.PACK_STRIDE, _left(floor), _right(floor)])
+		for rect in _solid_rects(level):
+			assert_false(rect.intersects(span.grow(-1.0)), "%s: nothing solid behind the pack at guard height (%s)" % [
+				path, rect])
+
+
+func test_prison_levels_light_the_main_path() -> void:
+	for path in PRISON_LEVELS:
+		var level := _open(path)
+		var lanterns := level.get_tree().get_nodes_in_group(&"lanterns").filter(func(node: Node) -> bool:
+			return level.is_ancestor_of(node))
+		var screens := _maze_bounds(level).get_area() / (SCREEN.x * SCREEN.y)
+		assert_gte(float(lanterns.size()), screens / SCREENS_PER_LANTERN,
+			"%s: a lantern per %d screens of maze (%.1f screens)" % [path, SCREENS_PER_LANTERN, screens])
+		var goal_foot := level.goal.global_position + Vector2(0.0, GOAL_RISE)
+		assert_true(lanterns.any(func(lantern: Node2D) -> bool:
+			return lantern.global_position.distance_to(goal_foot) <= GOAL_LIGHT), "%s: a lantern lights the goal" % path)
+
+
+func test_prison_levels_offer_more_than_one_route() -> void:
+	for path in PRISON_LEVELS:
+		var rows := _open(path).maze_rows
+		var start := _cell_of(rows, "S")
+		var goal := _cell_of(rows, "G")
+		assert_true(_connected(_open_cells(rows, Vector2i(-1, -1)), start, goal), "%s: the goal is reachable" % path)
+		var cut_by := []
+		for cell: Vector2i in _open_cells(rows, Vector2i(-1, -1)):
+			if cell != start and cell != goal and not _connected(_open_cells(rows, cell), start, goal):
+				cut_by.append(cell)
+		assert_eq(cut_by, [], "%s: no single cell cuts the start off from the goal" % path)
+
+
+func test_the_first_lever_sits_beside_its_gate() -> void:
+	var level := _open(FIRST_PRISON_PATH)
+	var levers := _children_of_type(level, Lever)
+	assert_gt(levers.size(), 0, "4-4 teaches the lever")
+	if levers.is_empty():
+		return
+	var lever: Lever = levers[0]
+	var gate := lever.get_node_or_null(lever.gate) as IronGate
+	assert_not_null(gate, "its lever opens a gate")
+	if gate == null:
+		return
+	var camera: Camera2D = level.get_node("Player/Camera2D")
+	var both := gate.world_rect().expand(lever.global_position)
+	var view := SCREEN / camera.zoom
+	assert_true(both.size.x <= view.x and both.size.y <= view.y,
+		"the lever and its gate fit in one view (%s in %s)" % [both.size, view])
+
+
+func test_prison_levers_stand_a_katana_arc_apart() -> void:
+	for path in PRISON_LEVELS:
+		var levers := _children_of_type(_open(path), Lever)
+		assert_gt(levers.size(), 0, "%s has a lever" % path)
+		for i in levers.size():
+			for j in range(i + 1, levers.size()):
+				var gap: float = (levers[i] as Lever).global_position.distance_to((levers[j] as Lever).global_position)
+				assert_gte(gap, KATANA_ARC, "%s: %s and %s" % [path, levers[i].name, levers[j].name])
+
+
+func test_every_prison_guard_belongs_to_a_named_pack() -> void:
+	for path in PRISON_LEVELS:
+		var guards := _children_of_type(_open(path), PrisonGuard)
+		assert_gt(guards.size(), 0, "%s has guards" % path)
+		for guard: PrisonGuard in guards:
+			assert_ne(guard.pack, &"", "%s: %s has a pack" % [path, guard.name])
+
+
+func test_prison_levels_hide_a_shortcut_behind_a_breakable_wall() -> void:
+	for path in PRISON_LEVELS:
+		var walls := _children_of_type(_open(path), BreakableWall).filter(func(wall: BreakableWall) -> bool:
+			return wall.hides == &"shortcut")
+		assert_gt(walls.size(), 0, "%s: a breakable wall opens a shortcut" % path)
+
+
+func test_foes_stay_visible_inside_the_first_prison_s_opened_shortcut_wall() -> void:
+	var level := _open(FIRST_PRISON_PATH)
+	var walls := _children_of_type(level, BreakableWall).filter(func(wall: BreakableWall) -> bool:
+		return wall.hides == &"shortcut")
+	assert_gt(walls.size(), 0, "4-4 has a shortcut wall")
+	var children := level.get_children()
+	for wall: BreakableWall in walls:
+		for i in BreakableWall.HITS_TO_BREAK:
+			wall.take_strike(2, 1.0, &"slash")
+		assert_true(wall.is_broken(), "%s breaks" % wall.name)
+		var inside: CanvasItem = wall.get_node("Inside")
+		assert_true(inside.is_visible_in_tree(), "%s shows its dark inside" % wall.name)
+		for foe in _enemies(level):
+			var over := _drawn_z(foe) > _drawn_z(inside) \
+				or (_drawn_z(foe) == _drawn_z(inside) and children.find(foe) > children.find(wall))
+			assert_true(over, "%s draws over %s's inside" % [foe.name, wall.name])
+
+
+func test_extra_packs_land_on_the_floor_inside_the_first_prison() -> void:
+	Progress.clear()
+	for lost_run in 2:
+		Progress.add_extra_foe(FIRST_PRISON_PATH, Level.MAX_EXTRA_PACKS)
+	var level: Level = load(FIRST_PRISON_PATH).instantiate()
+	add_child(level)
+	await wait_physics_frames(2)
+	var extras := _children_of_type(level, PrisonGuard).filter(func(guard: PrisonGuard) -> bool:
+		return String(guard.pack).contains("+"))
+	assert_eq(extras.size(), 2 * 3, "two lost runs bring two more packs of three")
+	var bounds := _maze_bounds(level)
+	for extra: PrisonGuard in extras:
+		var foot := extra.position + Vector2(0.0, STANDING_HEIGHT)
+		var floor := _floor_at(level, foot.x, foot.y)
+		assert_not_null(floor, "%s stands on a still floor" % extra.name)
+		if floor:
+			assert_true(_left(floor) < foot.x - PLAYER_HALF_WIDTH and foot.x + PLAYER_HALF_WIDTH < _right(floor),
+				"%s stands wholly on %s" % [extra.name, floor.name])
+		assert_true(bounds.grow(-CELL).has_point(extra.position), "%s is inside the maze's enclosure" % extra.name)
+		assert_false(_inside_world(extra), "%s is not inside rock" % extra.name)
+	level.free()
+	Progress.clear()

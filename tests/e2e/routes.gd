@@ -225,6 +225,13 @@ const ROUTES := {
 		"dashes": [{"x": 4490.0, "on": "CaveB", "log": "LogCaveB", "when": 0.583}],
 		"springs": [{"bamboo": "BambooOut", "land": "FloorC"}],
 	},
+	"res://scenes/levels/level_4_4.tscn": {
+		# Right along the top band through the lever's gate and down the shaft, right through the guard pack and down
+		# the far shaft, then back left along the bottom band (Rock16) to the gate. The shortcut side's samurai, the
+		# middle band's monk and the lower tunnel's rope ninja wait off the lit way.
+		"turns": [{"on": "Rock16", "x": 3500.0, "dir": -1}],
+		"off_route": ["Samurai2", "Monk1", "Ninja2"],
+	},
 }
 
 
