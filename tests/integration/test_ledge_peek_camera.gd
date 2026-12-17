@@ -106,3 +106,13 @@ func test_at_the_maze_floor_under_a_shaft_it_keeps_hopmaru_in_view() -> void:
 	assert_true(level.player.is_on_floor())
 	var from_him := camera.get_screen_center_position().y - level.player.global_position.y
 	assert_gte(from_him, -LedgePeek.new().max_peek - 1.0, "the view stays within a peek of Hopmaru (%.0fpx)" % from_him)
+
+
+func test_before_a_walkway_overhead_in_a_limit_held_view_it_looks_up_only_as_far_as_its_most() -> void:
+	# 3-1: before CanopyLog (top 480) over FloorA (760), the camera's bottom limit already holds the view about 84px
+	# above Hopmaru, so the peek up at the walkway adds only what is left of its most: about 76px of the 88px it would
+	# otherwise take.
+	var camera := await _stand_in("res://scenes/levels/level_3_1.tscn", 850.0, 760.0)
+	assert_almost_eq(camera.peek_offset, -75.5, 2.0, "the walkway peek, trimmed to what is left")
+	var from_him := camera.get_screen_center_position().y - level.player.global_position.y
+	assert_almost_eq(from_him, -LedgePeek.new().max_peek, 2.0, "the view ends up its most above him")

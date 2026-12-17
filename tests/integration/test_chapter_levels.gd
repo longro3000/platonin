@@ -1101,6 +1101,8 @@ const GOAL_LIGHT := 160.0
 const GOAL_RISE := 56.0
 ## No two levers stand closer than a katana arc, so one swing never pulls two and every gate is seen opening.
 const KATANA_ARC := 120.0
+## A lever is mounted this far above the floor of its cell.
+const LEVER_RISE := 32.0
 
 
 ## The maze's bounds: its grid's cells from the top-left.
@@ -1381,7 +1383,8 @@ func test_every_guard_post_in_a_prison_level_can_be_bypassed() -> void:
 
 
 func test_every_breakable_wall_in_a_prison_level_can_be_bypassed() -> void:
-	# A wall that hides the gate is the gate's door, so it is the one wall with no way around it.
+	# A wall that hides the gate is the gate's door, so it is the one wall with no way around it: it must stand in the
+	# only way to the gate.
 	for path in PRISON_LEVELS:
 		var level := _open(path)
 		var rows := level.maze_rows
@@ -1390,6 +1393,13 @@ func test_every_breakable_wall_in_a_prison_level_can_be_bypassed() -> void:
 		var unbypassed := _unbypassed_walls(rows).filter(func(wall: Dictionary) -> bool:
 			return not wall.keys().any(func(cell: Vector2i) -> bool: return gate_walls.has(cell)))
 		assert_eq(unbypassed, [] as Array[Dictionary], "%s: another way leads around every breakable wall" % path)
+		for wall: BreakableWall in _children_of_type(level, BreakableWall):
+			if wall.hides != &"gate":
+				continue
+			var closed := _cells_of_wall(wall)
+			closed.erase(_cell_of(rows, "G"))  # the wall's face reaches over the goal; shut only the wall itself
+			assert_false(_reaches_goal(rows, closed), "%s: %s, hiding the gate, stands in the only way to it" % [
+				path, wall.name])
 
 
 func test_the_first_lever_sits_beside_its_gate() -> void:
@@ -1410,14 +1420,42 @@ func test_the_first_lever_sits_beside_its_gate() -> void:
 		"the lever and its gate fit in one view (%s in %s)" % [both.size, view])
 
 
+## Where a grid's levers stand: mounted at a slash's height over their cell's floor, as make_chapter4.py places them.
+func _grid_lever_points(rows: PackedStringArray) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	for row in rows.size():
+		for col in rows[row].length():
+			if rows[row][col] == "L":
+				points.append(Vector2((col + 0.5) * CELL, (row + 1) * CELL - LEVER_RISE))
+	return points
+
+
+## The pairs of levers (by index) closer than a katana arc, where one swing would pull both.
+func _levers_too_close(points: Array[Vector2]) -> Array[Vector2i]:
+	var pairs: Array[Vector2i] = []
+	for i in points.size():
+		for j in range(i + 1, points.size()):
+			if points[i].distance_to(points[j]) < KATANA_ARC:
+				pairs.append(Vector2i(i, j))
+	return pairs
+
+
+func test_the_lever_spacing_rule_catches_two_levers_within_a_katana_arc() -> void:
+	var side_by_side := PackedStringArray(["##########", "#S.LL...G#", "##########"])
+	var spaced := PackedStringArray(["##########", "#SL....LG#", "##########"])
+	assert_eq(_levers_too_close(_grid_lever_points(side_by_side)), [Vector2i(0, 1)] as Array[Vector2i],
+		"levers a cell apart are within one swing")
+	assert_eq(_levers_too_close(_grid_lever_points(spaced)), [] as Array[Vector2i], "levers far apart are not")
+
+
 func test_prison_levers_stand_a_katana_arc_apart() -> void:
 	for path in PRISON_LEVELS:
 		var levers := _children_of_type(_open(path), Lever)
 		assert_gt(levers.size(), 0, "%s has a lever" % path)
-		for i in levers.size():
-			for j in range(i + 1, levers.size()):
-				var gap: float = (levers[i] as Lever).global_position.distance_to((levers[j] as Lever).global_position)
-				assert_gte(gap, KATANA_ARC, "%s: %s and %s" % [path, levers[i].name, levers[j].name])
+		var points: Array[Vector2] = []
+		for lever: Lever in levers:
+			points.append(lever.global_position)
+		assert_eq(_levers_too_close(points), [] as Array[Vector2i], "%s: no two levers within a katana arc" % path)
 
 
 func test_every_prison_guard_belongs_to_a_named_pack() -> void:
@@ -1523,8 +1561,4 @@ func test_four_five_hides_its_gate_behind_a_breakable_wall() -> void:
 	var wall: BreakableWall = walls[0]
 	assert_true(Rect2(wall.global_position - wall.size / 2.0, wall.size).has_point(level.goal.global_position),
 		"the gate stands behind the wall's face, hidden until it breaks")
-	var rows := level.maze_rows
-	var closed := _gate_wall_cells(level)
-	closed.erase(_cell_of(rows, "G"))
-	assert_true(_reaches_goal(rows, {}), "the gate is reachable once the wall breaks")
-	assert_false(_reaches_goal(rows, closed), "the wall stands in the only way to the gate")
+	assert_true(_reaches_goal(level.maze_rows, {}), "the gate is reachable once the wall breaks")

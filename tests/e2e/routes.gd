@@ -233,8 +233,8 @@ const ROUTES := {
 		"off_route": ["Samurai2", "Monk1", "Ninja2"],
 	},
 	"res://scenes/levels/level_4_5.tscn": {
-		# Right along the top band (Rock4, then Rock5), jumping the hole into the dark band, through the guard pack and
-		# down the far drop; left along the landing band (Rock10) and down the deep drop; left along the bottom (Rock17)
+		# Right along the top band (Rock4, then Rock5), jumping over the hole that drops to the dark band, through the guard
+		# pack and down the far drop; left along the landing band (Rock10) and down the deep drop; left along the bottom (Rock17)
 		# to pull the lever (the camera pans to its far gate), up the wall-jump shaft beside it, and right along the goal
 		# band (Rock14) through the risen gate to the wall the goal hides behind. The dark band's ninja and samurai, and
 		# the dark tunnels' monk, ninja and samurai, wait off the lit way.

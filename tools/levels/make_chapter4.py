@@ -663,8 +663,8 @@ LEVELS = {
   # whose gate is far off up in the goal band (the camera pans to it); then up the wall-jump shaft beside the lever
   # into the goal band, right through the risen gate to the cracked wall the gate hides behind. Both drops are wide
   # enough to fall clear of their walls. Two routes rejoin at the far drop: dropping into the hole leads along the dark
-  # band under the pack, through the shortcut wall and a lever's gate beside it. Falling down the far drop, the dark
-  # tunnel off it to the left drops into another that leads back out over the deep drop.
+  # band under the pack and through the shortcut wall. Falling down the far drop, the dark tunnel off it to the left
+  # drops into another that leads back out over the deep drop.
   "level_4_5.tscn": {
     "root": "LowerCells", "title": "The Lower Cells", "darkness": 0.6, "facings": [-1], "hides": ["shortcut", "gate"],
     "grid": [
@@ -673,9 +673,9 @@ LEVELS = {
       "#.............................................................##",
       "#..S.o........s...n.......o.............PPP...........o.......##",
       "######################.#################################......##",
-      "######################............B............I..............##",
-      "######################............B............I..............##",
-      "######################......n.....B.........L..I...s..........##",
+      "######################............B...........................##",
+      "######################............B...........................##",
+      "######################......n.....B................s..........##",
       "########################################################......##",
       "####..........................................................##",
       "####..........................................................##",
