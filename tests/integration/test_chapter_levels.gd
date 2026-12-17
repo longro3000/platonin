@@ -1,7 +1,10 @@
 # ABOUTME: Integration tests for the layout rules every level follows, chapter 1's difficulty, chapter 2's tiers,
 # ABOUTME: chapter 3's forest, and chapter 4's mountain temple and the prison under it.
-# Every level: its chapter's backdrop, the HUD, goal right of the spawn, fair enemy posts, near-end movers, the sky.
-# Chapter 4: hook trees to stand on and drop from, monks, and swings the Hook must make.
+# Every level: its chapter's backdrop, the HUD, goal right of the spawn, fair enemy posts, near-end movers, the sky; a
+# prison maze instead has the prison backdrop and its goal anywhere inside the rock that encloses it.
+# Chapter 4's temple: hook trees to stand on and drop from, monks, and swings the Hook must make. Its prison: mazes drawn
+# as grids, a guard post with room for three packs, lit lanterns, a lever beside its gate, a way around every guard
+# post and breakable wall, and extra packs that land on the floor.
 extends GutTest
 
 const CHAPTER_PATH := "res://resources/chapter_1.tres"
@@ -1130,15 +1133,76 @@ func _first_pack(level: Level) -> Array[PrisonGuard]:
 	return guards.filter(func(guard: PrisonGuard) -> bool: return guard.pack == first)
 
 
-## The open cells of a maze (anything but rock: a wall breaks and a gate opens), with blocked taken out.
-func _open_cells(rows: PackedStringArray, blocked: Vector2i) -> Dictionary:
+## The open cells of a maze (anything but rock: a wall breaks and a gate opens), with the closed cells taken out.
+func _open_cells(rows: PackedStringArray, closed: Dictionary) -> Dictionary:
 	var cells := {}
 	for row in rows.size():
 		for col in rows[row].length():
 			var cell := Vector2i(col, row)
-			if rows[row][col] != "#" and cell != blocked:
+			if rows[row][col] != "#" and not closed.has(cell):
 				cells[cell] = true
 	return cells
+
+
+## True when the goal can still be reached from the start with the closed cells shut.
+func _reaches_goal(rows: PackedStringArray, closed: Dictionary) -> bool:
+	return _connected(_open_cells(rows, closed), _cell_of(rows, "S"), _cell_of(rows, "G"))
+
+
+## Each guard post (a run of P along a row), as the cells it closes: its own and every open cell straight above them up
+## to the rock, since a pack holds its corridor's whole height (shutting only the floor row would leave the rows over
+## the guards' heads as a way "around" them).
+func _guard_posts(rows: PackedStringArray) -> Array[Dictionary]:
+	var posts: Array[Dictionary] = []
+	for row in rows.size():
+		var col := 0
+		while col < rows[row].length():
+			if rows[row][col] != "P":
+				col += 1
+				continue
+			var post := {}
+			while col < rows[row].length() and rows[row][col] == "P":
+				var above := row
+				while above >= 0 and rows[above][col] != "#":
+					post[Vector2i(col, above)] = true
+					above -= 1
+				col += 1
+			posts.append(post)
+	return posts
+
+
+## Each breakable wall (cells of B touching each other), as the cells it closes.
+func _breakable_walls(rows: PackedStringArray) -> Array[Dictionary]:
+	var walls: Array[Dictionary] = []
+	var seen := {}
+	for row in rows.size():
+		for col in rows[row].length():
+			var start := Vector2i(col, row)
+			if rows[row][col] != "B" or seen.has(start):
+				continue
+			var wall := {start: true}
+			var frontier: Array[Vector2i] = [start]
+			while not frontier.is_empty():
+				var cell: Vector2i = frontier.pop_back()
+				for step in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var next: Vector2i = cell + step
+					if next.y >= 0 and next.y < rows.size() and next.x >= 0 and next.x < rows[next.y].length() \
+							and rows[next.y][next.x] == "B" and not wall.has(next):
+						wall[next] = true
+						frontier.append(next)
+			seen.merge(wall)
+			walls.append(wall)
+	return walls
+
+
+## The guard posts with no way around them: shut, they cut the start off from the goal.
+func _unbypassed_posts(rows: PackedStringArray) -> Array[Dictionary]:
+	return _guard_posts(rows).filter(func(post: Dictionary) -> bool: return not _reaches_goal(rows, post))
+
+
+## The breakable walls with no way around them: shut, they cut the start off from the goal.
+func _unbypassed_walls(rows: PackedStringArray) -> Array[Dictionary]:
+	return _breakable_walls(rows).filter(func(wall: Dictionary) -> bool: return not _reaches_goal(rows, wall))
 
 
 ## True when a walk through open cells (up, down, left, right) leads from one cell to the other.
@@ -1248,17 +1312,30 @@ func test_prison_levels_light_the_main_path() -> void:
 			return lantern.global_position.distance_to(goal_foot) <= GOAL_LIGHT), "%s: a lantern lights the goal" % path)
 
 
-func test_prison_levels_offer_more_than_one_route() -> void:
+func test_the_bypass_rules_catch_a_maze_that_is_one_bent_corridor() -> void:
+	# One corridor, three rows tall, bent back on itself: the pack and the wall stand in the only way through.
+	var through_a_pack := PackedStringArray(["##########", "#S.......#", "#........#", "#..PPP...#", "#######..#",
+		"#........#", "#........#", "#G.......#", "##########"])
+	var through_a_wall := PackedStringArray(["##########", "#S..B....#", "#...B....#", "#...B....#", "#######..#",
+		"#........#", "#........#", "#G.......#", "##########"])
+	assert_true(_reaches_goal(through_a_pack, {}), "the corridor leads to the goal")
+	assert_eq(_unbypassed_posts(through_a_pack).size(), 1, "its pack can't be gone around")
+	assert_eq(_unbypassed_walls(through_a_wall).size(), 1, "its wall can't be gone around")
+
+
+func test_every_guard_post_in_a_prison_level_can_be_bypassed() -> void:
 	for path in PRISON_LEVELS:
 		var rows := _open(path).maze_rows
-		var start := _cell_of(rows, "S")
-		var goal := _cell_of(rows, "G")
-		assert_true(_connected(_open_cells(rows, Vector2i(-1, -1)), start, goal), "%s: the goal is reachable" % path)
-		var cut_by := []
-		for cell: Vector2i in _open_cells(rows, Vector2i(-1, -1)):
-			if cell != start and cell != goal and not _connected(_open_cells(rows, cell), start, goal):
-				cut_by.append(cell)
-		assert_eq(cut_by, [], "%s: no single cell cuts the start off from the goal" % path)
+		assert_true(_reaches_goal(rows, {}), "%s: the goal is reachable" % path)
+		assert_gt(_guard_posts(rows).size(), 0, "%s has a guard post" % path)
+		assert_eq(_unbypassed_posts(rows), [] as Array[Dictionary], "%s: another way leads around every guard post" % path)
+
+
+func test_every_breakable_wall_in_a_prison_level_can_be_bypassed() -> void:
+	for path in PRISON_LEVELS:
+		var rows := _open(path).maze_rows
+		assert_gt(_breakable_walls(rows).size(), 0, "%s has a breakable wall" % path)
+		assert_eq(_unbypassed_walls(rows), [] as Array[Dictionary], "%s: another way leads around every breakable wall" % path)
 
 
 func test_the_first_lever_sits_beside_its_gate() -> void:

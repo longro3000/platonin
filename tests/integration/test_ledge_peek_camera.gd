@@ -1,5 +1,6 @@
 # ABOUTME: Integration tests for the level camera's ledge peek: once he stands still it looks down past a ledge he faces
-# ABOUTME: or up at a walkway ahead (even a one-way one over him), never at a wall he hugs, a tunnel ceiling or as he stops.
+# ABOUTME: or up at a walkway ahead, never at a wall he hugs, a tunnel ceiling over him, or right as he stops; still shakes.
+# A one-way ledge over his head is a walkway he can jump up through, so the camera still peeks up at it.
 extends GutTest
 
 ## Long enough to stand still past the dwell and for the peek to ease almost all the way to its target.
