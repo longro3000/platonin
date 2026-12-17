@@ -1,10 +1,16 @@
 # ABOUTME: Integration tests for lost runs in a level with prison guards: each lost run brings another pack of guards
-# ABOUTME: behind the first (up to three packs), the samurai gains no copy, and a guardless level keeps its old rule.
+# ABOUTME: behind the first (up to three packs) that keeps clear of it, the samurai gains no copy, guardless levels don't.
 extends GutTest
 
 const GUARD_LEVEL := "res://tests/fixtures/guard_level.tscn"
 const MAIN_PATH := "res://scenes/main.tscn"
 const PACK_STRIDE := 160.0
+## No two living guards ever stand closer than this, whichever packs they belong to.
+const MIN_GUARD_GAP := 32.0
+## Where Hopmaru stands on the fixture's floor: left of both packs (after one lost run) and in sight of all six guards.
+const HOPMARU_SPOT := Vector2(1060, 664)
+## Physics frames to watch the packs chase him: about 3s.
+const CHASE_FRAMES := 180
 
 var level: Level
 var fresh: Level
@@ -125,3 +131,66 @@ func test_extra_packs_take_their_own_turns() -> void:
 	assert_true(GuardPack.may_strike(second.packmates().map(func(mate: PrisonGuard) -> EnemyBrain.State:
 		return mate.brain.state)), "pack 2 does not wait on pack 1's turn")
 	assert_false(second.packmates().has(first))
+
+
+func _living_guards(of: Level) -> Array[PrisonGuard]:
+	return _guards(of).filter(func(guard: PrisonGuard) -> bool: return not guard.health.is_dead())
+
+
+## The smallest gap between any two living guards in the level.
+func _closest_guards(of: Level) -> float:
+	var guards := _living_guards(of)
+	var closest := INF
+	for i in guards.size():
+		for j in range(i + 1, guards.size()):
+			closest = minf(closest, guards[i].global_position.distance_to(guards[j].global_position))
+	return closest
+
+
+func _pack(of: Level, pack: StringName) -> Array[PrisonGuard]:
+	return _living_guards(of).filter(func(guard: PrisonGuard) -> bool: return guard.pack == pack)
+
+
+## Watches the level for frames physics frames; returns the smallest gap seen between two living guards, and counts in
+## struck how many of those frames a guard of the given pack was winding up or thrusting.
+func _watch(of: Level, frames: int, striker_pack: StringName, struck: Array[int]) -> float:
+	var closest := INF
+	for frame in frames:
+		await wait_physics_frames(1)
+		closest = minf(closest, _closest_guards(of))
+		for guard in _pack(of, striker_pack):
+			if guard.brain.state in [EnemyBrain.State.WINDUP, EnemyBrain.State.ATTACK]:
+				struck[0] += 1
+				break
+	return closest
+
+
+func test_a_second_pack_chasing_hopmaru_keeps_clear_of_the_first() -> void:
+	level = await _open(GUARD_LEVEL)
+	await _lose_runs(1)
+	level.player.unhurtable = true
+	level.player.global_position = HOPMARU_SPOT
+	var second_front := level.get_node("GuardAPack1") as PrisonGuard
+	var second_start := second_front.global_position.x
+	var struck: Array[int] = [0]
+	var closest := await _watch(level, CHASE_FRAMES, &"cell+1", struck)
+	assert_lt(second_front.global_position.x, second_start - 60.0, "the second pack chases Hopmaru")
+	assert_gte(closest, MIN_GUARD_GAP, "no guard walks into a guard of the other pack")
+	# The first pack falls; the second closes in and strikes, still keeping its spacing.
+	for guard in _pack(level, &"cell"):
+		guard.take_hit(guard.health.max_hp, 1.0)
+	closest = minf(closest, await _watch(level, CHASE_FRAMES, &"cell+1", struck))
+	assert_gt(struck[0], 0, "a guard of the second pack winds up or thrusts at Hopmaru")
+	assert_gte(closest, MIN_GUARD_GAP, "the second pack keeps its spacing as it closes in")
+	assert_eq(level.player.global_position.x, HOPMARU_SPOT.x, "Hopmaru stood his ground throughout")
+
+
+func test_a_guard_on_another_floor_does_not_stop_a_guard_walking_below_him() -> void:
+	level = await _open(GUARD_LEVEL)
+	await _lose_runs(1)
+	var walker := level.get_node("GuardA") as PrisonGuard
+	var other := level.get_node("GuardAPack1") as PrisonGuard
+	other.global_position = walker.global_position + Vector2(-20.0, -160.0)
+	assert_false(walker._path_blocked(-1.0), "a guard a floor above does not block his way")
+	other.global_position = walker.global_position + Vector2(-20.0, 0.0)
+	assert_true(walker._path_blocked(-1.0), "a guard of another pack just ahead on his floor does")

@@ -5,8 +5,9 @@ extends Enemy
 
 ## Pixels between guards standing in a pack's line.
 const GUARD_SPACING := 40.0
-## A guard stops walking toward a packmate ahead of him who is closer than this, so a chasing pack never bunches up
-## (a step is at most a few pixels, so the gap stays above 32px).
+## A guard stops walking toward any other guard ahead of him on his floor, of his pack or another, who is closer than
+## this, so a chasing pack never bunches up or walks into another pack (a step is at most a few pixels, so the gap
+## stays above 32px).
 const PACK_GAP := 36.0
 
 ## Guards with the same pack (all direct children of the same level) take turns and notice Hopmaru together.
@@ -57,28 +58,34 @@ func facing() -> float:
 	return _facing
 
 
-## Like any foe he stops at a ledge or wall; he also stops short of a packmate just ahead of him.
+## Like any foe he stops at a ledge or wall; he also stops short of any guard just ahead of him on his floor, whatever
+## his pack. Taking turns to strike stays within a pack (packmates).
 func _path_blocked(dir: float) -> bool:
-	return super._path_blocked(dir) or _packmate_ahead(dir)
+	return super._path_blocked(dir) or _guard_ahead(dir)
 
 
-func _packmate_ahead(dir: float) -> bool:
-	for mate in packmates():
-		var ahead := (mate.global_position.x - global_position.x) * dir
-		if ahead > 0.0 and ahead < PACK_GAP:
+func _guard_ahead(dir: float) -> bool:
+	for guard in other_guards():
+		var ahead := (guard.global_position.x - global_position.x) * dir
+		var same_floor := absf(guard.global_position.y - global_position.y) < _half_size.y * 2.0
+		if same_floor and ahead > 0.0 and ahead < PACK_GAP:
 			return true
 	return false
 
 
 ## The living guards beside him in the level who share his pack (not him).
 func packmates() -> Array[PrisonGuard]:
-	var mates: Array[PrisonGuard] = []
+	return other_guards().filter(func(guard: PrisonGuard) -> bool: return guard.pack == pack)
+
+
+## The living guards beside him in the level, of every pack (not him).
+func other_guards() -> Array[PrisonGuard]:
+	var guards: Array[PrisonGuard] = []
 	var parent := get_parent()
 	if parent == null:
-		return mates
+		return guards
 	for sibling in parent.get_children():
 		var guard := sibling as PrisonGuard
-		if guard and guard != self and guard.pack == pack and not guard.health.is_dead() \
-				and not guard.is_queued_for_deletion():
-			mates.append(guard)
-	return mates
+		if guard and guard != self and not guard.health.is_dead() and not guard.is_queued_for_deletion():
+			guards.append(guard)
+	return guards
