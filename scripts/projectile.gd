@@ -43,8 +43,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	# The player's body shares the world layer; its Hurtbox decides whether it gets hit.
-	if body is Player:
+	# The player's body shares the world layer; its Hurtbox decides whether it gets hit. He is known by his group, not
+	# his class: the player preloads the shuriken scene, which needs this script, so naming his class here would make a
+	# preload cycle.
+	if body.is_in_group("player"):
 		return
 	# Finish at the end of the frame, so a target hurtbox touched in the same step (e.g. a crate's)
 	# still takes the hit regardless of which signal arrives first.
