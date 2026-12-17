@@ -83,6 +83,13 @@ style = 2
 position = Vector2(2100, 760)
 height = 80.0
 
+[node name="GateBank" parent="." instance=ExtResource("21_breakable_wall")]
+position = Vector2(3010, 700)
+size = Vector2(180, 120)
+style = 3
+tile_offset = Vector2(20, 40)
+hides = &"gate"
+
 [node name="LanternStart" parent="." instance=ExtResource("5_lantern")]
 position = Vector2(160, 760)
 
@@ -121,13 +128,6 @@ width = 64.0
 position = Vector2(1100, 512)
 rope_length = 238.0
 swing_degrees = 40.0
-
-[node name="GateBank" parent="." instance=ExtResource("21_breakable_wall")]
-position = Vector2(3010, 700)
-size = Vector2(180, 120)
-style = 3
-tile_offset = Vector2(20, 40)
-hides = &"gate"
 
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
 position = Vector2(3000, 704)

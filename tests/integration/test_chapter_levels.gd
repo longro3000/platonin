@@ -1,7 +1,8 @@
 # ABOUTME: Integration tests for the layout rules every level follows, chapter 1's difficulty, chapter 2's tiers,
 # ABOUTME: chapter 3's forest, and chapter 4's mountain temple and the prison under it.
-# Every level: its chapter's backdrop, the HUD, goal right of the spawn, fair enemy posts, near-end movers, the sky; a
-# prison maze instead has the prison backdrop and its goal anywhere inside the rock that encloses it.
+# Every level: its chapter's backdrop, the HUD, goal right of the spawn, fair enemy posts, near-end movers, the sky, foes
+# drawn over an opened breakable wall's inside; a prison maze instead has the prison backdrop and its goal anywhere
+# inside the rock that encloses it.
 # Chapter 4's temple: hook trees to stand on and drop from, monks, and swings the Hook must make. Its prison: mazes drawn
 # as grids, a guard post with room for three packs, lit lanterns, a lever beside its gate in the first maze and one far
 # from its gate in the next, a way around every guard post and breakable wall (but the wall that hides a gate), a climb
@@ -1473,11 +1474,16 @@ func test_prison_levels_hide_a_shortcut_behind_a_breakable_wall() -> void:
 		assert_gt(walls.size(), 0, "%s: a breakable wall opens a shortcut" % path)
 
 
-func test_foes_stay_visible_inside_every_opened_prison_wall() -> void:
-	for path in PRISON_LEVELS:
+## Every level's breakable walls, not only the prison's: a foe chasing Hopmaru into an opened wall's chamber stays
+## drawn over its dark inside.
+func test_foes_stay_visible_inside_every_opened_wall() -> void:
+	var seen := 0
+	for path in _all_levels():
 		var level := _open(path)
 		var walls := _children_of_type(level, BreakableWall)
-		assert_gt(walls.size(), 0, "%s has a breakable wall" % path)
+		if path in PRISON_LEVELS:
+			assert_gt(walls.size(), 0, "%s has a breakable wall" % path)
+		seen += walls.size()
 		var children := level.get_children()
 		for wall: BreakableWall in walls:
 			for i in BreakableWall.HITS_TO_BREAK:
@@ -1489,6 +1495,7 @@ func test_foes_stay_visible_inside_every_opened_prison_wall() -> void:
 				var over := _drawn_z(foe) > _drawn_z(inside) \
 					or (_drawn_z(foe) == _drawn_z(inside) and children.find(foe) > children.find(wall))
 				assert_true(over, "%s: %s draws over %s's inside" % [path, foe.name, wall.name])
+	assert_gt(seen, 0, "the levels have breakable walls")
 
 
 func test_extra_packs_land_on_the_floor_inside_every_prison() -> void:

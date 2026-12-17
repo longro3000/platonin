@@ -132,6 +132,16 @@ height = 80.0
 position = Vector2(4240, 760)
 height = 80.0
 
+[node name="SecretBank" parent="." instance=ExtResource("21_breakable_wall")]
+position = Vector2(80, 728)
+size = Vector2(160, 64)
+style = 3
+tile_offset = Vector2(0, 56)
+hides = &"secret"
+
+[node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]
+position = Vector2(60, 734)
+
 [node name="LanternStart" parent="." instance=ExtResource("5_lantern")]
 position = Vector2(400, 760)
 
@@ -163,16 +173,6 @@ position = Vector2(4750, 464)
 position = Vector2(3450, 512)
 rope_length = 238.0
 swing_degrees = 40.0
-
-[node name="SecretBank" parent="." instance=ExtResource("21_breakable_wall")]
-position = Vector2(80, 728)
-size = Vector2(160, 64)
-style = 3
-tile_offset = Vector2(0, 56)
-hides = &"secret"
-
-[node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]
-position = Vector2(60, 734)
 
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
 position = Vector2(4900, 424)

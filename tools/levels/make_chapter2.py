@@ -73,6 +73,18 @@ def level(spec):
     for c in spec.get("crumbles", []):
         name, left, right, top = c
         out.append('[node name="%s" parent="." instance=ExtResource("18_crumble")]\nposition = %s\nwidth = %s.0\n' % (name, vec((left + right) / 2, top + 8), right - left))
+    # Breakable walls come before every foe in the tree, so an opened wall's dark inside is drawn under a foe who
+    # follows Hopmaru into its chamber.
+    if "secret" in spec:
+        # A breakable wall (drawn before the player, so its dark inside sits behind him) and the heart in the chamber.
+        name, left, right, top, bottom, offset = spec["secret"]["wall"]
+        out.append('[node name="%s" parent="." instance=ExtResource("21_breakable_wall")]\nposition = %s\nsize = %s\ntile_offset = %s\nhides = &"secret"\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), vec(*offset)))
+        out.append('[node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]\nposition = %s\n' % vec(*spec["secret"]["heart"]))
+    if "gate_wall" in spec:
+        # A hidden gate: a breakable wall over the chamber; the Goal comes after it, so it is drawn over the chamber's
+        # dark inside but under the wall's face until Hopmaru breaks it.
+        name, left, right, top, bottom, offset = spec["gate_wall"]
+        out.append('[node name="%s" parent="." instance=ExtResource("21_breakable_wall")]\nposition = %s\nsize = %s\ntile_offset = %s\nhides = &"gate"\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), vec(*offset)))
     for kind, name, x, on in spec["things"]:
         top = tops[on]
         left, right = spans[on]
@@ -93,16 +105,6 @@ def level(spec):
         out.append("\n".join(lines) + "\n")
     for name, x, top, bottom in spec.get("shojis", []):
         out.append('[node name="%s" parent="." instance=ExtResource("20_shoji")]\nposition = %s\nsize = %s\n' % (name, vec(x, (top + bottom) / 2), vec(32, bottom - top)))
-    if "secret" in spec:
-        # A breakable wall (drawn before the player, so its dark inside sits behind him) and the heart in the chamber.
-        name, left, right, top, bottom, offset = spec["secret"]["wall"]
-        out.append('[node name="%s" parent="." instance=ExtResource("21_breakable_wall")]\nposition = %s\nsize = %s\ntile_offset = %s\nhides = &"secret"\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), vec(*offset)))
-        out.append('[node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]\nposition = %s\n' % vec(*spec["secret"]["heart"]))
-    if "gate_wall" in spec:
-        # A hidden gate: a breakable wall over the chamber; the Goal comes after it, so it is drawn over the chamber's
-        # dark inside but under the wall's face until Hopmaru breaks it.
-        name, left, right, top, bottom, offset = spec["gate_wall"]
-        out.append('[node name="%s" parent="." instance=ExtResource("21_breakable_wall")]\nposition = %s\nsize = %s\ntile_offset = %s\nhides = &"gate"\n' % (name, vec((left + right) / 2, (top + bottom) / 2), vec(right - left, bottom - top), vec(*offset)))
     gx, on = spec["goal"]
     out.append('[node name="Goal" parent="." instance=ExtResource("4_goal")]\nposition = %s\n' % vec(gx, tops[on] - 56))
     out.append('[node name="Player" parent="." instance=ExtResource("2_player")]\n')

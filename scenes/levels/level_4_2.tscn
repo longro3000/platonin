@@ -220,6 +220,23 @@ stalk_height = 640.0
 position = Vector2(4680, 500)
 stalk_height = 500.0
 
+[node name="SecretPier" parent="." instance=ExtResource("21_breakable_wall")]
+position = Vector2(3720, 606)
+size = Vector2(120, 108)
+style = 2
+tile_offset = Vector2(20, 0)
+hides = &"secret"
+
+[node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]
+position = Vector2(3720, 634)
+
+[node name="GateCliff" parent="." instance=ExtResource("21_breakable_wall")]
+position = Vector2(6390, 600)
+size = Vector2(180, 120)
+style = 2
+tile_offset = Vector2(0, 640)
+hides = &"gate"
+
 [node name="LanternStart" parent="." instance=ExtResource("5_lantern")]
 position = Vector2(160, 760)
 
@@ -272,23 +289,6 @@ width = 64.0
 [node name="SpikesFloorEnd" parent="." instance=ExtResource("17_spikes")]
 position = Vector2(5652, 660)
 width = 64.0
-
-[node name="SecretPier" parent="." instance=ExtResource("21_breakable_wall")]
-position = Vector2(3720, 606)
-size = Vector2(120, 108)
-style = 2
-tile_offset = Vector2(20, 0)
-hides = &"secret"
-
-[node name="SecretHeart" parent="." instance=ExtResource("22_secret_heart")]
-position = Vector2(3720, 634)
-
-[node name="GateCliff" parent="." instance=ExtResource("21_breakable_wall")]
-position = Vector2(6390, 600)
-size = Vector2(180, 120)
-style = 2
-tile_offset = Vector2(0, 640)
-hides = &"gate"
 
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
 position = Vector2(6390, 604)

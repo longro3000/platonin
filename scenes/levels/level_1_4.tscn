@@ -99,6 +99,15 @@ position = Vector2(240, 600)
 [node name="LanternRampart" parent="." instance=ExtResource("5_lantern")]
 position = Vector2(950, 430)
 
+[node name="SecretWall" parent="." instance=ExtResource("17_breakable_wall")]
+position = Vector2(970, 568)
+size = Vector2(160, 64)
+tile_offset = Vector2(0, 106)
+hides = &"secret"
+
+[node name="SecretHeart" parent="." instance=ExtResource("18_secret_heart")]
+position = Vector2(1020, 574)
+
 [node name="SamuraiGate" parent="." instance=ExtResource("11_samurai")]
 position = Vector2(480, 584)
 
@@ -116,15 +125,6 @@ position = Vector2(2150, 384)
 
 [node name="GateCrate" parent="." instance=ExtResource("15_crate")]
 position = Vector2(2440, 220)
-
-[node name="SecretWall" parent="." instance=ExtResource("17_breakable_wall")]
-position = Vector2(970, 568)
-size = Vector2(160, 64)
-tile_offset = Vector2(0, 106)
-hides = &"secret"
-
-[node name="SecretHeart" parent="." instance=ExtResource("18_secret_heart")]
-position = Vector2(1020, 574)
 
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
 position = Vector2(2510, 164)

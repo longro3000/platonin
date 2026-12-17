@@ -155,6 +155,12 @@ width = 120.0
 position = Vector2(2700, 768)
 width = 120.0
 
+[node name="GateTower" parent="." instance=ExtResource("21_breakable_wall")]
+position = Vector2(4570, 460)
+size = Vector2(180, 120)
+tile_offset = Vector2(0, 100)
+hides = &"gate"
+
 [node name="LanternStart" parent="." instance=ExtResource("5_lantern")]
 position = Vector2(160, 760)
 
@@ -215,12 +221,6 @@ phase = 0.7
 [node name="ShojiCellar" parent="." instance=ExtResource("20_shoji")]
 position = Vector2(1560, 960)
 size = Vector2(32, 240)
-
-[node name="GateTower" parent="." instance=ExtResource("21_breakable_wall")]
-position = Vector2(4570, 460)
-size = Vector2(180, 120)
-tile_offset = Vector2(0, 100)
-hides = &"gate"
 
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
 position = Vector2(4570, 464)
