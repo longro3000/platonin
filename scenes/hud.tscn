@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/health_bar.gd" id="14_health_bar"]
 [ext_resource type="Script" path="res://scripts/boss_bar.gd" id="15_boss_bar"]
 [ext_resource type="Script" path="res://scripts/skill_demo.gd" id="16_skill_demo"]
+[ext_resource type="Script" path="res://scripts/control_text.gd" id="99_control_text"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_card"]
 bg_color = Color(0.102, 0.11, 0.173, 0.92)
@@ -20,6 +21,10 @@ offset_top = 12.0
 offset_right = 1100.0
 offset_bottom = 40.0
 text = "Arrows / A D move  -  Space / W jump  -  Z / L dash  -  C / J katana  -  X / K shuriken  -  R reset  -  M map"
+
+[node name="ControlText" type="Node" parent="ControlsLabel"]
+script = ExtResource("99_control_text")
+template = "{move+} move  -  {jump+} jump  -  {dash+} dash  -  {slash+} katana  -  {throw+} shuriken  -  {reset} reset  -  {map} map"
 
 [node name="HealthBar" type="HBoxContainer" parent="."]
 offset_left = 16.0
@@ -69,6 +74,10 @@ grow_horizontal = 0
 focus_mode = 0
 text = "Reset (R)"
 
+[node name="ControlText" type="Node" parent="ResetButton"]
+script = ExtResource("99_control_text")
+template = "Reset ({reset})"
+
 [node name="MapButton" type="Button" parent="."]
 anchors_preset = 1
 anchor_left = 1.0
@@ -80,6 +89,10 @@ offset_bottom = 44.0
 grow_horizontal = 0
 focus_mode = 0
 text = "Map (M)"
+
+[node name="ControlText" type="Node" parent="MapButton"]
+script = ExtResource("99_control_text")
+template = "Map ({map})"
 
 [node name="CompleteLabel" type="Label" parent="."]
 anchors_preset = 8
@@ -202,6 +215,10 @@ theme_override_font_sizes/font_size = 16
 text = "Z then C on the ground"
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="ControlText" type="Node" parent="SkillCard/HowTo"]
+script = ExtResource("99_control_text")
+template = "{dash} then {slash} on the ground"
 
 [node name="Demo" type="Control" parent="SkillCard"]
 clip_contents = true

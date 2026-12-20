@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/chapter_map.gd" id="1_map"]
 [ext_resource type="Resource" path="res://resources/campaign.tres" id="2_campaign"]
@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/hopmaru.png" id="7_hopmaru"]
 [ext_resource type="Texture2D" path="res://assets/sprites/torii.png" id="8_torii"]
 [ext_resource type="PackedScene" path="res://scenes/stone_lantern.tscn" id="9_lantern"]
+[ext_resource type="Script" path="res://scripts/control_text.gd" id="99_control_text"]
 
 [sub_resource type="AtlasTexture" id="Atlas_hopmaru_idle"]
 atlas = ExtResource("7_hopmaru")
@@ -89,6 +90,10 @@ theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
 theme_override_constants/outline_size = 6
 text = "Left / Right choose a level  -  Space / Enter or click to play"
 horizontal_alignment = 1
+
+[node name="ControlText" type="Node" parent="UI/HintLabel"]
+script = ExtResource("99_control_text")
+template = "{move_left} / {move_right} choose a level  -  {ui_accept} to play"
 
 [node name="ChapterCompleteLabel" type="Label" parent="UI"]
 anchors_preset = 10

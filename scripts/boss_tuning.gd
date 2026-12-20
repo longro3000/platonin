@@ -12,7 +12,7 @@ extends Resource
 ## The skill Hopmaru learns by beating him (see Player.learn_skill), its name and how to use it, for the skill card.
 @export var skill: StringName = &"spear_charge"
 @export var skill_name: String = "Spear Charge"
-@export var skill_how_to: String = "Z then C on the ground: run the spear through every foe in your way"
+@export var skill_how_to: String = "{dash} then {slash} on the ground: run the spear through every foe in your way"
 ## Hearts each of his attacks (and touching him) costs.
 @export var damage: int = 1
 
