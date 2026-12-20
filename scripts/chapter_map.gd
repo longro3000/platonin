@@ -36,7 +36,7 @@ var _starting := false
 var _walk: Tween
 ## Seconds left before the map listens to input.
 var _deaf_left: float = 0.0
-## Move actions currently held, so a held stick or key steps only once.
+## Whether each move action was held at its last event, so a held stick or key steps only once.
 var _held_moves: Dictionary = {}
 
 @onready var _road: MapRoad = $Road
@@ -157,38 +157,27 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pushed_right := _is_new_push(event, &"move_right")
 	if _deaf_left > 0.0:
 		return
-	if event is InputEventJoypadMotion:
-		_release_opposite_of_stick_push(pushed_left, pushed_right)
 	if pushed_left:
 		_step(-1)
 	elif pushed_right:
 		_step(1)
+	# Pad A starts a level through jump; ui_accept covers only Enter and Space.
 	elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"jump"):
 		_start_selected()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_click(get_canvas_transform().affine_inverse() * event.position)
 
 
-## A stick flicked straight across sends no event for the side it left, so a push one way frees the other way.
-func _release_opposite_of_stick_push(pushed_left: bool, pushed_right: bool) -> void:
-	if pushed_left:
-		_held_moves.erase(&"move_right")
-	elif pushed_right:
-		_held_moves.erase(&"move_left")
-
-
-## True when the event takes the action from released to held. A stick tilted past its dead zone sends an event per
-## wiggle, so only the push that crosses the dead zone counts.
+## True when the event takes the action from released to held, judged on Godot's combined state of every key, button
+## and stick bound to it. Godot updates that state before the event reaches this handler, and a tilted stick sends an
+## event per wiggle, so only the push that crosses from released to held counts.
 func _is_new_push(event: InputEvent, action: StringName) -> bool:
 	if not event.is_action(action):
 		return false
-	if event.is_action_released(action):
-		_held_moves.erase(action)
-		return false
-	if _held_moves.has(action):
-		return false
-	_held_moves[action] = true
-	return true
+	var held := Input.is_action_pressed(action)
+	var was_held: bool = _held_moves.get(action, false)
+	_held_moves[action] = held
+	return held and not was_held
 
 
 func _state_of(path: String) -> MapStop.State:

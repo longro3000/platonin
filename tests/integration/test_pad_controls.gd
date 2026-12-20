@@ -215,6 +215,33 @@ func test_a_direct_stick_flick_steps_both_ways() -> void:
 	assert_eq(map.selected, start - 1, "left, right, left ends one stop left of the start")
 
 
+func _arrow_left(pressed: bool, echo: bool = false) -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_LEFT
+	event.physical_keycode = KEY_LEFT
+	event.pressed = pressed
+	event.echo = echo
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func test_a_held_key_steps_once_through_stick_noise_and_echoes() -> void:
+	var chapter: Chapter = load(CHAPTER_PATH)
+	for i in 3:
+		Progress.mark_cleared(chapter.levels[i])
+	await _open_map()
+	await wait_seconds(0.1)
+	var start := map.selected
+	_arrow_left(true)
+	await wait_physics_frames(1)
+	_pad_axis(JOY_AXIS_LEFT_X, 0.0)
+	await wait_physics_frames(1)
+	_arrow_left(true, true)
+	await wait_physics_frames(1)
+	_arrow_left(false)
+	assert_eq(map.selected, start - 1, "one step for the one key press")
+
+
 func test_pad_a_starts_the_selected_level_on_the_map() -> void:
 	level.free()  # the map never shares the tree with a running level
 	await _open_map()
