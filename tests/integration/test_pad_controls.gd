@@ -12,7 +12,7 @@ const PAD_BINDINGS := {
 	&"slash": {"buttons": [JOY_BUTTON_X], "axes": []},
 	&"throw": {"buttons": [JOY_BUTTON_Y], "axes": []},
 	&"hook": {"buttons": [JOY_BUTTON_B], "axes": []},
-	&"dash": {"buttons": [JOY_BUTTON_RIGHT_SHOULDER], "axes": [[JOY_AXIS_TRIGGER_RIGHT, 1.0]]},
+	&"dash": {"buttons": [JOY_BUTTON_LEFT_SHOULDER], "axes": [[JOY_AXIS_TRIGGER_LEFT, 1.0]]},
 	&"map": {"buttons": [JOY_BUTTON_START], "axes": []},
 	&"reset": {"buttons": [JOY_BUTTON_BACK], "axes": []},
 	&"move_left": {"buttons": [JOY_BUTTON_DPAD_LEFT], "axes": [[JOY_AXIS_LEFT_X, -1.0]]},
@@ -45,7 +45,7 @@ func after_each() -> void:
 			node.free()
 	_pad_axis(JOY_AXIS_LEFT_X, 0.0)
 	_pad_axis(JOY_AXIS_LEFT_Y, 0.0)
-	_pad_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
 	Controls.device = ControlPrompts.Device.KEYBOARD
 	Progress.clear()
 
@@ -121,23 +121,23 @@ func test_pad_y_throws_a_shuriken() -> void:
 	assert_eq(get_tree().get_nodes_in_group("shurikens").size(), 1)
 
 
-func test_rt_and_rb_each_dash() -> void:
-	_pad_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+func test_lt_and_lb_each_dash() -> void:
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)
 	await wait_physics_frames(2)
-	assert_true(level.player.is_dashing(), "RT dashes")
-	_pad_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	assert_true(level.player.is_dashing(), "LT dashes")
+	_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0.0)
 	await wait_physics_frames(60)
 	assert_false(level.player.is_dashing(), "the dash has ended")
-	_pad_button(JOY_BUTTON_RIGHT_SHOULDER, true)
+	_pad_button(JOY_BUTTON_LEFT_SHOULDER, true)
 	await wait_physics_frames(2)
-	assert_true(level.player.is_dashing(), "RB dashes")
-	_pad_button(JOY_BUTTON_RIGHT_SHOULDER, false)
+	assert_true(level.player.is_dashing(), "LB dashes")
+	_pad_button(JOY_BUTTON_LEFT_SHOULDER, false)
 
 
-func test_a_jittery_rt_pull_dashes_once() -> void:
+func test_a_jittery_lt_pull_dashes_once() -> void:
 	watch_signals(level.player)
 	for value in [0.6, 0.8, 1.0, 0.9, 1.0]:
-		_pad_axis(JOY_AXIS_TRIGGER_RIGHT, value)
+		_pad_axis(JOY_AXIS_TRIGGER_LEFT, value)
 		await wait_physics_frames(1)
 	assert_signal_emit_count(level.player, "dashed", 1)
 

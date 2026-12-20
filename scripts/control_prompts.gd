@@ -18,7 +18,7 @@ const NAMES := {
 	&"move_up": ["Up", "Up / W", "Up", "Up"],
 	&"move_down": ["Down", "Down / S", "Down", "Down"],
 	&"jump": ["Space", "Space / W", "A", "A"],
-	&"dash": ["Z", "Z / L", "RT", "RT / RB"],
+	&"dash": ["Z", "Z / L", "LT", "LT / LB"],
 	&"slash": ["C", "C / J", "X", "X"],
 	&"throw": ["X", "X / K", "Y", "Y"],
 	&"hook": ["I", "I", "B", "B"],

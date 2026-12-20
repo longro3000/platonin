@@ -27,7 +27,7 @@ soon as the pad is used, and back to keys when a key is pressed.
 | X | Katana |
 | Y | Shuriken |
 | B | Hook |
-| RT or RB | Dash |
+| LT or LB | Dash |
 | Start | Chapter map |
 | View (Back) | Reset the level |
 

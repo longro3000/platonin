@@ -13,7 +13,7 @@ const NAMES := {
 	&"move_up": ["Up", "Up / W", "Up", "Up"],
 	&"move_down": ["Down", "Down / S", "Down", "Down"],
 	&"jump": ["Space", "Space / W", "A", "A"],
-	&"dash": ["Z", "Z / L", "RT", "RT / RB"],
+	&"dash": ["Z", "Z / L", "LT", "LT / LB"],
 	&"slash": ["C", "C / J", "X", "X"],
 	&"throw": ["X", "X / K", "Y", "Y"],
 	&"hook": ["I", "I", "B", "B"],
@@ -35,7 +35,7 @@ func test_names_follow_the_table() -> void:
 func test_fill_for_swaps_short_and_every_key_tokens() -> void:
 	var template := "{dash} then {slash} on the ground"
 	assert_eq(ControlPrompts.fill_for(template, KB), "Z then C on the ground")
-	assert_eq(ControlPrompts.fill_for(template, PAD), "RT then X on the ground")
+	assert_eq(ControlPrompts.fill_for(template, PAD), "LT then X on the ground")
 	assert_eq(ControlPrompts.fill_for("{dash+} dash", KB), "Z / L dash")
 
 

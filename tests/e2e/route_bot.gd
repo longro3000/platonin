@@ -10,7 +10,7 @@ const Routes := preload("res://tests/e2e/routes.gd")
 const WardenBot := preload("res://tests/e2e/warden_bot.gd")
 const StalkerBot := preload("res://tests/e2e/stalker_bot.gd")
 const KagariBot := preload("res://tests/e2e/kagari_bot.gd")
-## The pad button that drives each action the bot sends (dash is the right trigger, handled apart).
+## The pad button that drives each action the bot sends (dash is the left trigger, handled apart).
 const PAD_BUTTONS := {
 	&"jump": JOY_BUTTON_A,
 	&"slash": JOY_BUTTON_X,
@@ -955,11 +955,11 @@ static func send(action: StringName, pressed: bool) -> void:
 	Input.parse_input_event(event)
 
 
-## The pad event for an action: a button, the D-pad for moves, the right trigger for dash; null when it has none.
+## The pad event for an action: a button, the D-pad for moves, the left trigger for dash; null when it has none.
 static func _pad_event(action: StringName, pressed: bool) -> InputEvent:
 	if action == &"dash":
 		var trigger := InputEventJoypadMotion.new()
-		trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+		trigger.axis = JOY_AXIS_TRIGGER_LEFT
 		trigger.axis_value = 1.0 if pressed else 0.0
 		return trigger
 	if not PAD_BUTTONS.has(action):

@@ -68,7 +68,7 @@ func test_the_hud_line_names_pad_buttons_after_a_pad_press() -> void:
 	_press_pad_button()
 	assert_eq(
 		level.get_node("HUD/ControlsLabel").text,
-		"Stick / D-pad move  -  A jump  -  RT / RB dash  -  X katana  -  Y shuriken  -  View reset  -  Start map"
+		"Stick / D-pad move  -  A jump  -  LT / LB dash  -  X katana  -  Y shuriken  -  View reset  -  Start map"
 	)
 	_press_key()
 	assert_string_contains(level.get_node("HUD/ControlsLabel").text, "Arrows / A D move")
@@ -107,7 +107,7 @@ func test_the_skill_card_follows_a_device_change_while_shown() -> void:
 	assert_true(card.visible)
 	assert_string_contains(card.get_node("HowTo").text, "Z then C")
 	_press_pad_button()
-	assert_string_contains(card.get_node("HowTo").text, "RT then X")
+	assert_string_contains(card.get_node("HowTo").text, "LT then X")
 
 
 func test_every_boss_how_to_fills_without_braces_left() -> void:

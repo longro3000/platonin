@@ -9,14 +9,17 @@ working with live switching. No change to how Hopmaru moves or how levels play: 
 
 ## Decision
 - Approach A: pad events live in `project.godot`'s input map, next to the keyboard events. Layout: left stick and D-pad
-  move (up/down also aim the Hook), A jump, X slash, Y throw, B hook, RT and RB dash, Start map, View reset.
+  move (up/down also aim the Hook), A jump, X slash, Y throw, B hook, LT and LB dash, Start map, View reset.
+- Dash sits on the left hand (LT and LB). Nguyen Bui moved it there from RT/RB on 2026-12-20: the left index finger
+  dashes while the right thumb stays on the face buttons, so dash-then-katana (the Spear Charge) and dash while
+  jumping need no thumb slide.
 - Stick up does not jump. `jump` keeps Space, W and Up on the keyboard.
 - The stick gives full-speed movement past a 0.5 dead zone (on the move actions and `dash`), the same as a key press.
   There is no analog walking speed.
 - An autoload (`Controls`, `scripts/control_prompts.gd`) tracks the last device. A joypad button or a stick/trigger push
   of at least 0.5 sets PAD; a key or mouse press sets KEYBOARD.
 - On-screen text is templates filled in when shown: `{action}` names the action's control for the current device, and
-  `{action+}` names every control for the current device ("RT / RB", "Stick / D-pad" on the pad). The HUD, Reset and
+  `{action+}` names every control for the current device ("LT / LB", "Stick / D-pad" on the pad). The HUD, Reset and
   Map buttons, the chapter map and the skill cards update live when the device changes.
 - The one keyboard wording change: the dive strike card reads "Down / S + C" where it read "Down (or S) + C".
 - The chapter map steps once per stick push, by tracking held moves, so a held stick does not race across stops.
