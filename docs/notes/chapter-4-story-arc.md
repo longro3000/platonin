@@ -28,9 +28,14 @@ anything is built.
 - The temple's inside has **more guards** than the outside.
 - 4-7 teaches the semi-boss arena's trick; 4-11 teaches the final boss arena's trick.
 
+- The semi-boss is the **Super Guard**: a spear charge plus the temple monk's block. Hopmaru deals real damage only
+  with the Hook from above (Down + Hook from a ledge), then swings back up on a ceiling ring (Up + Hook). On the
+  floor with him, Hopmaru only chips him with shuriken and risks the charge.
+- **Phase 2:** his charges crack the arena walls and the ledges crumble one by one, so Hopmaru leans more and more on
+  the rings.
+
 ## Open
 
-- What the semi-boss is and his two phases.
 - What the final boss is and the skill he teaches.
 - The sidekick's look and name; his role stays "moves along with Hopmaru" for now.
 - Which guards fill the temple's inside, and how its levels are laid out.
