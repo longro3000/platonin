@@ -157,6 +157,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pushed_right := _is_new_push(event, &"move_right")
 	if _deaf_left > 0.0:
 		return
+	if event is InputEventJoypadMotion:
+		_release_opposite_of_stick_push(pushed_left, pushed_right)
 	if pushed_left:
 		_step(-1)
 	elif pushed_right:
@@ -165,6 +167,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_start_selected()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_click(get_canvas_transform().affine_inverse() * event.position)
+
+
+## A stick flicked straight across sends no event for the side it left, so a push one way frees the other way.
+func _release_opposite_of_stick_push(pushed_left: bool, pushed_right: bool) -> void:
+	if pushed_left:
+		_held_moves.erase(&"move_right")
+	elif pushed_right:
+		_held_moves.erase(&"move_left")
 
 
 ## True when the event takes the action from released to held. A stick tilted past its dead zone sends an event per

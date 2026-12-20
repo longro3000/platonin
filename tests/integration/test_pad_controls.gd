@@ -46,6 +46,7 @@ func after_each() -> void:
 	_pad_axis(JOY_AXIS_LEFT_X, 0.0)
 	_pad_axis(JOY_AXIS_LEFT_Y, 0.0)
 	_pad_axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	Controls.device = ControlPrompts.Device.KEYBOARD
 	Progress.clear()
 
 
@@ -199,6 +200,19 @@ func test_a_held_stick_steps_the_map_once() -> void:
 	_pad_axis(JOY_AXIS_LEFT_X, -1.0)
 	await wait_physics_frames(2)
 	assert_eq(map.selected, start - 2)
+
+
+func test_a_direct_stick_flick_steps_both_ways() -> void:
+	var chapter: Chapter = load(CHAPTER_PATH)
+	for i in 3:
+		Progress.mark_cleared(chapter.levels[i])
+	await _open_map()
+	await wait_seconds(0.1)
+	var start := map.selected
+	for value in [-1.0, 1.0, -1.0]:
+		_pad_axis(JOY_AXIS_LEFT_X, value)
+		await wait_physics_frames(2)
+	assert_eq(map.selected, start - 1, "left, right, left ends one stop left of the start")
 
 
 func test_pad_a_starts_the_selected_level_on_the_map() -> void:
