@@ -116,7 +116,7 @@ func test_map_key_leaves_for_the_map_without_clearing() -> void:
 
 
 func test_map_key_is_bound_to_m_and_escape() -> void:
-	var keys := InputMap.action_get_events(&"map").map(func(e: InputEvent) -> int: return e.physical_keycode)
+	var keys := InputMap.action_get_events(&"map").filter(func(e: InputEvent) -> bool: return e is InputEventKey).map(func(e: InputEvent) -> int: return e.physical_keycode)
 	assert_has(keys, KEY_M)
 	assert_has(keys, KEY_ESCAPE)
 

@@ -19,7 +19,7 @@ func after_each() -> void:
 
 
 func _keys(action: StringName) -> Array:
-	return InputMap.action_get_events(action).map(func(e: InputEvent) -> int: return e.physical_keycode)
+	return InputMap.action_get_events(action).filter(func(e: InputEvent) -> bool: return e is InputEventKey).map(func(e: InputEvent) -> int: return e.physical_keycode)
 
 
 func _press_key(key: Key) -> void:

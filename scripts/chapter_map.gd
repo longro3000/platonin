@@ -36,6 +36,8 @@ var _starting := false
 var _walk: Tween
 ## Seconds left before the map listens to input.
 var _deaf_left: float = 0.0
+## Move actions currently held, so a held stick or key steps only once.
+var _held_moves: Dictionary = {}
 
 @onready var _road: MapRoad = $Road
 @onready var _cursor: Node2D = $Cursor
@@ -151,16 +153,32 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	var pushed_left := _is_new_push(event, &"move_left")
+	var pushed_right := _is_new_push(event, &"move_right")
 	if _deaf_left > 0.0:
 		return
-	if event.is_action_pressed(&"move_left"):
+	if pushed_left:
 		_step(-1)
-	elif event.is_action_pressed(&"move_right"):
+	elif pushed_right:
 		_step(1)
 	elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"jump"):
 		_start_selected()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_click(get_canvas_transform().affine_inverse() * event.position)
+
+
+## True when the event takes the action from released to held. A stick tilted past its dead zone sends an event per
+## wiggle, so only the push that crosses the dead zone counts.
+func _is_new_push(event: InputEvent, action: StringName) -> bool:
+	if not event.is_action(action):
+		return false
+	if event.is_action_released(action):
+		_held_moves.erase(action)
+		return false
+	if _held_moves.has(action):
+		return false
+	_held_moves[action] = true
+	return true
 
 
 func _state_of(path: String) -> MapStop.State:

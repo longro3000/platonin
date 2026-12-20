@@ -76,7 +76,7 @@ func _wait_until_landed(seconds: float = 2.0) -> void:
 
 func test_down_is_its_own_action_on_down_and_s() -> void:
 	assert_true(InputMap.has_action(&"move_down"))
-	var keys := InputMap.action_get_events(&"move_down").map(func(e: InputEvent) -> Key: return (e as InputEventKey).physical_keycode)
+	var keys := InputMap.action_get_events(&"move_down").filter(func(e: InputEvent) -> bool: return e is InputEventKey).map(func(e: InputEvent) -> Key: return (e as InputEventKey).physical_keycode)
 	assert_has(keys, KEY_DOWN)
 	assert_has(keys, KEY_S)
 

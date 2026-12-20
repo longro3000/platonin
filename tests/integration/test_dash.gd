@@ -77,7 +77,7 @@ func _run_and_jump(x_take_off: float, dash: bool) -> Node:
 
 
 func test_dash_key_is_z() -> void:
-	var keys := InputMap.action_get_events(&"dash").map(func(e: InputEvent) -> int: return e.physical_keycode)
+	var keys := InputMap.action_get_events(&"dash").filter(func(e: InputEvent) -> bool: return e is InputEventKey).map(func(e: InputEvent) -> int: return e.physical_keycode)
 	assert_has(keys, KEY_Z)
 
 

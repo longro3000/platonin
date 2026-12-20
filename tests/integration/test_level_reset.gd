@@ -45,7 +45,7 @@ func _mess_up_level() -> void:
 
 func test_reset_key_is_bound_to_r() -> void:
 	assert_true(InputMap.has_action(&"reset"))
-	var keys := InputMap.action_get_events(&"reset").map(func(e: InputEvent) -> int: return e.physical_keycode)
+	var keys := InputMap.action_get_events(&"reset").filter(func(e: InputEvent) -> bool: return e is InputEventKey).map(func(e: InputEvent) -> int: return e.physical_keycode)
 	assert_has(keys, KEY_R)
 
 

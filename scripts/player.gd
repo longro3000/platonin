@@ -120,7 +120,8 @@ func _physics_process(delta: float) -> void:
 		_update_sprite()
 		return
 
-	var input_dir := 0.0 if stunned else Input.get_axis("move_left", "move_right")
+	# A half-tilted stick runs at full speed, like a key.
+	var input_dir := 0.0 if stunned else signf(Input.get_axis("move_left", "move_right"))
 	var was_dashing := _motion.is_dashing()
 	var was_carrying := _motion.carries_dash()
 	var wall := wall_side()
@@ -404,7 +405,7 @@ func _hook_step(delta: float, stunned: bool, just_hooked: bool) -> bool:
 			move_and_slide()
 			return true
 		_swing.reel(delta, tuning.hook_rope_length, tuning.hook_reel_speed)
-		_swing.step(delta, Input.get_axis("move_left", "move_right"), tuning.gravity, tuning.swing_pump)
+		_swing.step(delta, signf(Input.get_axis("move_left", "move_right")), tuning.gravity, tuning.swing_pump)
 		velocity = (_swing.position() - global_position) / delta
 		move_and_slide()
 		if get_slide_collision_count() > 0:
