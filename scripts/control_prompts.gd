@@ -50,8 +50,8 @@ static func fill_for(template: String, for_device: Device) -> String:
 		var action := StringName(found.get_string(1))
 		if not NAMES.has(action):
 			continue
-		var name := name_of(action, for_device, found.get_string(2) == "+")
-		result = result.substr(0, found.get_start()) + name + result.substr(found.get_end())
+		var label := name_of(action, for_device, found.get_string(2) == "+")
+		result = result.substr(0, found.get_start()) + label + result.substr(found.get_end())
 	return result
 
 
