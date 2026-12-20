@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7")
 [autoload]
 
 Progress="*res://scripts/progress_store.gd"
+Controls="*res://scripts/control_prompts.gd"
 
 [display]
 
