@@ -10,6 +10,21 @@ const Routes := preload("res://tests/e2e/routes.gd")
 const WardenBot := preload("res://tests/e2e/warden_bot.gd")
 const StalkerBot := preload("res://tests/e2e/stalker_bot.gd")
 const KagariBot := preload("res://tests/e2e/kagari_bot.gd")
+## The pad button that drives each action the bot sends (dash is the right trigger, handled apart).
+const PAD_BUTTONS := {
+	&"jump": JOY_BUTTON_A,
+	&"slash": JOY_BUTTON_X,
+	&"throw": JOY_BUTTON_Y,
+	&"hook": JOY_BUTTON_B,
+	&"reset": JOY_BUTTON_BACK,
+	&"map": JOY_BUTTON_START,
+	&"move_left": JOY_BUTTON_DPAD_LEFT,
+	&"move_right": JOY_BUTTON_DPAD_RIGHT,
+	&"move_up": JOY_BUTTON_DPAD_UP,
+	&"move_down": JOY_BUTTON_DPAD_DOWN,
+}
+## When true, send() plays with pad events instead of action events.
+static var use_pad := false
 ## Look this far ahead of the player's center for an obstacle to hop.
 const OBSTACLE_PROBE := 24.0
 ## Board a moving platform once it has sat still at its start for this many frames (so the bot jumps during
@@ -924,8 +939,32 @@ func _tick_releases() -> void:
 			send(action, false)
 
 
+## Sends one input: a pad event when use_pad is set, else an action event. An action with no pad event fails the run.
 static func send(action: StringName, pressed: bool) -> void:
+	if use_pad:
+		var pad_event := _pad_event(action, pressed)
+		if pad_event == null:
+			printerr("E2E FAIL: the route bot sent '%s', which has no pad mapping" % action)
+			(Engine.get_main_loop() as SceneTree).quit(1)
+			return
+		Input.parse_input_event(pad_event)
+		return
 	var event := InputEventAction.new()
 	event.action = action
 	event.pressed = pressed
 	Input.parse_input_event(event)
+
+
+## The pad event for an action: a button, the D-pad for moves, the right trigger for dash; null when it has none.
+static func _pad_event(action: StringName, pressed: bool) -> InputEvent:
+	if action == &"dash":
+		var trigger := InputEventJoypadMotion.new()
+		trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+		trigger.axis_value = 1.0 if pressed else 0.0
+		return trigger
+	if not PAD_BUTTONS.has(action):
+		return null
+	var button := InputEventJoypadButton.new()
+	button.button_index = PAD_BUTTONS[action]
+	button.pressed = pressed
+	return button

@@ -16,6 +16,23 @@ Z/L to dash. C/J swings the katana, X/K throws a shuriken. Both attack in the di
 dive strike is learned, holding Down/S while pressing C/J in the air plunges straight down. Once the Hook is learned,
 I hooks the nearest ring or foe the way Hopmaru faces (Up/W + I aims overhead).
 
+**Controller.** An Xbox-layout pad works too, and you can swap between keyboard and pad at any moment. The on-screen
+control text (the HUD, the Reset and Map buttons, the chapter map and the skill cards) switches to the pad's buttons as
+soon as the pad is used, and back to keys when a key is pressed.
+
+| Pad | Action |
+|---|---|
+| Left stick / D-pad | Move (up/down also aim the Hook) |
+| A | Jump (hold for higher; wall jump too) |
+| X | Katana |
+| Y | Shuriken |
+| B | Hook |
+| RT or RB | Dash |
+| Start | Chapter map |
+| View (Back) | Reset the level |
+
+Stick up does not jump; use A. The stick and D-pad run at full speed once past the dead zone, like a key press.
+
 **Ledge peek.** Once Hopmaru has stood still for half a second near a ledge he faces, the camera gently eases down
 (up to 160px) until the floor below is in view, or all the way over a pit with nothing below. Standing just before a
 platform whose top is out of view, or under a one-way ledge, it eases up instead. A wall he hugs is never mistaken
@@ -515,6 +532,9 @@ screen shake, and a fade-out on defeat.
   defeating every enemy (each must have walked from its post), riding the moving ledge and the lift, smashing
   the gate crate, never standing inside
   a solid enemy, and passing through enemies only for as long as his hits allow
+- `tests/e2e/play_level.gd -- pad` — the same playthrough with pad button and trigger events only (`RouteBot.use_pad`);
+  it must reach the goal the same way and leave the on-screen text on the pad's buttons. A bot action with no pad
+  mapping fails the run
 - `tests/e2e/touch_enemy.gd` — runs at an archer with its bow put away and presses against it for a second: the
   archer must block him, and touching it must cost no hearts
 - `tests/e2e/hide_behind_cover.gd` — hides behind the crate (the archer must not draw), then left of the

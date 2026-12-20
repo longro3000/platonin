@@ -1,5 +1,5 @@
 # ABOUTME: End-to-end test: boots the real main scene and lets RouteBot play it with real input events to the goal.
-# ABOUTME: Run with `godot --headless --fixed-fps 60 -s res://tests/e2e/play_level.gd`; exits 0 on success, 1 on failure.
+# ABOUTME: Run with `godot --headless --fixed-fps 60 -s res://tests/e2e/play_level.gd [-- pad]`; `pad` plays with pad events only. Exits 0 on success, 1 on failure.
 extends SceneTree
 
 const RouteBot := preload("res://tests/e2e/route_bot.gd")
@@ -47,6 +47,7 @@ func _initialize() -> void:
 	_level.completed.connect(_on_completed)
 	_level.respawned.connect(_on_respawned)
 	_level.restarted.connect(func(_fresh: Level) -> void: _fail("lost the run at frame %d" % _frame))
+	RouteBot.use_pad = "pad" in OS.get_cmdline_user_args()
 	_bot = RouteBot.new(_level)
 
 
@@ -146,6 +147,9 @@ func _on_completed() -> void:
 		return
 	if not _gate_crate_smashed:
 		_fail("reached the gate without smashing the crate in front of it")
+		return
+	if RouteBot.use_pad and root.get_node("Controls").device != ControlPrompts.Device.PAD:
+		_fail("played with pad events but Controls never switched to the pad")
 		return
 	var walked := ", ".join(_enemy_travel.keys().map(func(n: String) -> String: return "%s %.0fpx" % [n, _enemy_travel[n][1]]))
 	var player: Player = _level.player
