@@ -32,19 +32,21 @@ func after_each() -> void:
 
 
 func _press_pad_button() -> void:
-	var event := InputEventJoypadButton.new()
-	event.button_index = JOY_BUTTON_A
-	event.pressed = true
-	Input.parse_input_event(event)
-	Input.flush_buffered_events()
+	for pressed in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = JOY_BUTTON_A
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
 
 
 func _press_key() -> void:
-	var event := InputEventKey.new()
-	event.keycode = KEY_SPACE
-	event.pressed = true
-	Input.parse_input_event(event)
-	Input.flush_buffered_events()
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_SPACE
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
 
 
 func _open_main() -> void:
