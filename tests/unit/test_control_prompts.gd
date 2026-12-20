@@ -43,6 +43,10 @@ func test_fill_for_leaves_plain_text_alone() -> void:
 	assert_eq(ControlPrompts.fill_for("no tokens here", PAD), "no tokens here")
 
 
-func test_an_unknown_action_is_reported() -> void:
+func test_an_unknown_action_name_is_returned_as_is() -> void:
 	assert_eq(ControlPrompts.name_of(&"fly", KB), "fly")
-	assert_push_error("fly")
+
+
+func test_fill_for_leaves_an_unknown_token_as_written() -> void:
+	assert_eq(ControlPrompts.fill_for("{fly} now", PAD), "{fly} now")
+	assert_eq(ControlPrompts.fill_for("{fly+}", PAD), "{fly+}")

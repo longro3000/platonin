@@ -34,20 +34,23 @@ var device: Device = Device.KEYBOARD
 
 static func name_of(action: StringName, for_device: Device, every_key: bool = false) -> String:
 	if not NAMES.has(action):
-		push_error("ControlPrompts has no name for action '%s'" % action)
 		return String(action)
 	var column := (2 if for_device == Device.PAD else 0) + (1 if every_key else 0)
 	return NAMES[action][column]
 
 
-## Replaces each {action} with its short name and each {action+} with every key, leaving other text alone.
+## Replaces each {action} with its short name and each {action+} with every key. Other text, and tokens naming an
+## unknown action, stay as written.
 static func fill_for(template: String, for_device: Device) -> String:
 	var result := template
 	# Replace from the end so earlier match offsets stay valid.
 	var matches := _token.search_all(template)
 	matches.reverse()
 	for found in matches:
-		var name := name_of(StringName(found.get_string(1)), for_device, found.get_string(2) == "+")
+		var action := StringName(found.get_string(1))
+		if not NAMES.has(action):
+			continue
+		var name := name_of(action, for_device, found.get_string(2) == "+")
 		result = result.substr(0, found.get_start()) + name + result.substr(found.get_end())
 	return result
 
