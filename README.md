@@ -533,7 +533,7 @@ screen shake, and a fade-out on defeat.
   the gate crate, never standing inside
   a solid enemy, and passing through enemies only for as long as his hits allow
 - `tests/e2e/play_level.gd -- pad` — the same playthrough with pad button and trigger events only (`RouteBot.use_pad`);
-  it must reach the goal the same way and leave the on-screen text on the pad's buttons. A bot action with no pad
+  it must reach the goal the same way and finish with `Controls.device` set to PAD. A bot action with no pad
   mapping fails the run
 - `tests/e2e/touch_enemy.gd` — runs at an archer with its bow put away and presses against it for a second: the
   archer must block him, and touching it must cost no hearts

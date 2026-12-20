@@ -68,8 +68,8 @@ player aims the Hook up. `move_up` already exists for that aim.
    - Any other text found that names a key.
 
    The text updates live when the device changes.
-4. **Chapter map.** Stick or D-pad left/right steps between stops. A starts the selected level (Godot's `ui_accept`
-   already includes pad A, and `jump` will too).
+4. **Chapter map.** Stick or D-pad left/right steps between stops. A starts the selected level through `jump`
+   (Godot's `ui_accept` covers only Enter, KP Enter and Space).
 5. **Tests.**
    - Unit: the helper's naming and device switching.
    - Integration:

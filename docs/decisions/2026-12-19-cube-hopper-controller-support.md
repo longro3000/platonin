@@ -16,8 +16,8 @@ working with live switching. No change to how Hopmaru moves or how levels play: 
 - An autoload (`Controls`, `scripts/control_prompts.gd`) tracks the last device. A joypad button or a stick/trigger push
   of at least 0.5 sets PAD; a key or mouse press sets KEYBOARD.
 - On-screen text is templates filled in when shown: `{action}` names the action's control for the current device, and
-  `{action+}` names its keyboard keys as a list. The HUD, Reset and Map buttons, the chapter map and the skill cards
-  update live when the device changes.
+  `{action+}` names every control for the current device ("RT / RB", "Stick / D-pad" on the pad). The HUD, Reset and
+  Map buttons, the chapter map and the skill cards update live when the device changes.
 - The one keyboard wording change: the dive strike card reads "Down / S + C" where it read "Down (or S) + C".
 - The chapter map steps once per stick push, by tracking held moves, so a held stick does not race across stops.
 - Unknown template tokens are left as written, not raised as errors, to keep test output pristine. A test checks that
