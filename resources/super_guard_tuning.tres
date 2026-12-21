@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="SuperGuardTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/super_guard_tuning.gd" id="1_tuning"]
+
+[resource]
+script = ExtResource("1_tuning")
+display_name = "Super Guard"
+called = "the Super Guard"
+epithet = "Warden of the Deep Cells"
+max_hp = 16
+skill = &""
+skill_name = ""
+skill_how_to = ""
+damage = 1
+walk_speed = 90.0
+walk_time = 1.0
+stop_distance = 40.0
+charge_windup = 0.9
+charge_speed = 380.0
+max_charge_time = 3.0
+wall_stun_time = 1.8
+thrust_trigger = 150.0
+thrust_windup = 0.6
+thrust_reach = 140.0
+thrust_active_time = 0.25
+thrust_recover = 0.6
+stagger_time = 1.0
+shuriken_damage = 1
+roar_time = 1.0
+phase_two_windup_scale = 0.7
+rage_hp_per_run = 0.1
+rage_windup_per_run = 0.03
+max_rage = 10

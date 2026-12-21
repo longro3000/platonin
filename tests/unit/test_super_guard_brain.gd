@@ -1,0 +1,175 @@
+# ABOUTME: Unit tests for SuperGuardBrain, the Super Guard's fight: walk, telegraphed charge and thrust, the wall stun,
+# ABOUTME: waiting under a ledge in phase 1, charging the wall in phase 2, stagger, the roar, defeat and rage.
+extends GutTest
+
+const DT := 1.0 / 60.0
+
+var tuning: SuperGuardTuning
+var brain: SuperGuardBrain
+
+
+func before_each() -> void:
+	tuning = SuperGuardTuning.new()
+	brain = SuperGuardBrain.new(tuning, 0)
+
+
+## Ticks until the brain reaches a state (or gives up), returning every event seen on the way.
+func _run_until(state: SuperGuardBrain.State, x: float, player_x: float, side: int = 0, limit: float = 10.0) -> Array[StringName]:
+	var seen: Array[StringName] = []
+	var t := 0.0
+	while brain.state != state and t < limit:
+		seen.append_array(brain.tick(DT, x, player_x, side, false))
+		t += DT
+	return seen
+
+
+## Seconds the brain stays in its current state.
+func _time_in_state(x: float, player_x: float, side: int = 0) -> float:
+	var start := brain.state
+	var t := 0.0
+	while brain.state == start and t < 10.0:
+		brain.tick(DT, x, player_x, side, false)
+		t += DT
+	return t
+
+
+func _enter_phase_two() -> void:
+	brain.start()
+	assert_eq(brain.on_hp_changed(8, 16), &"roar")
+	_run_until(SuperGuardBrain.State.WALK, 800, 300)
+
+
+func test_waits_until_started() -> void:
+	assert_eq(brain.state, SuperGuardBrain.State.WAITING)
+	for i in 120:
+		assert_eq(brain.tick(DT, 800, 300, 0, false), [] as Array[StringName])
+	assert_eq(brain.state, SuperGuardBrain.State.WAITING)
+	brain.start()
+	assert_eq(brain.state, SuperGuardBrain.State.WALK)
+
+
+func test_charges_at_hopmaru_on_the_floor() -> void:
+	brain.start()
+	var seen := _run_until(SuperGuardBrain.State.CHARGE, 800, 1000)
+	assert_eq(brain.state, SuperGuardBrain.State.CHARGE)
+	assert_has(seen, &"charge")
+	assert_gt(brain.speed_x(), 0.0)
+	assert_eq(brain.charge_target_side(), 1)
+
+
+func test_a_charge_ends_stunned_at_the_wall() -> void:
+	brain.start()
+	_run_until(SuperGuardBrain.State.CHARGE, 800, 300)
+	assert_lt(brain.speed_x(), 0.0)
+	var events := brain.tick(DT, 700, 300, 0, true)
+	assert_has(events, &"wall_hit")
+	assert_eq(brain.state, SuperGuardBrain.State.WALL_STUN)
+	assert_eq(brain.speed_x(), 0.0)
+	assert_almost_eq(_time_in_state(700, 300), tuning.wall_stun_time, 0.05)
+
+
+func test_a_charge_that_meets_no_wall_ends_in_recovery() -> void:
+	brain.start()
+	_run_until(SuperGuardBrain.State.CHARGE, 800, 300)
+	_run_until(SuperGuardBrain.State.RECOVER, 800, 300)
+	assert_eq(brain.state, SuperGuardBrain.State.RECOVER)
+
+
+func test_in_phase_one_he_waits_under_a_ledge() -> void:
+	brain.start()
+	var t := 0.0
+	var walked := false
+	while t < 6.0:
+		brain.tick(DT, 800, 1000, 1, false)
+		assert_ne(brain.state, SuperGuardBrain.State.WINDUP)
+		assert_ne(brain.state, SuperGuardBrain.State.CHARGE)
+		assert_ne(brain.state, SuperGuardBrain.State.THRUST_WINDUP)
+		walked = walked or brain.speed_x() > 0.0
+		t += DT
+	assert_true(walked, "walks toward player_x")
+	assert_eq(brain.facing, 1.0)
+	brain.tick(DT, 1000, 1000, 1, false)
+	assert_eq(brain.speed_x(), 0.0, "stands still once under him")
+
+
+func test_in_phase_two_he_charges_the_wall_under_the_ledge() -> void:
+	_enter_phase_two()
+	assert_eq(brain.phase, 2)
+	var seen := _run_until(SuperGuardBrain.State.CHARGE, 800, 1000, -1)
+	assert_eq(brain.state, SuperGuardBrain.State.CHARGE)
+	assert_has(seen, &"charge")
+	assert_lt(brain.speed_x(), 0.0)
+	assert_eq(brain.charge_target_side(), -1)
+
+
+func test_thrusts_when_hopmaru_is_close_on_the_floor() -> void:
+	brain.start()
+	var close_x := 800.0 + tuning.thrust_trigger * 0.5
+	_run_until(SuperGuardBrain.State.THRUST_WINDUP, 800, close_x)
+	assert_eq(brain.state, SuperGuardBrain.State.THRUST_WINDUP)
+	var seen := _run_until(SuperGuardBrain.State.THRUST, 800, close_x)
+	assert_has(seen, &"thrust")
+	_run_until(SuperGuardBrain.State.RECOVER, 800, close_x)
+	assert_eq(brain.state, SuperGuardBrain.State.RECOVER)
+
+
+func test_stagger_interrupts_and_lasts_stagger_time() -> void:
+	brain.start()
+	_run_until(SuperGuardBrain.State.WINDUP, 800, 300)
+	brain.stagger()
+	assert_eq(brain.state, SuperGuardBrain.State.STAGGERED)
+	var t := 0.0
+	while t + DT < tuning.stagger_time - 0.01:
+		brain.tick(DT, 800, 300, 0, false)
+		t += DT
+	assert_eq(brain.state, SuperGuardBrain.State.STAGGERED)
+	for i in 3:
+		brain.tick(DT, 800, 300, 0, false)
+	assert_true(brain.state in [SuperGuardBrain.State.RECOVER, SuperGuardBrain.State.WALK])
+
+
+func test_stagger_is_ignored_while_waiting_or_defeated() -> void:
+	brain.stagger()
+	assert_eq(brain.state, SuperGuardBrain.State.WAITING)
+	brain.start()
+	brain.on_hp_changed(0, 16)
+	brain.stagger()
+	assert_eq(brain.state, SuperGuardBrain.State.DEFEATED)
+
+
+func test_phase_two_starts_at_half_of_a_raged_maximum() -> void:
+	var raged := SuperGuardBrain.new(tuning, 5)
+	assert_eq(raged.max_hp(), 16 + roundi(16 * 0.1 * 5))
+	assert_eq(raged.max_hp(), 24)
+	raged.start()
+	assert_eq(raged.on_hp_changed(13, 24), &"")
+	assert_eq(raged.on_hp_changed(12, 24), &"roar")
+	assert_eq(raged.state, SuperGuardBrain.State.ROAR)
+	assert_eq(raged.phase, 2)
+
+
+func test_phase_two_windups_are_quicker() -> void:
+	brain.start()
+	_run_until(SuperGuardBrain.State.WINDUP, 800, 300)
+	var phase_one := _time_in_state(800, 300)
+	assert_almost_eq(phase_one, tuning.charge_windup, 0.05)
+	var other := SuperGuardBrain.new(tuning, 0)
+	brain = other
+	_enter_phase_two()
+	_run_until(SuperGuardBrain.State.WINDUP, 800, 300)
+	var phase_two := _time_in_state(800, 300)
+	assert_almost_eq(phase_two, phase_one * tuning.phase_two_windup_scale, 0.05)
+
+
+func test_rage_shortens_windups() -> void:
+	brain = SuperGuardBrain.new(tuning, 10)
+	brain.start()
+	_run_until(SuperGuardBrain.State.WINDUP, 800, 300)
+	assert_almost_eq(_time_in_state(800, 300), tuning.charge_windup * (1.0 - 10 * tuning.rage_windup_per_run), 0.05)
+
+
+func test_defeated_at_zero() -> void:
+	brain.start()
+	assert_eq(brain.on_hp_changed(0, 16), &"defeated")
+	assert_eq(brain.state, SuperGuardBrain.State.DEFEATED)
+	assert_eq(brain.on_hp_changed(0, 16), &"")
