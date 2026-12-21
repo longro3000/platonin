@@ -41,16 +41,21 @@ def resources(text):
 
 
 def nodes(text):
-    """Every node in tree order: {"name", "scene" (the instanced scene's path or None), "type", "groups", "props"}."""
+    """Every node in tree order: {"name", "parent", "scene" (the instanced scene's path or None), "type", "script" (its
+    script's path or None), "groups", "props"}."""
     paths = resources(text)
     found = []
     for header, body in re.findall(r'^\[node ([^\n]*)\]\n((?:[^\[\n][^\n]*\n?)*)', text, re.M):
         instance = re.search(r'instance=ExtResource\("([^"]+)"\)', header)
         kind = re.search(r'type="([^"]+)"', header)
         groups = re.search(r'groups=\[([^\]]*)\]', header)
+        parent = re.search(r'parent="([^"]+)"', header)
         props = dict(line.split(" = ", 1) for line in body.strip().splitlines())
+        script = re.match(r'ExtResource\("([^"]+)"\)', props.get("script", ""))
         found.append({"name": re.search(r'name="([^"]+)"', header).group(1),
+                      "parent": parent.group(1) if parent else None,
                       "scene": paths[instance.group(1)] if instance else None,
+                      "script": paths[script.group(1)] if script else None,
                       "type": kind.group(1) if kind else None,
                       "groups": re.findall(r'"([^"]+)"', groups.group(1)) if groups else [], "props": props})
     return found
@@ -255,6 +260,32 @@ class GridLevelTest(unittest.TestCase):
         under_a_ledge[5] = "#.-....................#"
         with self.assertRaisesRegex(ValueError, "open cells"):
             grid_level(spec(grid=under_a_ledge))
+
+    def test_a_hint_becomes_a_label_with_control_text(self):
+        # The hint stands on the floor of its cell, centered on it, and its ControlText fills in the controls of the
+        # device the player used last.
+        found = nodes(grid_level(spec(hints=[(2, 3, "{move_down} + {hook} from above")])))
+        hint = next(node for node in found if node["name"] == "Hint1")
+        self.assertEqual((hint["type"], hint["parent"]), ("Label", "."))
+        props = hint["props"]
+        width = make_chapter4.HINT_WIDTH
+        self.assertEqual([float(props[side]) for side in ("offset_left", "offset_right")],
+                         [2.5 * CELL - width / 2, 2.5 * CELL + width / 2])
+        self.assertEqual([float(props[side]) for side in ("offset_top", "offset_bottom")],
+                         [4 * CELL - make_chapter4.HINT_HEIGHT, 4 * CELL])
+        self.assertEqual(props["horizontal_alignment"], "1", "centered on its cell")
+        text = next(node for node in found if node["parent"] == "Hint1")
+        self.assertEqual((text["name"], text["type"], text["script"]),
+                         ("ControlText", "Node", "res://scripts/control_text.gd"))
+        self.assertEqual(text["props"]["template"], '"{move_down} + {hook} from above"')
+
+    def test_a_level_without_hints_has_no_labels(self):
+        self.assertFalse([node for node in self.nodes if node["type"] == "Label"])
+        self.assertNotIn("control_text.gd", self.text)
+
+    def test_a_hint_needs_a_floor_under_its_cell(self):
+        with self.assertRaisesRegex(ValueError, "hint"):
+            grid_level(spec(hints=[(2, 2, "{hook}")]))
 
     def test_a_wall_hiding_the_gate_reaches_over_the_goal_beside_it(self):
         # The upright wall stands right beside the goal: hiding the gate, its face covers the goal's cell too.

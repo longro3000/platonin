@@ -1086,7 +1086,7 @@ func test_into_the_mountain_brings_more_foes_than_the_great_stage() -> void:
 
 ## The prison levels: the chapter 4 levels after 4-3, each a maze drawn as a text grid.
 const PRISON_LEVELS := ["res://scenes/levels/level_4_4.tscn", "res://scenes/levels/level_4_5.tscn",
-	"res://scenes/levels/level_4_6.tscn"]
+	"res://scenes/levels/level_4_6.tscn", "res://scenes/levels/level_4_7.tscn"]
 ## The first prison level, where the lever is taught.
 const FIRST_PRISON_PATH := "res://scenes/levels/level_4_4.tscn"
 ## The second, deeper maze: its lever is far from its gate, and its gate hides behind a breakable wall.
@@ -1095,6 +1095,11 @@ const DEEPER_PRISON_PATH := "res://scenes/levels/level_4_5.tscn"
 const DEEP_PRISON_PATH := "res://scenes/levels/level_4_6.tscn"
 ## How dark 4-6 is (the depths design's darkness for it).
 const DEEP_PRISON_DARKNESS := 0.75
+## The deepest and darkest maze, where the drop-and-swing is required: a pit the Hook alone leads out of.
+const DEEPEST_PRISON_PATH := "res://scenes/levels/level_4_7.tscn"
+const DEEPEST_PRISON_DARKNESS := 0.9
+## The hint 4-7 shows where the drop-and-swing is first required.
+const DROP_AND_SWING_HINT := "{move_down} + {hook} from above, {move_up} + {hook} to get back up"
 const PRISON_BACKDROP := "res://scenes/prison_backdrop.tscn"
 ## One grid character is a CELL x CELL square.
 const CELL := 64.0
@@ -1584,6 +1589,8 @@ func test_the_prison_grows_darker_going_down() -> void:
 		assert_gt(darkness[i], darkness[i - 1], "%s is darker than %s: %s" % [PRISON_LEVELS[i], PRISON_LEVELS[i - 1],
 			darkness])
 	assert_almost_eq(_open(DEEP_PRISON_PATH).darkness, DEEP_PRISON_DARKNESS, 0.001, "4-6 is as dark as planned")
+	assert_almost_eq(_open(DEEPEST_PRISON_PATH).darkness, DEEPEST_PRISON_DARKNESS, 0.001, "4-7 is as dark as planned")
+	assert_eq(PRISON_LEVELS[-1], DEEPEST_PRISON_PATH, "4-7 is the deepest maze")
 
 
 func test_four_six_has_two_levers_told_apart_by_their_marks() -> void:
@@ -1652,3 +1659,263 @@ func test_four_six_has_a_ledge_over_a_pack_and_a_ring_to_swing_back_up() -> void
 			if _hooks_down_from(level, ledge, guard.position) and not _rings_above(level, guard.position).is_empty():
 				swings += 1
 	assert_gt(swings, 0, "from a ledge Down + Hook reaches a guard, and from beside him Up + Hook reaches a ring")
+
+
+# --- 4-7: the pit the Hook alone leads out of ---
+
+## How high Hopmaru gets up a pit's side without the Hook: a jump off a guard's head (a guard stands as tall as he does).
+const PIT_HOP := PLAIN_JUMP_HEIGHT + 2.0 * STANDING_HEIGHT
+## A shaft this many cells wide or less, between two walls, is climbed by wall jumps however tall it is.
+const SHAFT_CELLS := 2
+## What a grid cell stands on: rock, a one-way ledge, a breakable wall or floor block.
+const GRID_FLOORS := "#-Bb"
+
+
+## How much higher one wall kick carries him, worked out from his tuning.
+func _wall_kick_rise() -> float:
+	var tuning := _player_tuning()
+	return tuning.wall_jump_velocity * tuning.wall_jump_velocity / (2.0 * tuning.gravity)
+
+
+func _grid_at(rows: PackedStringArray, cell: Vector2i) -> String:
+	if cell.y < 0 or cell.y >= rows.size() or cell.x < 0 or cell.x >= rows[cell.y].length():
+		return "#"
+	return rows[cell.y][cell.x]
+
+
+## True when the cell is open (anything but rock: a gate rises and a wall breaks) and has a floor under it.
+func _grid_stands(rows: PackedStringArray, cell: Vector2i) -> bool:
+	return _grid_at(rows, cell) != "#" and GRID_FLOORS.contains(_grid_at(rows, cell + Vector2i.DOWN))
+
+
+## True when the open cells along the cell's row, between rock on either side, are no wider than a wall-jump shaft.
+func _in_shaft(rows: PackedStringArray, cell: Vector2i) -> bool:
+	var width := 1
+	for side in [-1, 1]:
+		var x: int = cell.x + side
+		while _grid_at(rows, Vector2i(x, cell.y)) != "#":
+			width += 1
+			x += side
+	return width <= SHAFT_CELLS
+
+
+## The cells Hopmaru reaches from a cell without the Hook: walking, falling (never down through a one-way ledge), hopping
+## up to PIT_HOP off a floor, kicking off a wall beside his floor onto a floor a column out from it (no higher than
+## PIT_HOP and a wall kick), and climbing any shaft by wall jumps. Iron gates and breakable walls count as open.
+func _reach_without_the_hook(rows: PackedStringArray, from: Vector2i) -> Dictionary:
+	var hop := floori(PIT_HOP / CELL)
+	var kick := floori((PIT_HOP + _wall_kick_rise()) / CELL)
+	var seen := {from: true}
+	var frontier: Array[Vector2i] = [from]
+	while not frontier.is_empty():
+		var cell: Vector2i = frontier.pop_back()
+		var next: Array[Vector2i] = [cell + Vector2i.LEFT, cell + Vector2i.RIGHT]
+		if _grid_at(rows, cell + Vector2i.DOWN) != "-":
+			next.append(cell + Vector2i.DOWN)
+		if _in_shaft(rows, cell):
+			next.append(cell + Vector2i.UP)
+		if _grid_stands(rows, cell):
+			for k in range(1, hop + 1):
+				if _grid_at(rows, cell + Vector2i(0, -k)) == "#":
+					break
+				next.append(cell + Vector2i(0, -k))
+			for side in [-1, 1]:
+				if _grid_at(rows, cell + Vector2i(side, 0)) != "#":
+					continue
+				for k in range(1, kick + 1):
+					var up: Vector2i = cell + Vector2i(0, -k)
+					if _grid_at(rows, up) == "#":
+						break
+					var landing: Vector2i = up + Vector2i(-side, 0)
+					if _grid_stands(rows, landing):
+						next.append(landing)
+		for step in next:
+			if _grid_at(rows, step) != "#" and not seen.has(step):
+				seen[step] = true
+				frontier.append(step)
+	return seen
+
+
+## The pits of a grid: for each guard pack, the cells reached from it without the Hook, when they hold neither the start
+## nor the goal. Each is {"cells": those cells, "pack": the pack's first cell}.
+func _pits(rows: PackedStringArray) -> Array[Dictionary]:
+	var pits: Array[Dictionary] = []
+	for row in rows.size():
+		for col in rows[row].length():
+			if rows[row][col] != "P" or _grid_at(rows, Vector2i(col - 1, row)) == "P":
+				continue
+			var cells := _reach_without_the_hook(rows, Vector2i(col, row))
+			if not cells.has(_cell_of(rows, "S")) and not cells.has(_cell_of(rows, "G")):
+				pits.append({"cells": cells, "pack": Vector2i(col, row)})
+	return pits
+
+
+## Where Hopmaru stands in a cell: on its floor, centered.
+func _standing_spot(cell: Vector2i) -> Vector2:
+	return Vector2((cell.x + 0.5) * CELL, (cell.y + 1) * CELL - STANDING_HEIGHT)
+
+
+## The rings that lead out of a pit, measured as the required Hook gaps are: Up + Hook catches one from a spot on the
+## pit's floor (in reach, in the cone overhead and in plain sight), and it is in the Hook's reach of a spot to stand on
+## outside the pit.
+func _rings_out_of(level: Level, pit: Dictionary) -> Array[HookRing]:
+	var rows := level.maze_rows
+	var cells: Dictionary = pit.cells
+	var reach := _player_tuning().hook_reach
+	var out: Array[HookRing] = []
+	for cell: Vector2i in cells:
+		if not _grid_stands(rows, cell):
+			continue
+		for ring in _rings_above(level, _standing_spot(cell)):
+			if out.has(ring):
+				continue
+			for row in rows.size():
+				for col in rows[row].length():
+					var landing := Vector2i(col, row)
+					if not cells.has(landing) and _grid_stands(rows, landing) \
+							and _standing_spot(landing).distance_to(ring.anchor()) <= reach and not out.has(ring):
+						out.append(ring)
+	return out
+
+
+## The cells of each iron gate of a grid (a vertical run of I), in reading order of their top cells: the n-th lever in
+## reading order opens the n-th gate.
+func _grid_gates(rows: PackedStringArray) -> Array[Dictionary]:
+	var gates: Array[Dictionary] = []
+	for row in rows.size():
+		for col in rows[row].length():
+			if rows[row][col] != "I" or _grid_at(rows, Vector2i(col, row - 1)) == "I":
+				continue
+			var gate := {}
+			var y := row
+			while _grid_at(rows, Vector2i(col, y)) == "I":
+				gate[Vector2i(col, y)] = true
+				y += 1
+			gates.append(gate)
+	return gates
+
+
+func _grid_levers(rows: PackedStringArray) -> Array[Vector2i]:
+	var levers: Array[Vector2i] = []
+	for row in rows.size():
+		for col in rows[row].length():
+			if rows[row][col] == "L":
+				levers.append(Vector2i(col, row))
+	return levers
+
+
+## The cells a walk reaches from a cell through anything but rock and the closed cells, stepping every way but down out
+## of a one-way ledge cell (as tools/levels/maze_route.py walks a maze, without the Hook).
+func _walk_reach(rows: PackedStringArray, from: Vector2i, closed: Dictionary) -> Dictionary:
+	var seen := {from: true}
+	var frontier: Array[Vector2i] = [from]
+	while not frontier.is_empty():
+		var cell: Vector2i = frontier.pop_back()
+		for step in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if step == Vector2i.DOWN and _grid_at(rows, cell) == "-":
+				continue
+			var next: Vector2i = cell + step
+			if _grid_at(rows, next) != "#" and not closed.has(next) and not seen.has(next):
+				seen[next] = true
+				frontier.append(next)
+	return seen
+
+
+## The levers (by reading-order index) the way to the goal needs: one whose gate, shut while every other stands open,
+## cuts the start off from the goal or from a lever it needs.
+func _needed_levers(rows: PackedStringArray) -> Array[int]:
+	var levers := _grid_levers(rows)
+	var gates := _grid_gates(rows)
+	var needed: Array[int] = []
+	var targets: Array[Vector2i] = [_cell_of(rows, "G")]
+	var changed := true
+	while changed:
+		changed = false
+		for i in mini(levers.size(), gates.size()):
+			if needed.has(i):
+				continue
+			var reach := _walk_reach(rows, _cell_of(rows, "S"), gates[i])
+			if targets.any(func(target: Vector2i) -> bool: return not reach.has(target)):
+				needed.append(i)
+				targets.append(levers[i])
+				changed = true
+	return needed
+
+
+func test_the_pit_rule_tells_a_pit_from_a_room_he_can_climb_out_of() -> void:
+	var three_deep := PackedStringArray(["##########", "#S......G#", "#........#", "###....###", "###....###",
+		"###.PPP###", "##########"])
+	var two_deep := PackedStringArray(["##########", "#S......G#", "#........#", "###....###", "###.PPP###",
+		"##########"])
+	var ledge_by_a_wall := PackedStringArray(["############", "#S........G#", "#..........#", "##........##",
+		"##.--.....##", "##........##", "##..PPP...##", "############"])
+	var bare := PackedStringArray(["############", "#S........G#", "#..........#", "##........##",
+		"##........##", "##........##", "##..PPP...##", "############"])
+	var shaft := PackedStringArray(["##########", "#S......G#", "####..####", "####..####", "####..####",
+		"####P.####", "##########"])
+	assert_eq(_pits(three_deep).size(), 1, "walls three cells tall: no jump, even off a guard's head, gets out")
+	assert_eq(_pits(two_deep).size(), 0, "two cells: a jump off a guard's head gets out")
+	assert_eq(_pits(ledge_by_a_wall).size(), 0, "a wall kick gets onto a ledge a column out from the wall")
+	assert_eq(_pits(bare).size(), 1, "four cells, and no ledge: a pit")
+	assert_eq(_pits(shaft).size(), 0, "a shaft is climbed by wall jumps")
+
+
+func test_the_needed_lever_rule_follows_the_gates_back_from_the_goal() -> void:
+	# Lever 0 opens the goal's gate (gate 0) but stands behind gate 1, whose lever 1 is out in the open; lever 2 opens
+	# gate 2, on a side room nothing needs.
+	var rows := PackedStringArray(["##############", "#L######..IG##", "#I######.#####", "#..S.L...L.I.#",
+		"##############"])
+	assert_eq(_needed_levers(rows), [0, 1] as Array[int], "the goal's lever, and the lever of the gate before it")
+
+
+func test_4_7_has_a_pit_left_only_by_the_hook() -> void:
+	# The Super Guard's loop, required once: the way on is down in a pit with a guard pack, its walls too tall to climb
+	# without the Hook, and Up + Hook to a ring is the only way back out. A lever the goal needs is in it.
+	var level := _open(DEEPEST_PRISON_PATH)
+	var rows := level.maze_rows
+	var pits := _pits(rows).filter(func(pit: Dictionary) -> bool: return not _rings_out_of(level, pit).is_empty())
+	assert_gt(pits.size(), 0, "4-7 has a pit with a guard pack that a ring leads out of")
+	var levers := _grid_levers(rows)
+	var needed := _needed_levers(rows)
+	var on_the_way := pits.filter(func(pit: Dictionary) -> bool:
+		return needed.any(func(i: int) -> bool: return (pit.cells as Dictionary).has(levers[i])))
+	assert_gt(on_the_way.size(), 0, "the full route goes through the pit: a lever the goal needs is in it")
+
+
+func test_four_seven_has_ledges_over_two_packs_besides_its_pit() -> void:
+	# Optional drop-and-swings: from a one-way ledge Down + Hook reaches a guard, and from his spot Up + Hook a ring.
+	var level := _open(DEEPEST_PRISON_PATH)
+	var pit_cells := {}
+	for pit in _pits(level.maze_rows):
+		pit_cells.merge(pit.cells)
+	var ledges := _platforms(level).filter(func(platform: Platform) -> bool: return platform.one_way)
+	var packs := {}
+	for guard: PrisonGuard in _children_of_type(level, PrisonGuard):
+		if pit_cells.has(Vector2i((guard.position / CELL).floor())) or _rings_above(level, guard.position).is_empty():
+			continue
+		if ledges.any(func(ledge: Platform) -> bool: return _hooks_down_from(level, ledge, guard.position)):
+			packs[guard.pack] = true
+	assert_gte(packs.size(), 2, "two packs outside the pit have a ledge over them and a ring beside: %s" % [packs.keys()])
+
+
+func test_four_seven_shows_the_drop_and_swing_over_its_pit() -> void:
+	var level := _open(DEEPEST_PRISON_PATH)
+	var hints := _children_of_type(level, Label)
+	assert_eq(hints.size(), 1, "4-7 shows one hint")
+	if hints.size() != 1:
+		return
+	var hint: Label = hints[0]
+	var text := hint.get_node_or_null("ControlText") as ControlText
+	assert_not_null(text, "its text follows the device the player uses")
+	if text:
+		assert_eq(text.template, DROP_AND_SWING_HINT)
+		assert_eq(hint.text, Controls.fill(DROP_AND_SWING_HINT), "filled in with the controls")
+	var foot := Vector2(hint.position.x + hint.size.x / 2.0, hint.position.y + hint.size.y)
+	var pit_guards := _children_of_type(level, PrisonGuard).filter(func(guard: PrisonGuard) -> bool:
+		return _pits(level.maze_rows).any(func(pit: Dictionary) -> bool:
+			return (pit.cells as Dictionary).has(Vector2i((guard.position / CELL).floor()))))
+	var ledge := _floor_at(level, foot.x, foot.y)
+	assert_true(ledge != null and ledge.one_way, "the hint stands on a one-way ledge")
+	if ledge:
+		assert_true(pit_guards.any(func(guard: PrisonGuard) -> bool: return _hooks_down_from(level, ledge, guard.position)),
+			"over the pit's pack, where Down + Hook is first required")
