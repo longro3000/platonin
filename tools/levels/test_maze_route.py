@@ -59,6 +59,18 @@ class PathTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             path(walled, walled.cells("S")[0], walled.cells("G")[0])
 
+    def test_a_one_way_ledge_is_passed_going_up_but_never_dropped_through(self):
+        # The only way between the two rooms is the ledge in the floor between them: Hopmaru climbs up through it, but
+        # stands on it from above.
+        below = parse(["#####", "#.S.#", "##-##", "#.G.#", "#####"])
+        above = parse(["#####", "#.G.#", "##-##", "#.S.#", "#####"])
+        self.assertFalse(reachable(below, below.cells("S")[0], below.cells("G")[0], False))
+        self.assertEqual(path(above, above.cells("S")[0], above.cells("G")[0]), [(2, 3), (2, 2), (2, 1)])
+
+    def test_a_ledge_is_walked_along_and_left_off_its_end(self):
+        along = parse(["######", "#S...#", "#---.#", "#G...#", "######"])
+        self.assertTrue(reachable(along, along.cells("S")[0], along.cells("G")[0], False))
+
 
 class FullRouteTest(unittest.TestCase):
     def test_the_route_visits_each_lever_in_order_and_ends_at_the_goal(self):
@@ -78,6 +90,19 @@ class FullRouteTest(unittest.TestCase):
     def test_a_lever_order_that_cannot_be_walked_is_an_error(self):
         with self.assertRaises(ValueError):
             full_route(IN_ORDER, [1, 0])
+
+    def test_blocked_cells_turn_the_route_round_them(self):
+        # A ring of corridor: blocking the top's first cell sends the walk round the bottom.
+        ring = parse(["#######", "#S...G#", "#.###.#", "#.....#", "#######"])
+        open_route = full_route(ring, [])
+        detour = full_route(ring, [], blocked={(2, 1)})
+        self.assertNotIn((2, 1), detour)
+        self.assertGreater(len(detour), len(open_route))
+
+    def test_blocking_the_only_way_is_an_error(self):
+        # Lever 0's only way is up the left side: the bottom's gate stays shut until lever 1, pulled after it.
+        with self.assertRaises(ValueError):
+            full_route(IN_ORDER, [0, 1], blocked={(1, 2)})
 
 
 class ReversalTest(unittest.TestCase):
@@ -115,6 +140,25 @@ def _near(cell, cells, within):
     return any(max(abs(cell[0] - other[0]), abs(cell[1] - other[1])) <= within for other in cells)
 
 
+def _breakable_walls(maze):
+    """Each breakable wall (a vertical run of B) as the cells it closes."""
+    return [set(run) for run in maze.runs("B", vertical=True)]
+
+
+def _guard_posts(maze):
+    """Each guard post (a run of P along a row) as the cells it closes: its own and every open cell straight above them
+    up to the rock, as a pack holds its corridor's whole height."""
+    posts = []
+    for run in maze.runs("P"):
+        post = set()
+        for col, row in run:
+            while row >= 0 and maze.at(col, row) != "#":
+                post.add((col, row))
+                row -= 1
+        posts.append(post)
+    return posts
+
+
 class DeepMazeTest(unittest.TestCase):
     """The deeper prison mazes: the player has to stop and work them out."""
 
@@ -149,6 +193,26 @@ class DeepMazeTest(unittest.TestCase):
             for lantern in lanterns:
                 self.assertTrue(_near(lantern, route, LANTERN_LIGHT), "%s: the lantern at %s stands on the full route" % (
                     name, lantern))
+
+    def test_a_breakable_wall_opens_a_shortcut_on_the_full_route(self):
+        # The loop: broken, a wall cuts the way through the levers short; unbroken, the long way round still leads on.
+        for name, spec in DEEP:
+            maze = parse(spec["grid"])
+            walls = set().union(*_breakable_walls(maze))
+            short = full_route(maze, spec["lever_order"])
+            long = full_route(maze, spec["lever_order"], blocked=walls)
+            self.assertGreater(len(long), len(short), "%s: a breakable wall shortens the full route" % name)
+
+    def test_the_full_route_goes_around_every_wall_and_pack(self):
+        # The bypass rules hold on the way through the levers, not only on the straight way to the goal (which a deep
+        # maze's gates may keep short).
+        for name, spec in DEEP:
+            maze = parse(spec["grid"])
+            for closed in _breakable_walls(maze) + _guard_posts(maze):
+                try:
+                    full_route(maze, spec["lever_order"], blocked=closed)
+                except ValueError as error:
+                    self.fail("%s: no way round %s: %s" % (name, sorted(closed), error))
 
 
 if __name__ == "__main__":

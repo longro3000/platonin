@@ -709,61 +709,76 @@ LEVELS = {
       "################################################################",
     ],
   },
-  # The deep cells, where the maze makes Hopmaru stop and work it out: two levers pulled in order, the second down a
-  # branch off the lit way. The lit way runs right along the top band and down the drop at its end into the hall, where
-  # the guard pack patrols the floor under a one-way ledge and a ring hangs by the ledge's west end (steer onto the
-  # ledge while dropping in, Down + Hook onto a guard, Up + Hook to the ring and swing back up: the optional
-  # drop-and-swing). Left past the pack along the cell block, over the grate in its floor, and down the wide west drop
-  # (wide enough to fall clear of its walls; everything the way on needs lies below it) to the bottom band. Right to the
-  # first lever, whose gate hangs under the vault's lintel up above; up the vault's wall-jump shaft, left through that
-  # gate to the second lever, whose gate stands across the goal room (the camera pans to it); back down the shaft,
-  # right along the bottom band, up the goal shaft and right through the risen gate to the goal. With
-  # both gates shut the goal can't be reached. The way goes down, up, down and up again, and right, left and right.
-  # Two routes past the pack: through it on the hall's floor, or the dark way round: down the hole in the hall's floor,
-  # through the cracked wall and along the tunnel under the cell block, then up its wall-jump shaft through the grate
-  # into the cell block behind the pack. The cracked wall is the loop: broken, it joins the hall's floor to the grate,
-  # two junctions on the lit way.
+  # The deep cells, where the maze makes Hopmaru stop and work it out: two levers pulled in order, the way down to the
+  # first and back up forking at every block. The goal waits in a sunken cell at the top left, beside the start but
+  # behind the second lever's gate. The lit way: right along the top band and down the hole at its end onto the hall's
+  # one-way ledge, over the guard pack, whose backs are to it (Down + Hook onto a guard, Up + Hook to the ring by the
+  # ledge's west end and swing back up: the optional drop-and-swing); right off the ledge and down the hall's east drop
+  # into the upper cell block; left and down its hole into the middle block; left and down its hole into the bottom
+  # block; right, past its guards, to the first lever at the block's far end (the camera pans to its gate). Back left
+  # under the crawl into the foot of the long climb and up it through the grate into the cell row; left through the
+  # risen gate, down the hole beside it into the vault and left to the second lever (the camera pans to the goal's
+  # gate); through the cracked wall at the vault's west end and up the climb behind it, through the ledge onto the top
+  # band by the start: the loop. Left through the risen gate, under the crawl, up the goal climb and down into the goal
+  # cell. With both gates shut the goal can't be reached. The way goes down, up, down, up and down again, and right,
+  # left, right and left.
+  # Where the way forks, and what the wrong turn holds:
+  #   - the hall: left, through or over the pack, along the cell row to the first lever's gate, shut until it's pulled;
+  #     the climb beside it leads back up to the top band;
+  #   - the upper block: on over its hole to the cracked wall at its west end, which opens into the long climb (up to
+  #     the cell row, or down to the bottom block): a shortcut;
+  #   - the middle block: on over its hole to its own cracked wall, into the long climb lower down: a shortcut;
+  #   - the bottom block: left under the crawl and up the long climb before the lever, to the shut gate again (once the
+  #     lever is pulled, the way back up); right, the first lever.
+  # The vault is reached two ways past the first lever's gate: down the hole beside the gate, or on along the cell row
+  # and down the climb at its west end.
   # Dead ends, and what each holds:
-  #   - the vault, past the first lever's gate: the second lever (and a samurai by it);
-  #   - the dark tunnel's east end, under the hole in the hall's floor: the cracked wall;
-  #   - the dark tunnel's west end, under the grate: the same cracked wall from its other side (and the tunnel's foes).
-  # Nothing else ends: the top band, the hall, the cell block, the bottom band and the goal room all lead on.
+  #   - the goal cell and its climb, behind the second lever's gate (gate-locked);
+  #   - the cell row past the first lever's gate, the vault under it and the climb between them (gate-locked): the
+  #     second lever, and the cracked wall at the foot of the climb up to the top band (the loop, one way: the ledge
+  #     at its top bears Hopmaru from above);
+  #   - the bottom block's east end: the first lever;
+  #   - the upper block's west end and the middle block's west end: a cracked wall each, into the long climb;
+  #   - the upper block's east end, the two cells past the drop into it, and the middle block's east end, the one cell
+  #     past the hole into it: nothing.
+  # The long climb and the cell row's climb are one way up too: the grate over the long climb and the ledge over the
+  # cell row's climb bear Hopmaru from above.
   "level_4_6.tscn": {
-    "root": "DeepCells", "title": "The Deep Cells", "darkness": 0.75, "facings": [1], "hides": ["shortcut"],
-    "deep": True, "lever_order": [1, 0],
+    "root": "DeepCells", "title": "The Deep Cells", "darkness": 0.75, "facings": [-1],
+    "hides": ["shortcut", "shortcut", "shortcut"], "deep": True, "lever_order": [1, 0],
     "grid": [
       "############################################################",
-      "#.........................................................##",
-      "#.........................................................##",
-      "#..S.o........s.............o.......m................o....##",
-      "#######################################################...##",
-      "########################################..................##",
-      "########################################..................##",
-      "########################################..R...............##",
-      "#...........................................-----------...##",
-      "#.........................................................##",
-      "#........o..s.................n.......o...PPP.............##",
-      "#......#############--##############################.#######",
-      "#......#############..#.........................B.....######",
-      "#......#############..#.........................B.....######",
-      "#......#############.....s.....n....m....s...a..B.....######",
-      "#......#####################################################",
-      "#......#####################################################",
-      "#......#####################################################",
-      "#......#####################################################",
-      "#......#####################################################",
-      "#......#####################################################",
-      "#......#####################################################",
-      "#......#####################################################",
-      "#......#####################################################",
-      "#......##......#....######......I.............##############",
-      "#......##......I....######......I.............##############",
-      "#......##.L.os.I....######.....oI....s..mo.G..##############",
-      "#......###########..######..################################",
-      "#......###########..######..################################",
-      "#................#..#....#..################################",
-      "#................#..#....#..################################",
-      "#........L.o...........o....################################",
+      "#...........################################################",
+      "#...........################################################",
+      "#........#..################################################",
+      "#.Go.s.m.#..#I................................##############",
+      "##########..#I................................##############",
+      "##########...I..o...S.o.s......o...n.....o....##############",
+      "###############--###########--##############..##############",
+      "###############..###########..##############..##############",
+      "###############..###########..#.........................####",
+      "###############..###########..#.........................####",
+      "###############..###########..#.......R.................####",
+      "###############..#.........I............-----------.....####",
+      "###############..#.........I............................####",
+      "###############..#....a....I..........PPP...........o...####",
+      "###############..#..#####..#--########################..####",
+      "###############..#..#####..#..########################..####",
+      "###############..#..#......#..B...........................##",
+      "###############..#..#......#..B...........................##",
+      "###############..B....Lmo..#..B.....a.......s......o......##",
+      "############################..##################..##########",
+      "############################..##################..##########",
+      "############################..##################..##########",
+      "############################..B....................#########",
+      "############################..B....................#########",
+      "############################..B.........n...o.s....#########",
+      "############################..###..#########################",
+      "############################..###..#########################",
+      "############################..#...........................##",
+      "############################..#...........................##",
+      "############################...o......o......m......s.o.L.##",
+      "############################################################",
       "############################################################",
     ],
   },
