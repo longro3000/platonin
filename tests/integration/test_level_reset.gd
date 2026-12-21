@@ -70,7 +70,7 @@ func test_fresh_level_is_back_to_its_starting_state() -> void:
 	assert_false(fresh.complete_label.visible)
 	assert_true(fresh.has_node("ArcherGroundB"), "defeated archer should be back")
 	assert_eq(fresh.get_node("DummySlashTarget").hits_taken, 0)
-	assert_eq(get_tree().get_nodes_in_group("enemies").size(), 2)
+	assert_eq(LevelFoes.enemies(get_tree()).size(), 2)
 
 
 func test_reset_clears_flying_shurikens_and_effects() -> void:

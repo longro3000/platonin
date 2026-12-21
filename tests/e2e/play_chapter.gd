@@ -164,7 +164,7 @@ func _on_level_started(level: Level) -> void:
 
 func _on_completed() -> void:
 	var off_route: Array = Routes.for_level(_level.scene_file_path).get("off_route", [])
-	var alive := get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool:
+	var alive := LevelFoes.enemies(self).filter(func(e: Enemy) -> bool:
 		return not e.health.is_dead() and not off_route.has(String(e.name)))
 	if not alive.is_empty():
 		_fail("reached the gate with enemies still standing: %s" % [alive.map(func(e: Node) -> String: return e.name)])

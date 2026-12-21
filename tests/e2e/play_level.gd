@@ -56,14 +56,14 @@ func _watch_enemies() -> void:
 	_level.player.health_changed.connect(_on_health_changed)
 	_level.get_node("GateCrate").broken.connect(func() -> void: _gate_crate_smashed = true)
 	_lift_last_y = _level.get_node("Lift").global_position.y
-	for enemy in get_nodes_in_group("enemies"):
+	for enemy in LevelFoes.enemies(self):
 		_enemy_total += 1
 		_enemy_travel[enemy.name] = [enemy.global_position.x, 0.0]
 		enemy.defeated.connect(func() -> void: _enemies_defeated += 1)
 
 
 func _track_enemy_travel() -> void:
-	for enemy in get_nodes_in_group("enemies"):
+	for enemy in LevelFoes.enemies(self):
 		var travel: Array = _enemy_travel[enemy.name]
 		travel[1] = maxf(travel[1], absf(enemy.global_position.x - travel[0]))
 
@@ -90,7 +90,7 @@ func _check_enemy_overlap() -> void:
 	if player.passes_through_enemies():
 		_pass_through_frames += 1
 		return
-	for enemy: Enemy in get_nodes_in_group("enemies"):
+	for enemy in LevelFoes.enemies(self):
 		if enemy.health.is_dead():
 			continue
 		var offset := enemy.global_position - player.global_position
@@ -124,7 +124,7 @@ func _on_completed() -> void:
 		_fail("reached the goal but the katana never hit DummySlashTarget")
 		return
 	if _enemy_total == 0 or _enemies_defeated < _enemy_total:
-		var alive := get_nodes_in_group("enemies").map(func(e: Node) -> String: return "%s(hp %d)" % [e.name, e.health.hp])
+		var alive := LevelFoes.enemies(self).map(func(e: Enemy) -> String: return "%s(hp %d)" % [e.name, e.health.hp])
 		_fail("reached the goal with only %d of %d enemies defeated; alive: %s" % [_enemies_defeated, _enemy_total, alive])
 		return
 	var still := _enemy_travel.keys().filter(func(n: String) -> bool: return _enemy_travel[n][1] < MIN_ENEMY_TRAVEL)

@@ -66,6 +66,8 @@ var _pull_left: float = 0.0
 var _hook_through: PhysicsBody2D = null
 ## Seconds the last I press has left to catch something (see hook_catch_window).
 var _hook_catch_left: float = 0.0
+## Where he was when the Hook last caught a ring or a foe.
+var _hook_caught_from: Vector2 = Vector2.ZERO
 ## The ring the Hook would catch right now, lit up for him to see.
 var _lit_ring: HookRing = null
 var _hook_rope: Line2D
@@ -230,6 +232,12 @@ func hooked_ring() -> HookRing:
 	return _hooked_ring
 
 
+## His global position at the moment the Hook last caught a ring or a foe (a foe like the Super Guard judges a Hook by
+## where it was thrown from, not where the pull ends).
+func hook_caught_from() -> Vector2:
+	return _hook_caught_from
+
+
 ## True during a ground or air dash.
 func is_dashing() -> bool:
 	return _motion.is_dashing()
@@ -329,6 +337,7 @@ func _fire_hook() -> bool:
 	if target == null:
 		return false
 	_drop_hook()
+	_hook_caught_from = global_position
 	_hook_through = _see_through_ledge()
 	if _hook_through:
 		add_collision_exception_with(_hook_through)

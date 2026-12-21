@@ -71,8 +71,8 @@ func _physics_process(_delta: float) -> bool:
 
 ## Nodes added in _initialize aren't all ready then, so the course is watched from the first frame.
 func _watch() -> void:
-	for foe in get_nodes_in_group("enemies"):
-		_foes.append(foe as Enemy)
+	for foe in LevelFoes.enemies(self):
+		_foes.append(foe)
 		if foe is PrisonGuard:
 			_guard_count += 1
 	var crate: Breakable = _level.get_node("Crate1")

@@ -113,7 +113,7 @@ func test_level_has_training_dummies_on_the_route() -> void:
 
 func test_level_has_a_samurai_and_an_archer() -> void:
 	var kinds := []
-	for enemy in level.get_tree().get_nodes_in_group("enemies"):
+	for enemy in LevelFoes.enemies(level.get_tree()):
 		kinds.append(enemy.tuning.attack_kind)
 	assert_eq(kinds.count(EnemyTuning.AttackKind.MELEE), 1, "one samurai")
 	assert_eq(kinds.count(EnemyTuning.AttackKind.RANGED), 1, "one archer")

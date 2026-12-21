@@ -684,8 +684,7 @@ func _nearest_enemy_in_reach() -> Enemy:
 		return null
 	var best: Enemy = null
 	var best_dist := INF
-	for node in level.get_tree().get_nodes_in_group("enemies"):
-		var enemy := node as Enemy
+	for enemy in LevelFoes.enemies(level.get_tree()):
 		if enemy.health.is_dead() or enemy is RopeNinja:
 			continue  # rope ninjas are met in _drive_rope_ninjas
 		var offset := enemy.global_position - player.global_position

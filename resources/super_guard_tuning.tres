@@ -19,6 +19,7 @@ charge_windup = 0.9
 charge_speed = 380.0
 max_charge_time = 3.0
 wall_stun_time = 1.8
+charge_damage = 2
 thrust_trigger = 150.0
 thrust_windup = 0.6
 thrust_reach = 140.0
