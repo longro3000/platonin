@@ -142,6 +142,15 @@ func test_a_ledge_is_one_way() -> void:
 	assert_eq(ledges[0].size, Vector2(6 * CELL, 16))
 
 
+func test_a_ledge_lets_the_hook_see_through_it() -> void:
+	var ledges := _children_of(Platform).filter(func(platform: Platform) -> bool: return platform.one_way)
+	assert_eq(ledges.size(), 1)
+	for ledge: Platform in ledges:
+		assert_true(ledge.is_in_group(Player.SEE_THROUGH_GROUP), "Down + Hook from %s reaches a foe below" % ledge.name)
+	for rock: Platform in _children_of(Platform).filter(func(platform: Platform) -> bool: return not platform.one_way):
+		assert_false(rock.is_in_group(Player.SEE_THROUGH_GROUP), "%s is solid rock" % rock.name)
+
+
 func test_foes_and_things_stand_on_their_floors() -> void:
 	for foe: Enemy in _children_of(Enemy):
 		if foe is RopeNinja:

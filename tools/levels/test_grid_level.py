@@ -41,16 +41,18 @@ def resources(text):
 
 
 def nodes(text):
-    """Every node in tree order: {"name", "scene" (the instanced scene's path or None), "type", "props"}."""
+    """Every node in tree order: {"name", "scene" (the instanced scene's path or None), "type", "groups", "props"}."""
     paths = resources(text)
     found = []
-    for header, body in re.findall(r'^\[node ([^\]]*)\]\n((?:[^\[\n][^\n]*\n?)*)', text, re.M):
+    for header, body in re.findall(r'^\[node ([^\n]*)\]\n((?:[^\[\n][^\n]*\n?)*)', text, re.M):
         instance = re.search(r'instance=ExtResource\("([^"]+)"\)', header)
         kind = re.search(r'type="([^"]+)"', header)
+        groups = re.search(r'groups=\[([^\]]*)\]', header)
         props = dict(line.split(" = ", 1) for line in body.strip().splitlines())
         found.append({"name": re.search(r'name="([^"]+)"', header).group(1),
                       "scene": paths[instance.group(1)] if instance else None,
-                      "type": kind.group(1) if kind else None, "props": props})
+                      "type": kind.group(1) if kind else None,
+                      "groups": re.findall(r'"([^"]+)"', groups.group(1)) if groups else [], "props": props})
     return found
 
 
@@ -176,6 +178,19 @@ class GridLevelTest(unittest.TestCase):
         self.assertEqual(ledge["props"]["one_way"], "true")
         self.assertEqual(vector(ledge["props"]["size"]), (6 * CELL, 16))
         self.assertEqual(vector(ledge["props"]["position"]), (11 * CELL, 6 * CELL + 8))
+
+    def test_a_ledge_lets_the_hook_see_through_it(self):
+        # Standing on a grid ledge, Down + Hook reaches a foe on the floor below: the ledge joins the Player's
+        # see-through group, as a hook tree's canopy does.
+        self.assertEqual(self.named("Ledge1")["groups"], [make_chapter4.SEE_THROUGH_GROUP])
+        self.assertEqual([node["groups"] for node in self.nodes if node["name"].startswith("Rock")],
+                         [[]] * 9, "solid rock hides what is under it")
+
+    def test_the_see_through_group_matches_the_player(self):
+        with open(os.path.join(ROOT, "scripts", "player.gd")) as script:
+            source = script.read()
+        group = re.search(r'const SEE_THROUGH_GROUP := &"([^"]+)"', source).group(1)
+        self.assertEqual(group, make_chapter4.SEE_THROUGH_GROUP)
 
     def test_breakable_walls_take_their_hides_in_reading_order(self):
         upright, block = self.named("Wall1"), self.named("Wall2")

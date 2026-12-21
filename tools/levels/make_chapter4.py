@@ -202,6 +202,9 @@ PRISON = 7
 TILE = 32
 # A one-way ledge is this thick, at the top of its cells.
 LEDGE = 16
+# Every one-way ledge joins the Player's see-through group (Player.SEE_THROUGH_GROUP), as a hook tree's canopy does:
+# standing on it, Down + Hook reaches a foe on the floor below.
+SEE_THROUGH_GROUP = "hook_see_through"
 # Pixels between guards in a pack's line: PrisonGuard.GUARD_SPACING.
 GUARD_SPACING = 40
 # The kill line sits this far below the maze's bottom.
@@ -271,8 +274,9 @@ def _needs_floor(maze, cell, what):
         raise ValueError("%s at col %d row %d has no floor under it" % (what, col, row))
 
 
-def _platform(name, left, top, right, bottom, extra=()):
-    lines = ['[node name="%s" parent="." instance=ExtResource("3_platform")]' % name,
+def _platform(name, left, top, right, bottom, extra=(), groups=()):
+    joins = (' groups=[%s]' % ", ".join('"%s"' % group for group in groups)) if groups else ""
+    lines = ['[node name="%s" parent="."%s instance=ExtResource("3_platform")]' % (name, joins),
              "position = %s" % vec((left + right) / 2, (top + bottom) / 2), "size = %s" % vec(right - left, bottom - top),
              "style = %d" % PRISON]
     return "\n".join(lines + list(extra)) + "\n"
@@ -355,7 +359,7 @@ def grid_level(spec, out_path=None):
     for number, run in enumerate(maze.runs("-"), 1):
         (left_col, row), right_col = run[0], run[-1][0]
         body.append(_platform("Ledge%d" % number, left_col * CELL, row * CELL, (right_col + 1) * CELL, row * CELL + LEDGE,
-                              ["one_way = true"]))
+                              ["one_way = true"], [SEE_THROUGH_GROUP]))
     rings = []
     for number, cell in enumerate(maze.cells("R"), 1):
         # A ring hangs at its cell's middle, on a spur of rock reaching down from the rock above to the ring's top.

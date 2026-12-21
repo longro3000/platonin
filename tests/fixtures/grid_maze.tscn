@@ -79,7 +79,7 @@ position = Vector2(768, 32)
 size = Vector2(1536, 64)
 style = 7
 
-[node name="Ledge1" parent="." instance=ExtResource("3_platform")]
+[node name="Ledge1" parent="." groups=["hook_see_through"] instance=ExtResource("3_platform")]
 position = Vector2(704, 392)
 size = Vector2(384, 16)
 style = 7
