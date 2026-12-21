@@ -2,24 +2,90 @@
 # ABOUTME: paths, the full route through the levers in order, how often a route turns back, and levers off the lantern path.
 from __future__ import annotations
 
+import math
 from collections import deque
 
 from maze_grid import ROCK
 
-# A one-way ledge: Hopmaru jumps up through it and stands on it, but never drops down through it.
+# A one-way ledge: Hopmaru jumps up through it and stands on it, and drops down through it only on the Hook.
 LEDGE = "-"
 # A lever further than this many cells (in rows or columns) from every cell of the lantern path sits off it.
 OFF_PATH = 2
 STEPS = ((1, 0), (-1, 0), (0, 1), (0, -1))
+# Grid geometry, as make_chapter4.py builds it: a cell's size, and how far above its floor a foe's (and Hopmaru's)
+# center stands.
+CELL = 64
+STANDING = 16
+# The Hook (Hopmaru's MovementTuning): how far it reaches, and the rope a caught ring reels him in to.
+HOOK_REACH = 260.0
+HOOK_ROPE = 120.0
+# What the Hook catches: a ring, or a foe.
+RING = "R"
+FOES = "Psamn"
+# Along the Hook's line, sight is checked this often (pixels).
+SIGHT_STEP = 4.0
+
+
+def _hook_point(maze, cell):
+    """Where the Hook catches what stands in a cell: a ring at the cell's middle, a foe standing on its floor."""
+    col, row = cell
+    if maze.at(col, row) == RING:
+        return (col * CELL + CELL / 2, row * CELL + CELL / 2)
+    return (col * CELL + CELL / 2, (row + 1) * CELL - STANDING)
+
+
+def _ledge_run(maze, cell):
+    """The one-way ledge cells joined along a row with the given one: the ledge Hopmaru stands on."""
+    col, row = cell
+    run = {cell}
+    for step in (-1, 1):
+        x = col + step
+        while maze.at(x, row) == LEDGE:
+            run.add((x, row))
+            x += step
+    return run
+
+
+def _in_sight(maze, eye, point, standing_on):
+    """True when no rock, nor any one-way ledge but the one he stands on, lies on the line from eye to point. Iron gates
+    and breakable walls may be open, so they never hide anything."""
+    length = math.dist(eye, point)
+    steps = max(1, int(length / SIGHT_STEP))
+    for i in range(1, steps):
+        x = eye[0] + (point[0] - eye[0]) * i / steps
+        y = eye[1] + (point[1] - eye[1]) * i / steps
+        cell = (int(x // CELL), int(y // CELL))
+        here = maze.at(*cell)
+        if here == ROCK or (here == LEDGE and cell not in standing_on):
+            return False
+    return True
+
+
+def hook_carries_down(maze, ledge) -> bool:
+    """True when, standing on the ledge cell, Hopmaru has something below it to Hook: a foe whose spot is lower than the
+    ledge, or a ring whose swing hangs lower, in reach and in plain sight. The Player passes through the see-through
+    ledge he stands on while the pull or swing lasts, so the Hook carries him down through it. Any aim counts."""
+    col, row = ledge
+    top = row * CELL
+    eye = (col * CELL + CELL / 2, top - STANDING)
+    standing_on = _ledge_run(maze, ledge)
+    for char in RING + FOES:
+        for target in maze.cells(char):
+            point = _hook_point(maze, target)
+            lowest = point[1] + (HOOK_ROPE if char == RING else 0.0)
+            if lowest > top and math.dist(eye, point) <= HOOK_REACH and _in_sight(maze, eye, point, standing_on):
+                return True
+    return False
 
 
 def _search(maze, start, goal, shut):
     """A shortest walk from start to goal through any cell but rock and the shut cells, as a list of cells, or None.
     A flood fill: it steps up, down, left and right alike, ignoring how a platformer climbs, but for one-way ledges,
-    which it never steps down out of."""
+    which it steps down out of only where the Hook carries Hopmaru down through them (hook_carries_down)."""
     cols, rows = maze.size
     came_from = {start: None}
     frontier = deque([start])
+    carries = {}
     while frontier:
         cell = frontier.popleft()
         if cell == goal:
@@ -30,7 +96,10 @@ def _search(maze, start, goal, shut):
             return walk[::-1]
         for dx, dy in STEPS:
             if dy == 1 and maze.at(*cell) == LEDGE:
-                continue
+                if cell not in carries:
+                    carries[cell] = hook_carries_down(maze, cell)
+                if not carries[cell]:
+                    continue
             col, row = cell[0] + dx, cell[1] + dy
             step = (col, row)
             if 0 <= col < cols and 0 <= row < rows and step not in came_from and maze.at(col, row) != ROCK \

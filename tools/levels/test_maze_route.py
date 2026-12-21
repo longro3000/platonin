@@ -1,10 +1,15 @@
-# ABOUTME: Unit tests for maze_route (reachability with gates shut or open, shortest paths, the full route through the
-# ABOUTME: levers in order, reversal counts, off-path levers) and the deep-maze rules every "deep" chapter 4 spec obeys.
+# ABOUTME: Unit tests for maze_route (reachability, shortest paths, the full route through the levers, reversals,
+# ABOUTME: off-path levers, the Hook down through a ledge) and the deep-maze rules every "deep" chapter 4 spec obeys.
+import os
+import re
 import unittest
 
 import make_chapter4
+import maze_route
 from maze_grid import parse
 from maze_route import full_route, horizontal_reversals, off_path_levers, path, reachable, vertical_reversals
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 
 # Two levers in order: lever 0 (top left) opens the top gate, the only way round to lever 1 (bottom right), whose gate
 # shuts the short way along the bottom; the goal is up from lever 1.
@@ -70,6 +75,47 @@ class PathTest(unittest.TestCase):
     def test_a_ledge_is_walked_along_and_left_off_its_end(self):
         along = parse(["######", "#S...#", "#---.#", "#G...#", "######"])
         self.assertTrue(reachable(along, along.cells("S")[0], along.cells("G")[0], False))
+
+
+class HookThroughLedgeTest(unittest.TestCase):
+    """Standing on a one-way ledge, a Hook cast at something below carries Hopmaru down through it (the Player passes
+    through the see-through ledge he stands on until the pull or swing ends)."""
+
+    def test_a_foe_below_in_the_hook_s_reach_is_a_way_down_through_the_ledge(self):
+        # The ledge is the only gap in the floor; the samurai stands three cells below it.
+        over_a_foe = parse(["#########", "#S......#", "##---####", "#.......#", "#..s...G#", "#########"])
+        self.assertTrue(reachable(over_a_foe, over_a_foe.cells("S")[0], over_a_foe.cells("G")[0], False))
+
+    def test_a_ring_below_the_ledge_is_a_way_down_through_it(self):
+        # The ring hangs under the rock beside the ledge, lower than the ledge: the swing passes under it.
+        over_a_ring = parse(["#########", "#S......#", "##---####", "#.......#", "#....R..#", "#......G#",
+                             "#########"])
+        self.assertTrue(reachable(over_a_ring, over_a_ring.cells("S")[0], over_a_ring.cells("G")[0], False))
+
+    def test_with_nothing_to_hook_below_the_ledge_stays_one_way(self):
+        bare = parse(["#########", "#S......#", "##---####", "#.......#", "#.......#", "#......G#", "#########"])
+        self.assertFalse(reachable(bare, bare.cells("S")[0], bare.cells("G")[0], False))
+
+    def test_a_foe_beyond_the_hook_s_reach_is_no_way_down(self):
+        # Seven cells below the ledge: past 260px.
+        deep = parse(["#######", "#S....#", "##-####", "#.....#", "#.....#", "#.....#", "#.....#", "#.....#", "#.....#",
+                      "#.s..G#", "#######"])
+        self.assertFalse(reachable(deep, deep.cells("S")[0], deep.cells("G")[0], False))
+
+    def test_a_foe_behind_rock_is_no_way_down(self):
+        # The samurai is in reach of the ledge but the rock of the floor beside it hides him.
+        hidden = parse(["##########", "#S.......#", "##-#######", "#..#.....#", "#..#s....#", "##########"])
+        self.assertFalse(reachable(hidden, hidden.cells("S")[0], (2, 3), False))
+
+    def test_the_hook_s_numbers_match_hopmaru_s_tuning(self):
+        with open(os.path.join(ROOT, "scripts", "movement_tuning.gd")) as script:
+            source = script.read()
+        with open(os.path.join(ROOT, "resources", "player_tuning.tres")) as resource:
+            tuning = resource.read()
+        for name, value in (("hook_reach", maze_route.HOOK_REACH), ("hook_rope_length", maze_route.HOOK_ROPE)):
+            shipped = re.search(r"^%s = ([\d.]+)$" % name, tuning, re.M) or \
+                re.search(r"@export var %s: float = ([\d.]+)" % name, source)
+            self.assertEqual(float(shipped.group(1)), value, name)
 
 
 class FullRouteTest(unittest.TestCase):
