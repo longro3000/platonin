@@ -481,8 +481,8 @@ func _drive_springs() -> bool:
 
 
 ## Hooks in route order. Casting: once past x (and on the "on" floor, when given), holds the aim and presses I until the
-## Hook catches the ring. Swinging: holds the heading to pump, and jumps off once past the release angle moving the heading
-## way. Landing (when the hook has a "land" floor): steers until over it, then stands. Returns true while in charge of movement.
+## Hook catches the ring. Swinging: holds the heading to pump (or, for a "pump" hook, the way the swing moves, building it
+## up), and jumps off once past the release angle moving the heading way. Landing (when the hook has a "land" floor): steers until over it, then stands. Returns true while in charge of movement.
 func _drive_hooks() -> bool:
 	var hooks: Array = _route.get("hooks", [])
 	if _hook >= hooks.size():
@@ -518,7 +518,8 @@ func _swing_on_hook(hook: Dictionary) -> bool:
 	if not player.is_swinging():
 		_finish_swing(hook)  # let go (by a hit or the ground) before the release angle
 		return _hook_stage == HookStage.LANDING and _land_after_hook(hook)
-	_set_move(_heading)
+	var with_the_swing := int(signf(player.velocity.x))
+	_set_move(with_the_swing if hook.get("pump", false) and with_the_swing != 0 else _heading)
 	var offset := player.global_position - ring.anchor()
 	var degrees := rad_to_deg(atan2(offset.x * _heading, offset.y))
 	if degrees >= hook.get("release", DEFAULT_RELEASE_DEGREES) and player.velocity.x * _heading > 0.0:
@@ -558,8 +559,9 @@ func _restart_hook() -> void:
 	_hook_wait = 0
 
 
-## Drops on foes from trees in route order: once standing on the tree's canopy, steers over the foe, and when it is in the
-## Hook's reach straight below, holds S and presses I until the Hook pulls him down onto it. Returns true while it acts.
+## Drops on foes in route order, from a tree or a see-through ledge: once standing on the tree's canopy (or the ledge),
+## steers over the foe, and when it is in the Hook's reach straight below, holds S and presses I until the Hook pulls him
+## down onto it (through the ledge). Returns true while it acts.
 func _drive_hook_drops() -> bool:
 	var drops: Array = _route.get("hook_drops", [])
 	if _drop >= drops.size():
@@ -571,8 +573,9 @@ func _drive_hook_drops() -> bool:
 		_drop += 1
 		return false
 	var player := level.player
-	var canopy := (level.get_node(drop.tree) as HookTree).get_node("Canopy")
-	if not player.is_on_floor() or player.standing_on() != canopy:
+	var perch: Node = level.get_node(drop.ledge) if drop.has("ledge") \
+			else (level.get_node(drop.tree) as HookTree).get_node("Canopy")
+	if not player.is_on_floor() or player.standing_on() != perch:
 		_hold_aim(&"")
 		return false
 	var offset := foe.global_position - player.global_position
