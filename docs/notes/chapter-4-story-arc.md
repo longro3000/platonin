@@ -42,3 +42,11 @@ anything is built.
 
 These notes change the plan in `docs/superpowers/specs/2026-12-10-chapter-4-temple-prison-design.md`, which still
 puts one chapter boss at 4-8.
+
+## Batch 1 playtest (Nguyen Bui, 2026-12-21)
+
+- Maze size is good for now; later chapters may go bigger.
+- Guard toughness and lost-run packs are about right.
+- "It's not that dark": a future chapter may be fully dark.
+- Gates, camera changes and the lever and spear art are fine.
+- "A maze is too easy and shallow": 4-6 and 4-7 must be deeper (see the prison depths design).

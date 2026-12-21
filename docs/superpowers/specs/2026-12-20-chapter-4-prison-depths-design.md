@@ -298,7 +298,30 @@ she appears in the temple levels and remembers that she has been freed. A replay
 - How `Chapter` marks the semi-boss level for the map.
 - 4-6 and 4-7 maze layouts and titles, within the batch 1 rules and this design.
 
-## Before building
+## The batch 1 playtest (Nguyen Bui, 2026-12-21)
 
-- **The batch 1 playtest is still open** (maze size, guard 4 HP, lost-run packs, darkness, gates blocking sight, and
-  the rest). If Nguyen Bui's answers arrive before 4-6 and 4-7 are built, they tune those levels.
+- **Maze size is good for now.** 4-6 and 4-7 stay in 4-4's and 4-5's size range. Later chapters may go bigger.
+- **Guard toughness is about right** (4 HP, a 1-second Hook stagger). **Lost-run packs read fine.**
+- **"It's not that dark."** The planned darkness for 4-6 (about 0.75) and 4-7 (about 0.9) stands. A future chapter
+  may be fully dark.
+- **Gates blocking guard sight, the camera changes and the lever and spear art are fine.**
+- **"A maze is too easy and shallow."** Nguyen Bui rushed straight through. The next mazes must be deeper (below).
+
+### Deeper mazes for 4-6 and 4-7 (my calls from that feedback)
+
+A maze is shallow when the way on is the way you were already going. 4-6 and 4-7 make the player stop and work out
+the maze:
+
+- **The goal can't be reached without a detour.** With every iron gate shut, the goal gate is unreachable. At least
+  one lever the way on needs sits **off the lantern path**, down a branch.
+- **The main route turns back on itself.** It changes vertical direction at least 3 times (down, up, down) and
+  crosses the level left to right more than once, not one sweep.
+- **Two levers in order (4-6).** One lever opens the gate to the branch that holds the second lever. Their marks tell
+  them apart.
+- **A loop.** Somewhere a lever or a breakable wall opens a shortcut back to a junction the player already passed.
+- **Dead ends always hold something:** a lever, a guard pack guarding a shortcut, or a breakable wall. A wrong turn
+  still costs seconds, not minutes (the batch 1 anti-goal stands).
+- **The lanterns still lead to the gate**, but they only light junctions on the full route, levers included, so the
+  player who follows the light still makes the detour.
+- **Rule tests check it on the text grid:** a reachability search with all gates shut finds no path to the goal; the
+  lantern route changes vertical direction at least 3 times; each dead end holds a lever, a pack or a wall.
