@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://assets/background/prison_mid.png" id="3_mid"]
 
 [node name="PrisonBackdrop" type="Node2D"]
+z_index = -10
 script = ExtResource("1_backdrop")
 fill = NodePath("DepthLayer/Depth")
 

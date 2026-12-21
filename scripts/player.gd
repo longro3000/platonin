@@ -238,6 +238,11 @@ func hook_caught_from() -> Vector2:
 	return _hook_caught_from
 
 
+## The pose his movement alone shows (idle, run, jump, fall, dash or wall_slide), leaving out attacks and hurt.
+func motion_pose() -> StringName:
+	return PlayerAnimation.pick(velocity, is_on_floor(), &"", is_dashing(), _motion.is_wall_sliding())
+
+
 ## True during a ground or air dash.
 func is_dashing() -> bool:
 	return _motion.is_dashing()
