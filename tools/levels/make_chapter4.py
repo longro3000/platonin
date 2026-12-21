@@ -709,6 +709,64 @@ LEVELS = {
       "################################################################",
     ],
   },
+  # The deep cells, where the maze makes Hopmaru stop and work it out: two levers pulled in order, the second down a
+  # branch off the lit way. The lit way runs right along the top band and down the drop at its end into the hall, where
+  # the guard pack patrols the floor under a one-way ledge and a ring hangs by the ledge's west end (steer onto the
+  # ledge while dropping in, Down + Hook onto a guard, Up + Hook to the ring and swing back up: the optional
+  # drop-and-swing). Left past the pack along the cell block, over the grate in its floor, and down the wide west drop
+  # (wide enough to fall clear of its walls; everything the way on needs lies below it) to the bottom band. Right to the
+  # first lever, whose gate hangs under the vault's lintel up above; up the vault's wall-jump shaft, left through that
+  # gate to the second lever, whose gate stands across the goal room (the camera pans to it); back down the shaft,
+  # right along the bottom band, up the goal shaft and right through the risen gate to the goal. With
+  # both gates shut the goal can't be reached. The way goes down, up, down and up again, and right, left and right.
+  # Two routes past the pack: through it on the hall's floor, or the dark way round: down the hole in the hall's floor,
+  # through the cracked wall and along the tunnel under the cell block, then up its wall-jump shaft through the grate
+  # into the cell block behind the pack. The cracked wall is the loop: broken, it joins the hall's floor to the grate,
+  # two junctions on the lit way.
+  # Dead ends, and what each holds:
+  #   - the vault, past the first lever's gate: the second lever (and a samurai by it);
+  #   - the dark tunnel's east end, under the hole in the hall's floor: the cracked wall;
+  #   - the dark tunnel's west end, under the grate: the same cracked wall from its other side (and the tunnel's foes).
+  # Nothing else ends: the top band, the hall, the cell block, the bottom band and the goal room all lead on.
+  "level_4_6.tscn": {
+    "root": "DeepCells", "title": "The Deep Cells", "darkness": 0.75, "facings": [1], "hides": ["shortcut"],
+    "deep": True, "lever_order": [1, 0],
+    "grid": [
+      "############################################################",
+      "#.........................................................##",
+      "#.........................................................##",
+      "#..S.o........s.............o.......m................o....##",
+      "#######################################################...##",
+      "########################################..................##",
+      "########################################..................##",
+      "########################################..R...............##",
+      "#...........................................-----------...##",
+      "#.........................................................##",
+      "#........o..s.................n.......o...PPP.............##",
+      "#......#############--##############################.#######",
+      "#......#############..#.........................B.....######",
+      "#......#############..#.........................B.....######",
+      "#......#############.....s.....n....m....s...a..B.....######",
+      "#......#####################################################",
+      "#......#####################################################",
+      "#......#####################################################",
+      "#......#####################################################",
+      "#......#####################################################",
+      "#......#####################################################",
+      "#......#####################################################",
+      "#......#####################################################",
+      "#......#####################################################",
+      "#......##......#....######......I.............##############",
+      "#......##......I....######......I.............##############",
+      "#......##.L.os.I....######.....oI....s..mo.G..##############",
+      "#......###########..######..################################",
+      "#......###########..######..################################",
+      "#................#..#....#..################################",
+      "#................#..#....#..################################",
+      "#........L.o...........o....################################",
+      "############################################################",
+    ],
+  },
 }
 
 # Grid test fixtures, by path from the project root: built with the same generator as the prison levels.

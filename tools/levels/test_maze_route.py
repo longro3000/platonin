@@ -1,0 +1,155 @@
+# ABOUTME: Unit tests for maze_route (reachability with gates shut or open, shortest paths, the full route through the
+# ABOUTME: levers in order, reversal counts, off-path levers) and the deep-maze rules every "deep" chapter 4 spec obeys.
+import unittest
+
+import make_chapter4
+from maze_grid import parse
+from maze_route import full_route, horizontal_reversals, off_path_levers, path, reachable, vertical_reversals
+
+# Two levers in order: lever 0 (top left) opens the top gate, the only way round to lever 1 (bottom right), whose gate
+# shuts the short way along the bottom; the goal is up from lever 1.
+IN_ORDER = parse([
+    "#########",
+    "#L..I..G#",
+    "#.#####.#",
+    "#S..I..L#",
+    "#########",
+])
+
+# The lantern path runs along the top row; lever 0 stands on it, lever 1 at the foot of a branch four cells down.
+BRANCHED = parse([
+    "############",
+    "#S..L..I..G#",
+    "#.##########",
+    "#I##########",
+    "#I##########",
+    "#L##########",
+    "############",
+])
+
+
+def adjacent(a, b):
+    return abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1
+
+
+class ReachableTest(unittest.TestCase):
+    def test_shut_gates_block_the_goal_and_open_ones_let_him_through(self):
+        start, goal = IN_ORDER.cells("S")[0], IN_ORDER.cells("G")[0]
+        self.assertFalse(reachable(IN_ORDER, start, goal, gates_shut=True))
+        self.assertTrue(reachable(IN_ORDER, start, goal, gates_shut=False))
+
+    def test_a_lever_short_of_every_gate_is_reachable_with_them_shut(self):
+        start = IN_ORDER.cells("S")[0]
+        self.assertTrue(reachable(IN_ORDER, start, IN_ORDER.cells("L")[0], gates_shut=True))
+        self.assertFalse(reachable(IN_ORDER, start, IN_ORDER.cells("L")[1], gates_shut=True))
+
+
+class PathTest(unittest.TestCase):
+    def test_a_shortest_path_steps_cell_by_cell_through_open_gates(self):
+        start, goal = IN_ORDER.cells("S")[0], IN_ORDER.cells("G")[0]
+        found = path(IN_ORDER, start, goal)
+        self.assertEqual(found[0], start)
+        self.assertEqual(found[-1], goal)
+        self.assertTrue(all(adjacent(a, b) for a, b in zip(found, found[1:])))
+        # Up the left side and along the top, or along the bottom and up the right: 8 steps either way.
+        self.assertEqual(len(found), 9)
+
+    def test_no_path_is_an_error(self):
+        walled = parse(["#######", "#S.#.G#", "#######"])
+        with self.assertRaises(ValueError):
+            path(walled, walled.cells("S")[0], walled.cells("G")[0])
+
+
+class FullRouteTest(unittest.TestCase):
+    def test_the_route_visits_each_lever_in_order_and_ends_at_the_goal(self):
+        route = full_route(IN_ORDER, [0, 1])
+        first, second = IN_ORDER.cells("L")
+        self.assertEqual(route[0], IN_ORDER.cells("S")[0])
+        self.assertEqual(route[-1], IN_ORDER.cells("G")[0])
+        self.assertLess(route.index(first), route.index(second))
+        self.assertTrue(all(adjacent(a, b) for a, b in zip(route, route[1:])))
+
+    def test_a_gate_stays_shut_until_its_lever_is_pulled(self):
+        # The short way to lever 1 is through its own gate along the bottom; shut, the route goes round the top.
+        route = full_route(IN_ORDER, [0, 1])
+        self.assertNotIn((4, 3), route)
+        self.assertIn((4, 1), route)
+
+    def test_a_lever_order_that_cannot_be_walked_is_an_error(self):
+        with self.assertRaises(ValueError):
+            full_route(IN_ORDER, [1, 0])
+
+
+class ReversalTest(unittest.TestCase):
+    def test_a_zigzag_down_and_up_reverses_twice_vertically(self):
+        zigzag = [(0, 0), (0, 1), (0, 2), (1, 2), (1, 1), (1, 0), (2, 0), (2, 1)]
+        self.assertEqual(vertical_reversals(zigzag), 2)
+        self.assertEqual(horizontal_reversals(zigzag), 0)
+
+    def test_sideways_steps_between_reversals_do_not_count_as_turning_back(self):
+        back_and_forth = [(0, 0), (1, 0), (2, 0), (2, 1), (1, 1), (1, 2), (2, 2), (3, 2)]
+        self.assertEqual(horizontal_reversals(back_and_forth), 2)
+        self.assertEqual(vertical_reversals(back_and_forth), 0)
+
+    def test_the_route_in_order_turns_back_on_itself(self):
+        # Up to lever 0, along the top, down to lever 1, up to the goal.
+        route = full_route(IN_ORDER, [0, 1])
+        self.assertEqual(vertical_reversals(route), 2)
+        self.assertEqual(horizontal_reversals(route), 0)
+
+
+class OffPathLeverTest(unittest.TestCase):
+    def test_a_lever_down_a_branch_is_off_the_lantern_path(self):
+        self.assertEqual(off_path_levers(BRANCHED), [1])
+
+    def test_levers_on_the_way_are_not(self):
+        self.assertEqual(off_path_levers(IN_ORDER), [])
+
+
+DEEP = [(name, spec) for name, spec in make_chapter4.LEVELS.items() if spec.get("deep")]
+# A lantern lights a cell of the full route within this many cells (in rows or columns).
+LANTERN_LIGHT = 2
+
+
+def _near(cell, cells, within):
+    return any(max(abs(cell[0] - other[0]), abs(cell[1] - other[1])) <= within for other in cells)
+
+
+class DeepMazeTest(unittest.TestCase):
+    """The deeper prison mazes: the player has to stop and work them out."""
+
+    def test_there_is_a_deep_maze(self):
+        self.assertTrue(DEEP, "chapter 4 has a maze marked deep")
+
+    def test_gates_shut_block_the_goal(self):
+        for name, spec in DEEP:
+            maze = parse(spec["grid"])
+            self.assertFalse(reachable(maze, maze.cells("S")[0], maze.cells("G")[0], gates_shut=True), name)
+
+    def test_a_needed_lever_is_off_the_lantern_path(self):
+        for name, spec in DEEP:
+            maze = parse(spec["grid"])
+            needed = set(spec["lever_order"])
+            self.assertTrue(needed & set(off_path_levers(maze)), "%s: a lever the way on needs sits down a branch" % name)
+
+    def test_the_route_turns_back(self):
+        for name, spec in DEEP:
+            route = full_route(parse(spec["grid"]), spec["lever_order"])
+            self.assertGreaterEqual(vertical_reversals(route), 3, "%s: down, up, down and up again" % name)
+            self.assertGreaterEqual(horizontal_reversals(route), 2, "%s: across the level more than once" % name)
+
+    def test_lanterns_light_the_full_route_levers_included(self):
+        for name, spec in DEEP:
+            maze = parse(spec["grid"])
+            route = full_route(maze, spec["lever_order"])
+            lanterns = maze.cells("o")
+            levers = maze.cells("L")
+            for index in spec["lever_order"]:
+                self.assertTrue(_near(levers[index], lanterns, LANTERN_LIGHT), "%s: a lantern lights lever %d" % (name, index))
+            for lantern in lanterns:
+                self.assertTrue(_near(lantern, route, LANTERN_LIGHT), "%s: the lantern at %s stands on the full route" % (
+                    name, lantern))
+
+
+if __name__ == "__main__":
+    unittest.main()

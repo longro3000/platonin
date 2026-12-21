@@ -1085,11 +1085,16 @@ func test_into_the_mountain_brings_more_foes_than_the_great_stage() -> void:
 # --- chapter 4's prison: mazes drawn as text grids ---
 
 ## The prison levels: the chapter 4 levels after 4-3, each a maze drawn as a text grid.
-const PRISON_LEVELS := ["res://scenes/levels/level_4_4.tscn", "res://scenes/levels/level_4_5.tscn"]
+const PRISON_LEVELS := ["res://scenes/levels/level_4_4.tscn", "res://scenes/levels/level_4_5.tscn",
+	"res://scenes/levels/level_4_6.tscn"]
 ## The first prison level, where the lever is taught.
 const FIRST_PRISON_PATH := "res://scenes/levels/level_4_4.tscn"
 ## The second, deeper maze: its lever is far from its gate, and its gate hides behind a breakable wall.
 const DEEPER_PRISON_PATH := "res://scenes/levels/level_4_5.tscn"
+## The third maze, deeper and darker: two levers pulled in order, and the first ledge over a guard pack.
+const DEEP_PRISON_PATH := "res://scenes/levels/level_4_6.tscn"
+## How dark 4-6 is (the depths design's darkness for it).
+const DEEP_PRISON_DARKNESS := 0.75
 const PRISON_BACKDROP := "res://scenes/prison_backdrop.tscn"
 ## One grid character is a CELL x CELL square.
 const CELL := 64.0
@@ -1569,3 +1574,81 @@ func test_four_five_hides_its_gate_behind_a_breakable_wall() -> void:
 	assert_true(Rect2(wall.global_position - wall.size / 2.0, wall.size).has_point(level.goal.global_position),
 		"the gate stands behind the wall's face, hidden until it breaks")
 	assert_true(_reaches_goal(level.maze_rows, {}), "the gate is reachable once the wall breaks")
+
+
+func test_the_prison_grows_darker_going_down() -> void:
+	var darkness: Array[float] = []
+	for path in PRISON_LEVELS:
+		darkness.append(_open(path).darkness)
+	for i in range(1, darkness.size()):
+		assert_gt(darkness[i], darkness[i - 1], "%s is darker than %s: %s" % [PRISON_LEVELS[i], PRISON_LEVELS[i - 1],
+			darkness])
+	assert_almost_eq(_open(DEEP_PRISON_PATH).darkness, DEEP_PRISON_DARKNESS, 0.001, "4-6 is as dark as planned")
+
+
+func test_four_six_has_two_levers_told_apart_by_their_marks() -> void:
+	var levers := _children_of_type(_open(DEEP_PRISON_PATH), Lever)
+	assert_eq(levers.size(), 2, "4-6 has two levers")
+	if levers.size() != 2:
+		return
+	assert_ne(levers[0].mark, levers[1].mark, "their painted marks tell them apart")
+	for lever: Lever in levers:
+		var gate := lever.get_node_or_null(lever.gate) as IronGate
+		assert_not_null(gate, "%s opens a gate" % lever.name)
+		if gate:
+			assert_eq(gate.mark, lever.mark, "%s's gate wears its mark" % lever.name)
+
+
+## True when a still platform other than the one given lies across the straight line between two points.
+func _blocked_except(level: Level, from: Vector2, to: Vector2, except: Platform) -> bool:
+	for platform in _still_platforms(level):
+		if platform == except:
+			continue
+		var rect := _rect_of(platform)
+		var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+		for i in corners.size():
+			if Geometry2D.segment_intersects_segment(from, to, corners[i], corners[(i + 1) % corners.size()]) != null:
+				return true
+	return false
+
+
+## True when Hopmaru, standing somewhere on the ledge, has the foe in the Hook's reach and cone straight below him,
+## seen through the ledge he stands on and past everything else.
+func _hooks_down_from(level: Level, ledge: Platform, foe: Vector2) -> bool:
+	var tuning := _player_tuning()
+	var min_dot := cos(deg_to_rad(tuning.hook_cone_degrees))
+	var x := _left(ledge) + PLAYER_HALF_WIDTH
+	while x <= _right(ledge) - PLAYER_HALF_WIDTH:
+		var from := Vector2(x, _top(ledge) - STANDING_HEIGHT)
+		var offset := foe - from
+		if offset.length() <= tuning.hook_reach and offset.normalized().dot(Vector2.DOWN) >= min_dot \
+				and not _blocked_except(level, from, foe, ledge):
+			return true
+		x += CANOPY_STEP
+	return false
+
+
+## The rings Up + Hook catches from a spot, in reach and cone straight above it and in plain sight.
+func _rings_above(level: Level, spot: Vector2) -> Array[HookRing]:
+	var tuning := _player_tuning()
+	var min_dot := cos(deg_to_rad(tuning.hook_cone_degrees))
+	return _hook_points(level).filter(func(ring: HookRing) -> bool:
+		var offset := ring.anchor() - spot
+		return offset.length() <= tuning.hook_reach and offset.normalized().dot(Vector2.UP) >= min_dot \
+			and not _blocked(level, spot, ring.anchor()))
+
+
+func test_four_six_has_a_ledge_over_a_pack_and_a_ring_to_swing_back_up() -> void:
+	# The drop-and-swing the Super Guard's fight asks for, offered here as one way past a pack: from a one-way ledge,
+	# Down + Hook pulls Hopmaru onto a guard below; from there (a strike leaves him level with the guard), Up + Hook
+	# catches a ring under the rock above.
+	var level := _open(DEEP_PRISON_PATH)
+	var ledges := _platforms(level).filter(func(platform: Platform) -> bool: return platform.one_way)
+	assert_gt(ledges.size(), 0, "4-6 has a one-way ledge")
+	var swings := 0
+	for ledge: Platform in ledges:
+		assert_true(ledge.is_in_group(Player.SEE_THROUGH_GROUP), "the Hook sees through %s" % ledge.name)
+		for guard: PrisonGuard in _children_of_type(level, PrisonGuard):
+			if _hooks_down_from(level, ledge, guard.position) and not _rings_above(level, guard.position).is_empty():
+				swings += 1
+	assert_gt(swings, 0, "from a ledge Down + Hook reaches a guard, and from beside him Up + Hook reaches a ring")

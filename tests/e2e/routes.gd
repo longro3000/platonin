@@ -243,6 +243,21 @@ const ROUTES := {
 		"climbs": [{"on": "Rock17", "x": 140.0, "first": -1, "heading": -1}],
 		"off_route": ["Ninja2", "Samurai2", "Monk1", "Ninja3", "Samurai3"],
 	},
+	"res://scenes/levels/level_4_6.tscn": {
+		# Right along the top band (Rock4) and down the drop at its end onto the hall's floor (Rock9); left, jumping the hole
+		# down into the dark way round, through the guard pack (Rock8) and along the cell block (Rock7), over the grate, and
+		# down the wide west drop to the bottom band (Rock22); right to the first lever, up the vault's wall-jump shaft onto
+		# the vault floor (Rock17), left through the risen gate to the second lever (the camera pans to its gate across the
+		# goal room), back and down the shaft, right along the bottom band and up the goal shaft onto the goal room's floor
+		# (Rock18), through that gate to the goal. The ledge's drop-and-swing is optional, so the bot fights the pack on the
+		# floor. The dark way round's samurai, rope ninja, monk and archer wait off the lit way.
+		"jumps": [{"x": 3430.0, "on": "Rock9", "heading": -1}],
+		"turns": [{"on": "Rock9", "x": 3450.0, "dir": -1}, {"on": "Rock22", "x": 600.0, "dir": 1},
+			{"on": "Rock17", "x": 0.0, "dir": -1}, {"on": "Rock17", "x": 700.0, "dir": 1}],
+		"climbs": [{"on": "Rock22", "x": 1160.0, "first": -1, "heading": 1},
+			{"on": "Rock22", "x": 1680.0, "first": 1, "heading": 1}],
+		"off_route": ["Samurai3", "Samurai4", "Ninja2", "Monk2", "Archer1"],
+	},
 }
 
 
