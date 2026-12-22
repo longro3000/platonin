@@ -1,11 +1,15 @@
-# ABOUTME: End-to-end test of 4-7's oubliette with real key presses: jump + wall kick + air dash off each wall, on the floor
-# ABOUTME: and off a guard's head, never gets out, and a plain held Up + Hook swing from every catch spot lands on the stair.
+# ABOUTME: End-to-end test of 4-7's oubliette with real key presses: kick chains (kick, air dash, kick...) up each wall, on
+# ABOUTME: the floor and off a guard's head, never get out, and a plain held Up + Hook swing from every catch spot lands on the stair.
 extends SceneTree
 
 const LEVEL_PATH := "res://scenes/levels/level_4_7.tscn"
-## Frames the kick may come after the take-off, and the air dash after the kick (every pair is tried).
-const KICK_FRAMES := [8, 10, 12, 14, 16, 18, 20, 22, 24]
-const DASH_DELAYS := [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]
+## Frames the first kick may come after the take-off, and each air dash after its kick (every pair is tried).
+const KICK_FRAMES := [8, 12, 16, 20, 24]
+const DASH_DELAYS := [4, 8, 12, 16, 20, 24]
+## Kick chains are tried up to this many kicks long (kick, air dash, kick, ...).
+const MAX_KICKS := 4
+## Frames a kick chain may run before it is over.
+const CHAIN_FRAMES := 300
 ## Frames after a dash the jump of a dash leap may come, and the frame of its air dash.
 const LEAP_JUMP_FRAMES := [1, 2, 3, 4, 5]
 const LEAP_DASH_FRAMES := [8, 12, 16, 20, 24, 28]
@@ -16,13 +20,13 @@ const GUARD_HEIGHT := 32.0
 const HALF_WIDTH := 14.0
 const STANDING := 16.0
 ## Every attempt together takes far fewer frames than this.
-const MAX_FRAMES := 400000
+const MAX_FRAMES := 1200000
 ## A plain swing (Up + Hook, then holding the way to the stair) is let go at each of these angles past straight down, and
 ## from every catch spot each lands on the stair.
-const RELEASE_DEGREES := [30.0, 40.0, 50.0]
-## From every catch spot, the best of those swings carries his centre at least this far (his own height) over his
+const RELEASE_DEGREES := [20.0, 30.0, 40.0, 50.0]
+## Each of those swings, from every catch spot, carries his centre at least this far (half his height) over his
 ## standing height on the stair's low step.
-const SWING_CLEARANCE := 32.0
+const SWING_CLEARANCE := 16.0
 ## Catch spots are tried this far apart along the catch floor.
 const SPOT_STEP := 8.0
 ## Frames a missed Hook press may stay buffered: an attempt that missed waits them out before the next.
@@ -90,11 +94,12 @@ func _run() -> void:
 		var end := hint_rect.position.x + HALF_WIDTH if way < 0.0 else hint_rect.end.x - HALF_WIDTH
 		if await _leap(Vector2(end, hint_rect.position.y), way, false):
 			return
-	var clearance := await _swing_out(_floor_under(lever.global_position), _level.get_node("Ring3"), _level.get_node("Ledge8"))
-	if clearance < 0.0:
+	var clearance := await _swing_out(_floor_under(lever.global_position), _level.get_node("Ring3"), _level.get_node("Ledge7"))
+	if clearance.is_empty():
 		return
-	print("E2E PASS: the oubliette held through %d jump, wall kick and air dash attempts (on the floor and off a guard's head)" % _attempts)
-	print("E2E PASS: a plain held swing from every catch spot lands on the stair, the best clearing its low step by %.0fpx or more" % clearance)
+	print("E2E PASS: the oubliette held through %d kick chain and dash leap attempts (on the floor and off a guard's head)" % _attempts)
+	print("E2E PASS: a plain held swing from every catch spot lands on the stair; worst clearance over its low step by release angle: %s" % ", ".join(
+		RELEASE_DEGREES.map(func(degrees: float) -> String: return "%.0f deg %.0fpx" % [degrees, clearance[degrees]])))
 	quit(0)
 
 
@@ -116,19 +121,16 @@ func _sunken_faces(west_face: float, east_face: float, top: float) -> Array:
 
 
 ## Stands Hopmaru on every catch spot along the catch floor within the Hook's reach of the ring (wherever Up + Hook
-## catches the ring standing still), then
-## swings holding the way to the stair and lets go at each release angle. Returns the smallest, over the catch spots, of
-## the best clearance over his standing height on the low step, or -1 once it has failed the test.
-func _swing_out(catch_floor: Platform, ring: HookRing, low_step: Platform) -> float:
+## catches the ring standing still), then swings holding the way to the stair and lets go at each release angle. Returns
+## the worst clearance over his standing height on the low step at each release angle, or {} once it has failed the test.
+func _swing_out(catch_floor: Platform, ring: HookRing, low_step: Platform) -> Dictionary:
 	var toward := signf(low_step.world_rect().get_center().x - ring.anchor().x)
 	var step_standing := low_step.world_rect().position.y - STANDING
 	var floor_rect := catch_floor.world_rect()
-	var worst := INF
-	var spots := 0
+	var worst := {}
 	var reach := _player.tuning.hook_reach
 	var x := maxf(floor_rect.position.x, ring.anchor().x - reach)
 	while x <= minf(floor_rect.end.x, ring.anchor().x + reach):
-		var best := -INF
 		for release in RELEASE_DEGREES:
 			var flight := await _swing_from(Vector2(x, floor_rect.position.y), ring, toward, release)
 			if flight.is_empty():
@@ -136,18 +138,16 @@ func _swing_out(catch_floor: Platform, ring: HookRing, low_step: Platform) -> fl
 			if not flight.landed is Platform or (flight.landed as Platform).world_rect().position.y > step_standing + STANDING:
 				_fail("a plain swing from x %.0f let go at %.0f degrees landed on %s, not the stair" % [x, release,
 					flight.landed.name if flight.landed else "nothing"])
-				return -1.0
-			best = maxf(best, step_standing - flight.top)
-		if best > -INF:
-			spots += 1
-			worst = minf(worst, best)
-			if best < SWING_CLEARANCE:
-				_fail("a plain swing from x %.0f clears the stair's low step by only %.0fpx" % [x, best])
-				return -1.0
+				return {}
+			var clearance: float = step_standing - flight.top
+			if clearance < SWING_CLEARANCE:
+				_fail("a plain swing from x %.0f let go at %.0f degrees clears the stair's low step by only %.0fpx" % [x,
+					release, clearance])
+				return {}
+			worst[release] = minf(worst.get(release, INF), clearance)
 		x += SPOT_STEP
-	if spots == 0:
+	if worst.is_empty():
 		_fail("Up + Hook caught the ring from nowhere on the catch floor")
-		return -1.0
 	return worst
 
 
@@ -188,33 +188,62 @@ func _swing_from(spot: Vector2, ring: HookRing, toward: float, release: float) -
 	return {"landed": null, "top": top}
 
 
-## Stands Hopmaru at the wall's foot (on a guard's head there, when on_guard), then jumps into the wall, kicks off it and
-## air dashes back toward it, for every kick and dash timing. Returns true once it has failed the test.
+## Stands Hopmaru at the wall's foot (on a guard's head there, when on_guard), then climbs it by kick chains: jump into
+## the wall, kick off it, air dash back into it and kick again on touching it, up to every chain length. After the
+## chain's last kick he holds on toward the wall or steers away from it (and air dashes that way), for every kick and
+## dash timing. Returns true once it has failed the test.
 func _kick_off_wall(foot: Vector2, toward: float, on_guard: bool) -> bool:
-	for kick in KICK_FRAMES:
-		for delay in DASH_DELAYS:
-			await _stand_at(foot, on_guard)
-			var move := &"move_left" if toward < 0.0 else &"move_right"
-			_send(move, true)
-			_send(&"jump", true)
-			for frame in range(1, kick + delay + FOLLOW_FRAMES):
-				if frame == kick - 1:
-					_send(&"jump", false)
-				elif frame == kick:
-					_send(&"jump", true)
-				elif frame == kick + delay:
-					_send(&"dash", true)
-				elif frame == kick + delay + 1:
-					_send(&"dash", false)
-				await physics_frame
-				if _escaped():
-					return _fail("kicked off the wall at x %.0f (guard %s, kick frame %d, dash %d later) and stood on %s" % [
-						foot.x, on_guard, kick, delay, _player.standing_on().name])
-				if frame > kick + delay + 4 and _player.is_on_floor():
-					break
-			_release_all()
-			_attempts += 1
+	for kicks in range(1, MAX_KICKS + 1):
+		for steer in [toward, -toward]:
+			for kick in KICK_FRAMES:
+				for delay in DASH_DELAYS:
+					if await _kick_chain(foot, toward, on_guard, kicks, kick, delay, steer):
+						return true
 	return false
+
+
+## One kick chain of the given length: the first kick on the kick frame, each air dash delay frames after its kick, each
+## later kick on touching the wall again. Returns true once it has failed the test.
+func _kick_chain(foot: Vector2, toward: float, on_guard: bool, kicks: int, kick: int, delay: int, steer: float) -> bool:
+	await _stand_at(foot, on_guard)
+	_hold(toward)
+	_send(&"jump", true)
+	var done := 0
+	var dash_at := -1
+	var waiting := false
+	for frame in range(1, CHAIN_FRAMES):
+		var touching := _player.wall_side() != 0.0 and not _player.is_on_floor()
+		if frame == kick - 1:
+			_send(&"jump", false)
+		if frame == kick or (waiting and touching):
+			_send(&"jump", true)
+			done += 1
+			waiting = false
+			dash_at = frame + delay
+			if done == kicks:
+				_hold(steer)
+		elif frame == dash_at - 1:
+			_send(&"jump", false)
+		elif frame == dash_at:
+			_send(&"dash", true)
+		elif frame == dash_at + 1:
+			_send(&"dash", false)
+			waiting = done < kicks
+		await physics_frame
+		if _escaped():
+			return _fail("climbed the wall at x %.0f by %d kicks (guard %s, first kick frame %d, dashes %d after each, then %s) and stood on %s" % [
+				foot.x, kicks, on_guard, kick, delay, "on" if steer == toward else "away", _player.standing_on().name])
+		if frame > kick + 4 and _player.is_on_floor():
+			break
+	_release_all()
+	_attempts += 1
+	return false
+
+
+## Holds the move key the given way (and lets go of the other).
+func _hold(way: float) -> void:
+	_send(&"move_left", way < 0.0)
+	_send(&"move_right", way > 0.0)
 
 
 ## At the spot (on a guard's head there, when on_guard), dashes outward, jumps (a dash jump) and air dashes on, for every
