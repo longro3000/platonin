@@ -481,8 +481,8 @@ func _drive_springs() -> bool:
 
 
 ## Hooks in route order. Casting: once past x (and on the "on" floor, when given), holds the aim and presses I until the
-## Hook catches the ring. Swinging: holds the heading to pump (or, for a "pump" hook, the way the swing moves, building it
-## up), and jumps off once past the release angle moving the heading way. Landing (when the hook has a "land" floor): steers until over it, then stands. Returns true while in charge of movement.
+## Hook catches the ring. Swinging: holds the heading to pump, and jumps off once past the release angle moving the heading
+## way. Landing (when the hook has a "land" floor): steers until over it, then stands. Returns true while in charge of movement.
 func _drive_hooks() -> bool:
 	var hooks: Array = _route.get("hooks", [])
 	if _hook >= hooks.size():
@@ -518,8 +518,7 @@ func _swing_on_hook(hook: Dictionary) -> bool:
 	if not player.is_swinging():
 		_finish_swing(hook)  # let go (by a hit or the ground) before the release angle
 		return _hook_stage == HookStage.LANDING and _land_after_hook(hook)
-	var with_the_swing := int(signf(player.velocity.x))
-	_set_move(with_the_swing if hook.get("pump", false) and with_the_swing != 0 else _heading)
+	_set_move(_heading)
 	var offset := player.global_position - ring.anchor()
 	var degrees := rad_to_deg(atan2(offset.x * _heading, offset.y))
 	if degrees >= hook.get("release", DEFAULT_RELEASE_DEGREES) and player.velocity.x * _heading > 0.0:

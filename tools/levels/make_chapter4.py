@@ -809,78 +809,84 @@ LEVELS = {
   # the top gallery from the start and down the hole at its end onto the hall's west shelf; right along the hall over
   # two sunken floors, each with a guard pack under a one-way ledge and a ring past the ledge's end (the optional
   # drop-and-swing: Down + Hook onto a guard, Up + Hook to the ring before the pack turns), off the first ledge, up the
-  # steps and over the second; down the hall's east drop, through the middle gallery's east end and the hole under it
-  # onto the oubliette's ledge, where the hint shows the two moves. Down into the oubliette: its west rim stands three cells
-  # over its floor, too tall to jump onto even off a guard's head, and wall kicks off its sides carry him away from it;
-  # its ledge leads nowhere (the hole above is far out of reach). So Up + Hook to the ring at its west end is the only
-  # way out. Its pack keeps the floor under the ledge, facing away from the hole Hopmaru drops in by (a Hook strike
-  # from above is a sneak attack); the first lever waits at the west end (the camera pans to its gate). Up + Hook to the
-  # ring, pump the swing and let go onto the west rim, left through the risen gate and down into the bottom
-  # chamber; left under the crawl, past the foot of the long climb and under the second crawl, to the second lever at
-  # the corridor's end (the camera pans to the goal's gate, far up in the goal cell). Through the cracked wall beside it
-  # and up the short climb behind it, through the ledge onto the middle gallery's west end, and straight up the stair
-  # of ledges beside it into the goal cell: the loop. Left through the risen gate to the goal. With both gates shut the
-  # goal can't be reached; the lantern path (down the hall's west hole into the middle gallery and up the stair) passes
-  # the goal's gate but neither lever. The way goes down, up out of the oubliette, down to the bottom and up the short
-  # climb and the stair; left, right and left again.
+  # steps and over the second; down the hall's east drop, across the middle gallery's east end and down the hole under
+  # it onto the oubliette's ledge, where the hint shows the two moves. Down + Hook onto the pack under it, which faces
+  # east, away from the way west. The oubliette holds without the Hook: its west rim is a one-way ledge four cells over
+  # the floor, over a rock face four cells tall (no jump and wall kick reaches its top), and the stair of two shorter
+  # ledges up to it (three and two cells over the floor) stands out in the open, too high to jump onto and far from
+  # any wall face to kick off; the notch in the floor keeps the pack on the east side, too far off for a jump from a
+  # guard's head (or a leap off the hint's ledge) to reach the stair. West over the notch to the first lever east of the
+  # stair (the camera pans to its gate). Up + Hook to the ring there, hold the way west and let go onto the low step,
+  # then up the steps onto the rim. The ring hangs over the low step's east end, and a one-way ledge hides a ring from
+  # the Hook below it, so he catches it only from the floor well east of it, where a plain held swing (no pumping)
+  # clears the low step with room to spare.
+  # Left through the risen gate and down into the bottom chamber; left under the crawl, past the foot of the long climb
+  # and under the second crawl, to the second lever at the corridor's end (the camera pans to the goal's gate, far up
+  # in the goal cell). Through the cracked wall beside it and up the short climb behind it, through the ledge onto the
+  # middle gallery's west end, and up the shaft at its end into the goal cell: the loop. The shaft is two cells wide,
+  # climbed by wall jumps and fallen back down, so the goal cell never traps him before its gate opens. Left through
+  # the risen gate to the goal. With both gates shut the goal can't be reached; the lantern path (down the hall's west
+  # hole into the middle gallery and up the shaft) passes the goal's gate but neither lever. The way goes down, up out of
+  # the oubliette, down to the bottom and up the short climb and the shaft; left, right and left again.
   # Where the way forks, and what the wrong turn holds:
   #   - the hall's west shelf: the hole down to the middle gallery, the dark way round both packs (it leads east along
-  #     the gallery, past its archer and monk, to the hole over the oubliette, or up the stair to the goal's gate, shut
+  #     the gallery, past its archer and monk, to the hole over the oubliette, or up the shaft to the goal's gate, shut
   #     until the end), or on east over the ledges;
   #   - falling down the hall's east drop through the middle gallery: steer out onto it (the dark way again, west), or
   #     fall on onto the oubliette's ledge;
-  #   - the oubliette's ledge: Down + Hook onto the pack (the fast way, as the hint says) or off the ledge's west end
-  #     down to the lever, the pack at its back;
-  #   - the west rim: through the first lever's gate, shut until it's pulled (before that, the rim is a dead end over
-  #     the oubliette, and back down is the only way);
+  #   - the oubliette's ledge: Down + Hook onto the pack (the fast way, as the hint says) or off the ledge's end down
+  #     beside the pack;
+  #   - the rim: through the first lever's gate, shut until it's pulled (before that, the rim is a dead end over the
+  #     oubliette, and back down is the only way);
   #   - the bottom chamber: the long climb up to the middle gallery (the long way round, back west along the gallery to
-  #     the stair), or on under the crawls to the second lever.
+  #     the shaft), or on under the crawls to the second lever.
   # Dead ends, and what each holds:
-  #   - the goal cell, behind the second lever's gate (gate-locked);
-  #   - the west rim, behind the first lever's gate (gate-locked): the ring's landing;
+  #   - the goal cell, behind the second lever's gate (gate-locked): down the shaft is the way back;
+  #   - the rim, behind the first lever's gate (gate-locked): the stair's top;
   #   - the bottom corridor's west end: the second lever, and the cracked wall into the short climb (the loop);
   #   - the oubliette: the first lever, and its pack (the ring is the way out);
   #   - the top gallery's east end, the cell past the start: nothing.
-  # The short climb, the long climb and the stair are one way up: their ledges bear Hopmaru from above, and nothing below
-  # them is in the Hook's reach to carry him down through them (maze_route's hook_carries_down). The ledges that do
-  # let the Hook down are those over the hall's packs and the oubliette's, where it leads nowhere the way doesn't.
+  # The short climb, the long climb and the oubliette's stair are one way up: their ledges bear Hopmaru from above, and
+  # nothing below them is in the Hook's reach to carry him down through them (maze_route's hook_carries_down). The
+  # ledges that do let the Hook down are those over the hall's packs and the oubliette's, where it leads nowhere the
+  # way doesn't.
   "level_4_7.tscn": {
     "root": "Oubliette", "title": "The Oubliette", "darkness": 0.9, "facings": [-1, -1, 1], "hides": ["shortcut"],
     "deep": True, "lever_order": [1, 0],
-    "hints": [(49, 27, "{move_down} + {hook} from above, {move_up} + {hook} to get back up")],
+    "hints": [(52, 27, "{move_down} + {hook} from above, {move_up} + {hook} to get back up")],
     "grid": [
       "##############################################################",
       "#....................#########################################",
       "#....................#########################################",
       "#.......n....s...o.S.#########################################",
       "##..##########################################################",
-      "##.................................................###########",
-      "##.................................................###########",
-      "##...o.......................R......o..........R...###########",
-      "################..###-------........###-------.....###########",
-      "################..###..............####............###########",
-      "#...I.........##..###....PPP......#####....PPP.....###########",
-      "#...I.........##..###############################..###########",
-      "#.GoIs.m......##..###############################..###########",
-      "############--.....................................###########",
-      "############--.....................................###########",
-      "############--.....................................###########",
-      "############--.....................................###########",
-      "############--................#.....a.....m........###########",
-      "##############--########--#######################..###########",
-      "##############..########..#######################..###########",
-      "##############..########..#######################..###########",
-      "##############..########..############....................####",
-      "##############..########..############....................####",
-      "##############..########..############....................####",
-      "##############..########..############....................####",
+      "##...................................................#########",
+      "##...................................................#########",
+      "##...o.......................R......o..........R.....#########",
+      "################..###-------........###-------.......#########",
+      "################..###..............####..............#########",
+      "#...I.........##..###....PPP......#####....PPP.......#########",
+      "#...I.........##..#################################..#########",
+      "#.GoIs.m......##..#################################..#########",
+      "############..#......................................#########",
+      "############..#......................................#########",
+      "############..#......................................#########",
+      "############..#......................................#########",
+      "############..................#.....a.....m..........#########",
+      "##############--########--#########################..#########",
+      "##############..########..#########################..#########",
+      "##############..########..#########################..#########",
+      "##############..########..########........................####",
+      "##############..########..########........................####",
+      "##############..########..########........................####",
       "##############..########..#...I...........................####",
       "##############..########..#...I...........................####",
-      "##############..########..#...I....o....R.................####",
-      "##############..B......#..#...########.......----------...####",
-      "##############..B......#..#...########....................####",
-      "##############..B.L.os........########....L.o......PPP....####",
-      "##############################################################",
+      "##############..########..#...I.o.........................####",
+      "##############..########..#...####-----....R..............####",
+      "##############..B......#..#...####.....--..........-----..####",
+      "##############..B......#..#...####......----..............####",
+      "##############..B.L.os........####............Lo....PPP...####",
+      "################################################..############",
       "##############################################################",
     ],
   },

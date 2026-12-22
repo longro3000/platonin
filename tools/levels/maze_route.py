@@ -117,6 +117,29 @@ def _search(maze, start, goal, shut):
     return None
 
 
+def stranded_cells(maze) -> set:
+    """The cells a walk reaches from the start with every iron gate shut from which it can get neither back to the start
+    nor on to a lever: where a player who went the wrong way before pulling a lever would be stuck."""
+    shut = _gate_cells(maze.gates())
+    carries = {}
+    reached = {maze.cells("S")[0]}
+    frontier = deque(reached)
+    while frontier:
+        for step in _steps(maze, frontier.popleft(), shut, carries):
+            if step not in reached:
+                reached.add(step)
+                frontier.append(step)
+    free = {maze.cells("S")[0]} | set(maze.cells("L"))
+    changed = True
+    while changed:
+        changed = False
+        for cell in reached - free:
+            if any(step in free for step in _steps(maze, cell, shut, carries)):
+                free.add(cell)
+                changed = True
+    return reached - free
+
+
 def _gate_cells(gates):
     return {cell for gate in gates for cell in gate}
 

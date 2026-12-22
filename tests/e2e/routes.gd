@@ -35,9 +35,8 @@ extends RefCounted
 ## hooks: the Hook, in route order: {"x": ..., "on": "FloorName" (optional), "aim": &"ahead", &"up" or &"down", "ring": "NodePath",
 ##   "release": degrees, "land": "FloorName" (optional)}. Past x (and standing on "on", when given; without it the hook may be
 ##   fired in the air) the bot holds the aim and taps I until it catches the ring (a HookRing, or a tree's HookTree/HookPoint).
-##   While swinging it holds its heading to pump (or, with "pump": true, the way the swing is moving, to swing higher and
-##   higher), and jumps off once the swing is "release" degrees (default 35) past straight down on the heading side and
-##   moving that way. Then it steers until its feet are over the "land" floor, or, without "land",
+##   While swinging it holds its heading to pump, and jumps off once the swing is "release" degrees (default 35) past straight
+##   down on the heading side and moving that way. Then it steers until its feet are over the "land" floor, or, without "land",
 ##   leaves it to the next hook (which has no "on") or the rest of the bot.
 ## hook_drops: {"tree": "TreeName", "foe": "EnemyName"} or {"ledge": "FloorName", "foe": "EnemyName"}, in route order. Once
 ##   on that tree's canopy or that see-through ledge (a jump, fall or hook before it puts him there), the bot steers over
@@ -267,24 +266,24 @@ const ROUTES := {
 		# Left along the top gallery and down its hole onto the hall's west shelf (Rock7); right, over the hole down to the
 		# middle gallery, across the first ledge (Ledge1) and a running jump off its end past the pack under it, up the
 		# steps and across the second ledge (Ledge2), and a running jump off its end past that pack into the hall's east
-		# drop: down through the middle gallery onto the oubliette's ledge (Ledge10). Down + Hook onto the pack below (it
-		# faces away, so the Hook's strike is a sneak attack), then left along the oubliette's floor to its lever, and
-		# Up + Hook to the ring past it, pumping the swing until it carries him up onto the west rim (Rock24). Left
-		# through the risen gate, down into the bottom chamber and on under the crawls to the second lever; through the
-		# cracked wall, up the short climb through its ledge (Ledge8) and up the stair of ledges beside it into the goal
-		# cell, then left through that gate. The hall's packs keep their sunken floors behind the bot's jumps; the middle
-		# gallery's archer and monk wait on the dark way; the oubliette's last two guards, still facing away when the bot
-		# walks off west, may be left behind there.
+		# drop: down through the middle gallery onto the oubliette's ledge (Ledge7). Down + Hook onto the pack below (it
+		# faces away, so the Hook's strike is a sneak attack), then left along the oubliette's floor (Rock27), over the
+		# notch to its lever (Rock26), and Up + Hook to the ring there, holding left (no pumping) until the swing lets him
+		# go onto the stair's low step (Ledge8); up the steps (Ledge6) onto the rim (Ledge5). Left through the risen gate,
+		# down into the bottom chamber and on under the crawls to the second lever; through the cracked wall, up the short
+		# climb through its ledge (Ledge3) and up the shaft beside it into the goal cell, then left through that gate.
+		# The hall's packs keep their sunken floors behind the bot's jumps; the middle gallery's archer and monk wait on
+		# the dark way; the oubliette's last two guards, still facing away when the bot walks off west, may be left
+		# behind there.
 		"heading": -1,
-		"turns": [{"on": "Rock7", "x": 400.0, "dir": 1}, {"on": "Rock25", "x": 3000.0, "dir": -1}],
+		"turns": [{"on": "Rock7", "x": 400.0, "dir": 1}, {"on": "Rock27", "x": 3136.0, "dir": -1}],
 		"jumps": [{"x": 1005.0, "on": "Rock7"}, {"x": 1740.0, "on": "Ledge1"}, {"x": 2900.0, "on": "Ledge2"},
-			{"x": 900.0, "on": "Ledge8", "heading": -1}, {"x": 880.0, "on": "Ledge7", "heading": -1},
-			{"x": 880.0, "on": "Ledge6", "heading": -1}, {"x": 880.0, "on": "Ledge5", "heading": -1},
-			{"x": 880.0, "on": "Ledge4", "heading": -1}],
-		"hook_drops": [{"ledge": "Ledge10", "foe": "Pack3Guard1"}],
-		"hooks": [{"x": 2740.0, "on": "Rock25", "aim": &"up", "ring": "Ring3", "pump": true, "release": 80.0,
-			"land": "Rock24", "heading": -1}],
-		"climbs": [{"on": "Rock25", "x": 990.0, "first": -1, "heading": -1}],
+			{"x": 3250.0, "on": "Rock27", "heading": -1}, {"x": 2720.0, "on": "Ledge8", "heading": -1},
+			{"x": 2580.0, "on": "Ledge6", "heading": -1}],
+		"hook_drops": [{"ledge": "Ledge7", "foe": "Pack3Guard1"}],
+		"hooks": [{"x": 2920.0, "on": "Rock26", "aim": &"up", "ring": "Ring3", "land": "Ledge8", "heading": -1}],
+		"climbs": [{"on": "Rock26", "x": 990.0, "first": -1, "heading": -1},
+			{"on": "Rock18", "x": 880.0, "first": -1, "heading": -1}],
 		"off_route": ["Pack1Guard1", "Pack1Guard2", "Pack1Guard3", "Pack2Guard1", "Pack2Guard2", "Pack2Guard3",
 			"Pack3Guard2", "Pack3Guard3", "Archer1", "Monk2"],
 	},

@@ -7,7 +7,7 @@ import unittest
 import make_chapter4
 import maze_route
 from maze_grid import parse
-from maze_route import (full_route, horizontal_reversals, off_path_levers, path, reachable,
+from maze_route import (full_route, horizontal_reversals, off_path_levers, path, reachable, stranded_cells,
                         vertical_reversals)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
@@ -128,6 +128,19 @@ class HookThroughLedgeTest(unittest.TestCase):
             shipped = re.search(r"^%s = ([\d.]+)$" % name, tuning, re.M) or \
                 re.search(r"@export var %s: float = ([\d.]+)" % name, source)
             self.assertEqual(float(shipped.group(1)), value, name)
+
+
+class StrandedTest(unittest.TestCase):
+    def test_a_room_up_a_ledge_with_no_way_back_down_strands_him(self):
+        # The goal room is up the ledge; its gate is shut until the lever, which is back down past the ledge.
+        rows = ["#########", "#G.I..#.#", "####-##.#", "#S....L.#", "#########"]
+        maze = parse(rows)
+        self.assertIn((5, 1), stranded_cells(maze))
+        self.assertNotIn((5, 3), stranded_cells(maze))
+
+    def test_a_room_he_can_drop_back_out_of_strands_nobody(self):
+        rows = ["#########", "#G.I....#", "####-##.#", "#S....L.#", "#########"]
+        self.assertEqual(stranded_cells(parse(rows)), set())
 
 
 class FullRouteTest(unittest.TestCase):
@@ -260,6 +273,12 @@ class DeepMazeTest(unittest.TestCase):
             short = full_route(maze, spec["lever_order"])
             long = full_route(maze, spec["lever_order"], blocked=walls)
             self.assertGreater(len(long), len(short), "%s: a breakable wall shortens the full route" % name)
+
+    def test_nowhere_he_can_reach_with_the_gates_shut_strands_him(self):
+        # Wherever he gets to before pulling a lever, he can still get back to the start or on to a lever.
+        for name, spec in DEEP:
+            stranded = stranded_cells(parse(spec["grid"]))
+            self.assertFalse(stranded, "%s: stranded at %s" % (name, sorted(stranded)[:6]))
 
     def test_the_full_route_goes_around_every_wall_and_pack(self):
         # The bypass rules hold on the way through the levers, not only on the straight way to the goal (which a deep
