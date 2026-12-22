@@ -7,7 +7,8 @@ from collections import deque
 
 from maze_grid import ROCK
 
-# A one-way ledge: Hopmaru jumps up through it and stands on it, and drops down through it only on the Hook.
+# A one-way ledge: a slab at the top of its cell. Hopmaru jumps up through it and stands on it, and drops down through it
+# only on the Hook.
 LEDGE = "-"
 # A lever further than this many cells (in rows or columns) from every cell of the lantern path sits off it.
 OFF_PATH = 2
@@ -78,11 +79,26 @@ def hook_carries_down(maze, ledge) -> bool:
     return False
 
 
+def _steps(maze, cell, shut, carries):
+    """The cells one step from cell (up, down, left, right) through anything but rock and the shut cells. A one-way
+    ledge's slab is the top of its cell: it is never stepped down into from above (he stands on the slab) unless the Hook
+    carries Hopmaru down through it (carries caches hook_carries_down); under the slab its cell is open."""
+    cols, rows = maze.size
+    for dx, dy in STEPS:
+        col, row = cell[0] + dx, cell[1] + dy
+        if dy == 1 and maze.at(col, row) == LEDGE:
+            if (col, row) not in carries:
+                carries[(col, row)] = hook_carries_down(maze, (col, row))
+            if not carries[(col, row)]:
+                continue
+        if 0 <= col < cols and 0 <= row < rows and maze.at(col, row) != ROCK and (col, row) not in shut:
+            yield (col, row)
+
+
 def _search(maze, start, goal, shut):
     """A shortest walk from start to goal through any cell but rock and the shut cells, as a list of cells, or None.
     A flood fill: it steps up, down, left and right alike, ignoring how a platformer climbs, but for one-way ledges,
-    which it steps down out of only where the Hook carries Hopmaru down through them (hook_carries_down)."""
-    cols, rows = maze.size
+    which it steps down into only where the Hook carries Hopmaru down through them (see _steps)."""
     came_from = {start: None}
     frontier = deque([start])
     carries = {}
@@ -94,16 +110,8 @@ def _search(maze, start, goal, shut):
                 walk.append(cell)
                 cell = came_from[cell]
             return walk[::-1]
-        for dx, dy in STEPS:
-            if dy == 1 and maze.at(*cell) == LEDGE:
-                if cell not in carries:
-                    carries[cell] = hook_carries_down(maze, cell)
-                if not carries[cell]:
-                    continue
-            col, row = cell[0] + dx, cell[1] + dy
-            step = (col, row)
-            if 0 <= col < cols and 0 <= row < rows and step not in came_from and maze.at(col, row) != ROCK \
-                    and step not in shut:
+        for step in _steps(maze, cell, shut, carries):
+            if step not in came_from:
                 came_from[step] = cell
                 frontier.append(step)
     return None

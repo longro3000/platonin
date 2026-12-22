@@ -7,7 +7,8 @@ import unittest
 import make_chapter4
 import maze_route
 from maze_grid import parse
-from maze_route import full_route, horizontal_reversals, off_path_levers, path, reachable, vertical_reversals
+from maze_route import (full_route, horizontal_reversals, off_path_levers, path, reachable,
+                        vertical_reversals)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 
@@ -71,6 +72,17 @@ class PathTest(unittest.TestCase):
         above = parse(["#####", "#.G.#", "##-##", "#.S.#", "#####"])
         self.assertFalse(reachable(below, below.cells("S")[0], below.cells("G")[0], False))
         self.assertEqual(path(above, above.cells("S")[0], above.cells("G")[0]), [(2, 3), (2, 2), (2, 1)])
+
+    def test_dropping_onto_a_ledge_stands_on_its_slab_and_never_slips_under_it(self):
+        # The slab is the top of the ledge's cell: from above Hopmaru lands on it, so the room beside the cell under the
+        # slab is reached only from below.
+        slab = parse(["######", "#S.###", "##-..#", "####G#", "######"])
+        self.assertFalse(reachable(slab, slab.cells("S")[0], slab.cells("G")[0], False))
+
+    def test_under_a_ledge_he_walks_and_drops_freely(self):
+        # Under the slab its cell is open: he walks in from the side and drops on down.
+        under = parse(["#####", "#S###", "#.-##", "##G##", "#####"])
+        self.assertTrue(reachable(under, under.cells("S")[0], under.cells("G")[0], False))
 
     def test_a_ledge_is_walked_along_and_left_off_its_end(self):
         along = parse(["######", "#S...#", "#---.#", "#G...#", "######"])
