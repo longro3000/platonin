@@ -102,3 +102,6 @@ godot --headless --fixed-fps 60 -s res://tests/e2e/guard_pack.gd
 
 echo "== End-to-end route bot maze course =="
 godot --headless --fixed-fps 60 -s res://tests/e2e/maze_course.gd
+
+echo "== End-to-end 4-7 oubliette holds without the Hook =="
+godot --headless --fixed-fps 60 -s res://tests/e2e/pit_escape.gd
