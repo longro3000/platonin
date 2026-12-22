@@ -238,6 +238,20 @@ class GridLevelTest(unittest.TestCase):
         self.assertEqual(vector(bolt["position"]), (20.5 * CELL, (CELL + 2.5 * CELL - 8) / 2))
         self.assertEqual(bolt["style"], "7")
 
+    def test_a_ring_can_hang_higher_in_its_cell(self):
+        # "ring_lift" raises the ring in its cell by that many pixels (its bolt shortens to match).
+        found = nodes(grid_level(spec(ring_lift={(20, 2): 24})))
+        ring = next(node for node in found if node["name"] == "Ring1")["props"]
+        self.assertEqual(vector(ring["position"]), (20.5 * CELL, 2.5 * CELL - 24))
+        bolt = next(node for node in found if node["name"] == "Bolt1")["props"]
+        self.assertEqual(vector(bolt["size"]), (32, 2.5 * CELL - 24 - 8 - CELL))
+
+    def test_a_ring_lift_must_name_a_ring_and_keep_it_in_its_cell(self):
+        with self.assertRaisesRegex(ValueError, "no hook ring"):
+            grid_level(spec(ring_lift={(3, 2): 24}))
+        with self.assertRaisesRegex(ValueError, "out of its cell"):
+            grid_level(spec(ring_lift={(20, 2): 32}))
+
     def test_no_platform_overlaps_a_breakable_wall(self):
         def rect(node):
             (x, y), (w, h) = vector(node["props"]["position"]), vector(node["props"]["size"])

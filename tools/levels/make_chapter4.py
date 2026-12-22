@@ -347,7 +347,8 @@ def _hint(number, cell, template):
 def grid_level(spec, out_path=None):
     """A prison level's scene text from a maze drawn as a text grid: spec["grid"] (its rows), "root", "title", "darkness",
     "facings" (1 or -1 per guard pack, in reading order) and "hides" (per breakable wall, in reading order); "tint" and
-    "hints" ((col, row, template) each: a control text label standing on that cell's floor) are optional. Written to
+    "hints" ((col, row, template) each: a control text label standing on that cell's floor) and "ring_lift" ({(col, row):
+    pixels} raising a hook ring that far above its cell's middle) are optional. Written to
     out_path when given. Breakable walls come before every foe in the tree, so an opened wall's dark inside never draws
     over a foe walking through it; a wall that hides the gate also covers the goal beside it."""
     maze = parse(spec["grid"])
@@ -382,9 +383,16 @@ def grid_level(spec, out_path=None):
         body.append(_platform("Ledge%d" % number, left_col * CELL, row * CELL, (right_col + 1) * CELL, row * CELL + LEDGE,
                               ["one_way = true"], [SEE_THROUGH_GROUP]))
     rings = []
+    lifts = spec.get("ring_lift", {})
+    for cell, lift in lifts.items():
+        if cell not in maze.cells("R"):
+            raise ValueError("a ring lift at col %d row %d names no hook ring" % cell)
+        if not 0 <= lift <= CELL / 2 - RING_TOP:
+            raise ValueError("a ring lift of %dpx at col %d row %d raises the ring out of its cell" % ((lift,) + cell))
     for number, cell in enumerate(maze.cells("R"), 1):
-        # A ring hangs at its cell's middle, on a spur of rock reaching down from the rock above to the ring's top.
-        x, y = _mid_x(cell), cell[1] * CELL + CELL / 2
+        # A ring hangs at its cell's middle (or as high above it as its lift), on a spur of rock reaching down from the
+        # rock above to the ring's top.
+        x, y = _mid_x(cell), cell[1] * CELL + CELL / 2 - lifts.get(cell, 0)
         roof = _rock_above(maze, cell, "a hook ring")
         if roof < y - RING_TOP:
             body.append(_platform("Bolt%d" % number, x - 16, roof, x + 16, y - RING_TOP))
