@@ -7,5 +7,5 @@ script = ExtResource("1_chapter")
 number = 1
 title = "Dusk Over the Village"
 levels = PackedStringArray("res://scenes/main.tscn", "res://scenes/levels/level_1_2.tscn", "res://scenes/levels/level_1_3.tscn", "res://scenes/levels/level_1_4.tscn", "res://scenes/levels/level_1_5.tscn", "res://scenes/levels/level_1_6.tscn")
-map_stops = PackedVector2Array(120, 590, 330, 556, 540, 600, 750, 548, 960, 584, 1160, 560)
+map_stops = PackedVector2Array(120, 590, 330, 556, 540, 600, 750, 548, 960, 576, 1160, 560)
 boss_level = "res://scenes/levels/level_1_6.tscn"

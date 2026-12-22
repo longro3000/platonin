@@ -5,6 +5,10 @@ extends GutTest
 const MapScene := preload("res://scenes/chapter_map.tscn")
 const CHAPTER_PATH := "res://resources/chapter_1.tres"
 const CHAPTER_TWO_PATH := "res://resources/chapter_2.tres"
+const MapStopScene := preload("res://scenes/map_stop.tscn")
+## Stops kept free for levels not built yet, by chapter number: chapter 4's boss level, 4-8, will stand here, on from
+## 4-7 along the descent and clear of the next-chapter label.
+const RESERVED_STOPS := {4: [Vector2(1160, 574)]}
 
 var chapter: Chapter
 var chapter_two: Chapter
@@ -260,11 +264,30 @@ func test_every_chapter_s_stops_and_names_fit_on_screen_centred_under_their_stop
 	for shown: Chapter in campaign.chapters:
 		await _open_map("", shown.levels[0])
 		assert_eq(map.chapter, shown)
-		for stop in map.stops():
+		var stops: Array = map.stops()
+		for spot: Vector2 in RESERVED_STOPS.get(shown.number, []):
+			var reserved: Node2D = MapStopScene.instantiate()
+			reserved.position = spot
+			map.add_child(reserved)
+			stops.append(reserved)
+		# The chapter labels in the corners: the previous one shows from chapter 2 on, the next one on every chapter
+		# that leads on (each one will).
+		var corners: Array[Label] = [map.get_node("UI/NextChapterLabel")]
+		if shown.number > 1:
+			corners.append(map.get_node("UI/PrevChapterLabel"))
+		for stop: Node2D in stops:
 			var name_box := (stop.get_node("Name") as Label).get_global_rect()
-			var where := "%s on chapter %d's map" % [stop.label_text().replace("\n", " "), shown.number]
+			var marker := stop.get_node("Marker") as Sprite2D
+			var marker_box := marker.get_global_transform() * marker.get_rect()
+			var where := "%s on chapter %d's map" % [stop.label_text().replace("\n", " ") if stop in map.stops()
+				else "the stop kept at %s" % stop.position, shown.number]
 			assert_true(screen.encloses(name_box), "%s fits on screen (%s)" % [where, name_box])
 			assert_almost_eq(name_box.get_center().x, stop.global_position.x, 1.0, where + " is centred under its stop")
+			for corner in corners:
+				var corner_box := corner.get_global_rect()
+				assert_false(name_box.intersects(corner_box), "%s's name stays clear of %s (%s, %s)" % [where, corner.name,
+					name_box, corner_box])
+				assert_false(marker_box.intersects(corner_box), "%s's marker stays clear of %s" % [where, corner.name])
 		map.free()
 
 
