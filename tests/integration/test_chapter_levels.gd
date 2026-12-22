@@ -1590,7 +1590,7 @@ func test_the_prison_grows_darker_going_down() -> void:
 			darkness])
 	assert_almost_eq(_open(DEEP_PRISON_PATH).darkness, DEEP_PRISON_DARKNESS, 0.001, "4-6 is as dark as planned")
 	assert_almost_eq(_open(DEEPEST_PRISON_PATH).darkness, DEEPEST_PRISON_DARKNESS, 0.001, "4-7 is as dark as planned")
-	assert_eq(PRISON_LEVELS[-1], DEEPEST_PRISON_PATH, "4-7 is the deepest maze")
+	assert_eq(_open(DEEPEST_PRISON_PATH).darkness, darkness.max(), "4-7, the deepest maze, is the darkest: %s" % [darkness])
 
 
 func test_four_six_has_two_levers_told_apart_by_their_marks() -> void:
