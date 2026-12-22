@@ -819,15 +819,17 @@ LEVELS = {
   # drop-and-swing: Down + Hook onto a guard, Up + Hook to the ring before the pack turns), off the first ledge, up the
   # steps and over the second; down the hall's east drop, across the middle gallery's east end and down the hole under
   # it onto the oubliette's ledge, where the hint shows the two moves. Down + Hook onto the pack under it, which faces
-  # east, away from the way west. The oubliette holds without the Hook: its west rim is a one-way ledge four cells over
-  # the floor, over a rock face four cells tall (no jump and wall kick reaches its top), and the stair of two shorter
-  # ledges up to it (three and two cells over the floor) stands out in the open, too high to jump onto and far from
-  # any wall face to kick off; the notch in the floor keeps the pack on the east side, too far off for a jump from a
-  # guard's head (or a leap off the hint's ledge) to reach the stair. West over the notch to the first lever east of the
-  # stair (the camera pans to its gate). Up + Hook to the ring there, hold the way west and let go onto the low step,
-  # then up the steps onto the rim. The ring hangs over the low step's east end, and a one-way ledge hides a ring from
-  # the Hook below it, so he catches it only from the floor well east of it, where a plain held swing (no pumping)
-  # clears the low step with room to spare.
+  # east, away from the way west. The oubliette holds without the Hook. Kick, air dash, kick climbs any rock face as high
+  # as it goes, so its west rim is a lip of rock jutting five cells out over the floor: a climb up the wall under it
+  # stops at its underside, three cells up, too far in for a kick and an air dash to get round its end. The east wall
+  # rises to the oubliette's roof, far from any way out. The stair of two one-way ledges up to the rim (three and two
+  # cells over the floor) stands out in the open, too high to jump onto and far from any wall; the notch in the floor
+  # keeps the pack on the east side, too far off for a jump from a guard's head (or a leap off the hint's ledge) to
+  # reach it. West over the notch to the first lever east of the stair (the camera pans to its gate). Up + Hook to the
+  # ring there, hold the way west and let go onto the low step, then up the steps onto the rim. The ring hangs over the
+  # low step's east end, raised in its cell (ring_lift), and a one-way ledge hides a ring from the Hook below it, so he
+  # catches it only from the floor east of it, where a plain held swing (no pumping) clears the low step with room to
+  # spare whenever he lets go.
   # Left through the risen gate and down into the bottom chamber; left under the crawl, past the foot of the long climb
   # and under the second crawl, to the second lever at the corridor's end (the camera pans to the goal's gate, far up
   # in the goal cell). Through the cracked wall beside it and up the short climb behind it, through the ledge onto the
@@ -862,6 +864,7 @@ LEVELS = {
     "root": "Oubliette", "title": "The Oubliette", "darkness": 0.9, "facings": [-1, -1, 1], "hides": ["shortcut"],
     "deep": True, "lever_order": [1, 0],
     "hints": [(52, 27, "{move_down} + {hook} from above, {move_up} + {hook} to get back up")],
+    "ring_lift": {(43, 27): 24},
     "grid": [
       "##############################################################",
       "#....................#########################################",
@@ -890,7 +893,7 @@ LEVELS = {
       "##############..########..#...I...........................####",
       "##############..########..#...I...........................####",
       "##############..########..#...I.o.........................####",
-      "##############..########..#...####-----....R..............####",
+      "##############..########..#...#########....R..............####",
       "##############..B......#..#...####.....--..........-----..####",
       "##############..B......#..#...####......----..............####",
       "##############..B.L.os........####............Lo....PPP...####",

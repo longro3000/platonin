@@ -1666,19 +1666,17 @@ func test_four_six_has_a_ledge_over_a_pack_and_a_ring_to_swing_back_up() -> void
 ## How high Hopmaru gets up a pit's side without the Hook: a plain jump, or a jump off a guard's head (a guard stands as
 ## tall as he does) where a guard can stand: on a pack's floor.
 const PIT_HOP := PLAIN_JUMP_HEIGHT + 2.0 * STANDING_HEIGHT
-## A shaft this many cells wide or less, between two walls, is climbed by wall jumps however tall it is.
-const SHAFT_CELLS := 2
 ## What a grid cell stands on: rock, a one-way ledge, a breakable wall or floor block.
 const GRID_FLOORS := "#-Bb"
 ## How many cells sideways a jump carries him at its height: a dash jump to its top (136px) and an air dash on (84px).
-## A wall kick gives the air dash back, so the same reach follows a kick, either way (back over the wall's own top too).
+## A wall kick gives the air dash back, so the same reach follows a kick, either way.
 const JUMP_REACH := 3
-
-
-## How much higher one wall kick carries him, worked out from his tuning.
-func _wall_kick_rise() -> float:
-	var tuning := _player_tuning()
-	return tuning.wall_jump_velocity * tuning.wall_jump_velocity / (2.0 * tuning.gravity)
+## How many columns he drifts sideways on the way down from a jump or kick (air speed 180px/s over a fall of half a
+## second or more).
+const FALL_DRIFT := 2
+## A rock ceiling stops a kick chain up a wall only when it juts this many cells out from the wall: a kick's push and an
+## air dash carry him about two cells (129px) along under it, round a shallower lip and up its face.
+const OVERHANG_CELLS := 3
 
 
 func _grid_at(rows: PackedStringArray, cell: Vector2i) -> String:
@@ -1690,17 +1688,6 @@ func _grid_at(rows: PackedStringArray, cell: Vector2i) -> String:
 ## True when the cell is open (anything but rock: a gate rises and a wall breaks) and has a floor under it.
 func _grid_stands(rows: PackedStringArray, cell: Vector2i) -> bool:
 	return _grid_at(rows, cell) != "#" and GRID_FLOORS.contains(_grid_at(rows, cell + Vector2i.DOWN))
-
-
-## True when the open cells along the cell's row, between rock on either side, are no wider than a wall-jump shaft.
-func _in_shaft(rows: PackedStringArray, cell: Vector2i) -> bool:
-	var width := 1
-	for side in [-1, 1]:
-		var x: int = cell.x + side
-		while _grid_at(rows, Vector2i(x, cell.y)) != "#":
-			width += 1
-			x += side
-	return width <= SHAFT_CELLS
 
 
 ## The cells a guard pack can stand on: the floor each pack walks, along its row from its guards until the floor ends.
@@ -1731,56 +1718,83 @@ func _sideways(rows: PackedStringArray, cell: Vector2i) -> Array[Vector2i]:
 	return cells
 
 
-## Where a jump from a standing cell carries him: up to hop cells straight up and JUMP_REACH sideways at each height;
-## and from any of those cells (or the standing cell) beside rock, a wall kick on up to kicked cells above the standing
-## cell, then JUMP_REACH sideways either way.
-func _jump_reach(rows: PackedStringArray, from: Vector2i, hop: int, kicked: int) -> Array[Vector2i]:
-	var risen: Array[Vector2i] = []
+## The cells a jump from a standing cell carries him to: up to hop cells straight up, and JUMP_REACH sideways at each
+## height.
+func _jump_reach(rows: PackedStringArray, from: Vector2i, hop: int) -> Array[Vector2i]:
+	var reached: Array[Vector2i] = []
 	for k in range(1, hop + 1):
 		var up := from + Vector2i(0, -k)
 		if _grid_at(rows, up) == "#":
 			break
-		risen.append_array(_sideways(rows, up))
-	var reached: Array[Vector2i] = risen.duplicate()
-	for cell: Vector2i in risen + [from]:
-		if _grid_at(rows, cell + Vector2i.LEFT) != "#" and _grid_at(rows, cell + Vector2i.RIGHT) != "#":
-			continue
-		for k in range(1, kicked - (from.y - cell.y) + 1):
-			var up := cell + Vector2i(0, -k)
-			if _grid_at(rows, up) == "#":
+		reached.append_array(_sideways(rows, up))
+	return reached
+
+
+## The cells a kick chain up the wall on the given side of a cell reaches: kick, air dash back into the wall and kick
+## again climbs it as high as it goes, with JUMP_REACH sideways at every height. A ceiling at least OVERHANG_CELLS deep
+## stops the climb; round a shallower lip he climbs on up the lip's face. Where the wall ends he gets over its top.
+func _climb(rows: PackedStringArray, from: Vector2i, side: int) -> Array[Vector2i]:
+	var reached: Array[Vector2i] = []
+	var cell := from
+	var wall := side
+	# Every step goes a row up, so the climb ends at the grid's top row at the latest.
+	while _grid_at(rows, cell) != "#":
+		reached.append_array(_sideways(rows, cell))
+		var up := cell + Vector2i.UP
+		if _grid_at(rows, up) == "#":
+			var lip := 1
+			while lip < OVERHANG_CELLS and _grid_at(rows, up - Vector2i(wall * lip, 0)) == "#" \
+					and _grid_at(rows, cell - Vector2i(wall * lip, 0)) != "#":
+				lip += 1
+			if lip >= OVERHANG_CELLS or _grid_at(rows, cell - Vector2i(wall * lip, 0)) == "#":
 				break
+			cell = up - Vector2i(wall * lip, 0)
+			continue
+		if _grid_at(rows, up + Vector2i(wall, 0)) != "#":
 			reached.append_array(_sideways(rows, up))
+			break
+		cell = up
 	return reached
 
 
 ## The cells Hopmaru reaches from a cell without the Hook. On a floor he walks, and jumps (see _jump_reach): a plain
-## jump, or off a guard's head on a pack's floor, each with a wall kick and air dashes. In the air he falls, straight or
-## drifting a column per cell, never down into a one-way ledge's cell (its slab is its top: he lands on it). Any shaft
-## he climbs by wall jumps, and steps off its top either way. Iron gates and breakable walls count as open.
+## jump, or off a guard's head on a pack's floor. Anywhere beside rock he climbs it by kick chains (see _climb). In the
+## air he falls, straight or drifting a column per cell while FALL_DRIFT lasts, never down into a one-way ledge's cell
+## (its slab is its top: he lands on it). Iron gates and breakable walls count as open.
 func _reach_without_the_hook(rows: PackedStringArray, from: Vector2i) -> Dictionary:
-	var kick := _wall_kick_rise()
 	var packs := _pack_floors(rows)
-	var seen := {from: true}
+	# Each cell reached, with the most drift he has left there.
+	var seen := {from: FALL_DRIFT}
 	var frontier: Array[Vector2i] = [from]
 	while not frontier.is_empty():
 		var cell: Vector2i = frontier.pop_back()
 		var next: Array[Vector2i] = []
+		var drift: Array[int] = []
+		var launched: Array[Vector2i] = []
 		if _grid_stands(rows, cell):
 			next.append_array([cell + Vector2i.LEFT, cell + Vector2i.RIGHT])
 			var jump := PIT_HOP if packs.has(cell) else PLAIN_JUMP_HEIGHT
-			next.append_array(_jump_reach(rows, cell, floori(jump / CELL), floori((jump + kick) / CELL)))
+			launched.append_array(_jump_reach(rows, cell, floori(jump / CELL)))
 		else:
-			for side in [-1, 0, 1]:
-				if side != 0 and _grid_at(rows, cell + Vector2i(side, 0)) == "#":
-					continue
-				var below := cell + Vector2i(side, 1)
-				if _grid_at(rows, below) != "-":
-					next.append(below)
-		if _in_shaft(rows, cell):
-			next.append_array([cell + Vector2i.UP, cell + Vector2i(-1, -1), cell + Vector2i(1, -1)])
+			next.append(cell + Vector2i.DOWN)
+			if seen[cell] > 0:
+				for side in [-1, 1]:
+					if _grid_at(rows, cell + Vector2i(side, 0)) != "#":
+						next.append(cell + Vector2i(side, 1))
+		for side in [-1, 1]:
+			if _grid_at(rows, cell + Vector2i(side, 0)) == "#":
+				launched.append_array(_climb(rows, cell, side))
 		for step in next:
-			if _grid_at(rows, step) != "#" and not seen.has(step):
-				seen[step] = true
+			drift.append(FALL_DRIFT if _grid_stands(rows, cell) else seen[cell] - (0 if step.x == cell.x else 1))
+		for step in launched:
+			next.append(step)
+			drift.append(FALL_DRIFT)
+		for i in next.size():
+			var step: Vector2i = next[i]
+			if _grid_at(rows, step) == "#" or (step.y > cell.y and _grid_at(rows, step) == "-"):
+				continue
+			if not seen.has(step) or seen[step] < drift[i]:
+				seen[step] = drift[i]
 				frontier.append(step)
 	return seen
 
@@ -1898,24 +1912,28 @@ func test_the_pit_rule_tells_a_pit_from_a_room_he_can_climb_out_of() -> void:
 		"##........##", "##........##", "##..PPP...##", "############"])
 	var two_deep := PackedStringArray(["##########", "#S......G#", "#........#", "###....###", "###.PPP###",
 		"##########"])
-	var ledge_by_a_wall := PackedStringArray(["############", "#S........G#", "#..........#", "##........##",
-		"##.--.....##", "##........##", "##..PPP...##", "############"])
 	var shaft := PackedStringArray(["##########", "#S......G#", "####..####", "####..####", "####..####",
 		"####P.####", "##########"])
-	assert_eq(_pits(three_deep).size(), 0, "walls three cells tall: a jump, a wall kick and an air dash back get out")
-	assert_eq(_pits(four_deep).size(), 1, "walls four cells tall, and no ledge: a pit")
+	var capped := PackedStringArray(["############", "#S........G#", "#..........#", "#..........#",
+		"#####..#####", "#..........#", "#..........#", "#...PPP....#", "############"])
+	var shallow_lip := PackedStringArray(["############", "#S........G#", "#..........#", "#..........#",
+		"##........##", "#..........#", "#..........#", "#...PPP....#", "############"])
+	assert_eq(_pits(three_deep).size(), 0, "kick, air dash, kick climbs a wall three cells tall")
+	assert_eq(_pits(four_deep).size(), 0, "and one four cells tall: a straight wall is climbed however tall it is")
 	assert_eq(_pits(two_deep).size(), 0, "two cells: a jump off a guard's head gets out")
-	assert_eq(_pits(ledge_by_a_wall).size(), 0, "a wall kick gets onto a ledge a column out from the wall")
 	assert_eq(_pits(shaft).size(), 0, "a shaft is climbed by wall jumps")
+	assert_eq(_pits(capped).size(), 1, "rock lips three cells deep over both walls stop the climbs: a pit")
+	assert_eq(_pits(shallow_lip).size(), 0, "a lip one cell deep is climbed round and up its face")
 
 
 func test_the_pit_rule_lets_guards_be_stepped_on_only_on_their_own_floor() -> void:
-	# A stair of one-way ledges, two cells over the floor at its foot and far from the walls, leads up to the rim: no
-	# jump reaches it, but one off a guard's head does. Behind a notch, the pack keeps a floor of its own too far off.
-	var top := ["#####################", "#...................#", "#...................#", "#SG.................#",
-		"####--..............#", "####..--............#", "####....--..........#", "####......--........#"]
-	var beside := PackedStringArray(top + ["####........PPP.....#", "#####################"])
-	var apart := PackedStringArray(top + ["####.............PPP#", "###############.#####", "#####################"])
+	# Rock lips over both walls stop the kick chains. In the opening between them a stair of one-way ledges leads up to
+	# the west lip's top, its low step two cells over the floor: no jump reaches it, but one off a guard's head does.
+	# Behind a notch, the pack keeps a floor of its own too far off.
+	var top := ["#####################", "#S.................G#", "#...................#", "#######.......#######",
+		"#......--...........#", "#........--.........#", "#..........--.......#"]
+	var beside := PackedStringArray(top + ["#.............PPP...#", "#####################"])
+	var apart := PackedStringArray(top + ["#................PPP#", "################.####", "#####################"])
 	assert_eq(_pits(beside).size(), 0, "off the head of a guard under the stair he reaches it")
 	assert_eq(_pits(apart).size(), 1, "with the pack behind the notch, the stair is out of reach")
 
