@@ -15,6 +15,7 @@ Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher; press it a
 Z/L to dash. C/J swings the katana, X/K throws a shuriken. Both attack in the direction Hopmaru faces. Once the
 dive strike is learned, holding Down/S while pressing C/J in the air plunges straight down. Once the Hook is learned,
 I hooks the nearest ring or foe the way Hopmaru faces (Up/W + I aims overhead).
+A ring overhead is caught by jumping and then pressing Up + Hook.
 
 **Controller.** An Xbox-layout pad works too, and you can swap between keyboard and pad at any moment. The on-screen
 control text (the HUD, the Reset and Map buttons, the chapter map and the skill cards) switches to the pad's buttons as
