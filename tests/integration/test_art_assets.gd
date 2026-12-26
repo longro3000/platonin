@@ -62,6 +62,8 @@ func test_expected_outputs_cover_every_art_file() -> void:
 		"res://assets/sprites/prison_guard.png",
 		"res://assets/sprites/super_guard.png",
 		"res://assets/sprites/kasumi.png",
+		"res://assets/sprites/kasumi_cage.png",
+		"res://assets/sprites/brazier.png",
 	]:
 		assert_has(outputs, path)
 

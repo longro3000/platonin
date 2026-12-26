@@ -1,0 +1,49 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/brazier.png" id="1_sheet"]
+
+[sub_resource type="AtlasTexture" id="Atlas_burn_0"]
+atlas = ExtResource("1_sheet")
+region = Rect2(0, 0, 16, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_burn_1"]
+atlas = ExtResource("1_sheet")
+region = Rect2(16, 0, 16, 24)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_lit"]
+light_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_glow"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_glow"]
+gradient = SubResource("Gradient_glow")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_brazier"]
+animations = [{
+"frames": [{"duration": 2.0, "texture": SubResource("Atlas_burn_0")}, {"duration": 1.0, "texture": SubResource("Atlas_burn_1")}, {"duration": 1.0, "texture": SubResource("Atlas_burn_0")}, {"duration": 2.0, "texture": SubResource("Atlas_burn_1")}],
+"loop": true,
+"name": &"burn",
+"speed": 8.0
+}]
+
+[node name="Brazier" type="AnimatedSprite2D" groups=["lanterns"]]
+material = SubResource("CanvasItemMaterial_lit")
+scale = Vector2(2, 2)
+offset = Vector2(0, -12)
+sprite_frames = SubResource("SpriteFrames_brazier")
+animation = &"burn"
+autoplay = "burn"
+
+[node name="Glow" type="PointLight2D" parent="."]
+position = Vector2(0, -18)
+enabled = false
+color = Color(1, 0.7, 0.4, 1)
+energy = 0.7
+texture = SubResource("GradientTexture2D_glow")
+texture_scale = 2.0

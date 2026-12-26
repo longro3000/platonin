@@ -1,0 +1,72 @@
+# Kasumi's cage: a hanging iron prison cage with a top loop for its chain, 22x26, drawn at 2x. Frame closed holds
+# her behind its bars; frame open has its front door gone (fallen to its foot) once the Super Guard is beaten.
+# Edit pixels here, then run: godot --headless -s res://tools/build_sprites.gd
+# Frame order matters: it is the column order in assets/sprites/kasumi_cage.png.
+
+size 22 26
+
+color . transparent
+# outline and bar shadow
+color K 1a1c2c
+# iron
+color i 566c86
+# iron highlight
+color h 8b9bb4
+# rust
+color r 8b5a3c
+
+frame closed
+..........KK..........
+.........K..K.........
+...KKKKKKKKKKKKKKKK...
+.KhhhhhhhhhhhhhhhhhhK.
+.KiiiiiiiiiiiiiiiiiiK.
+.KKKKKKKKKKKKKKKKKKKK.
+.Ki..iK.iK.iK.iK.iKiK.
+.Ki..iK.iK.iK.iK.iKiK.
+.Ki..iK.iK.iK.iK.iKiK.
+.Ki..iK.rK.iK.iK.iKiK.
+.Ki..iK.iK.iK.iK.iKiK.
+.Ki..iK.iK.iK.iK.iKiK.
+.Ki..iK.iK.iK.iK.iKiK.
+.Ki..iK.iK.iK.iK.iKiK.
+.Ki..iK.iK.iK.iK.iKiK.
+.Ki..iK.iK.iK.rK.iKiK.
+.Ki..iK.iK.iK.iK.iKiK.
+.Ki..iK.iK.iK.iK.iKiK.
+.Ki..iK.iK.iK.iK.iKiK.
+.Ki..iK.iK.iK.iK.iKiK.
+.Ki..iK.iK.iK.iK.iKiK.
+.KKKKKKKKKKKKKKKKKKKK.
+.KiiiiiiiiiiiiiiiiiiK.
+.KhhhhhhhhhhhhhhhhhhK.
+KKKKKKKKKKKKKKKKKKKKKK
+......................
+
+frame open
+..........KK..........
+.........K..K.........
+...KKKKKKKKKKKKKKKK...
+.KhhhhhhhhhhhhhhhhhhK.
+.KiiiiiiiiiiiiiiiiiiK.
+.KKKKKKKKKKKKKKKKKKKK.
+.Ki..iK..........iKiK.
+.Ki..iK..........iKiK.
+.Ki..iK..........iKiK.
+.Ki..rK..........iKiK.
+.Ki..iK..........iKiK.
+.Ki..iK..........iKiK.
+.Ki..iK..........iKiK.
+.Ki..iK..........iKiK.
+.Ki..iK..........iKiK.
+.Ki..iK..........iKiK.
+.Ki..iK..........rKiK.
+.Ki..iK..........iKiK.
+.Ki..iK..........iKiK.
+.Ki..iK..........iKiK.
+.Ki..iK..........iKiK.
+.KKKKKKKKKKKKKKKKKKKK.
+.KiiiiiiiiiiiiiiiiiiK.
+.KhhhhhhhhhhhhhhhhhhK.
+KKKKKKKKKKKKKKKKKKKKKK
+......KiiiiiiiiK......
