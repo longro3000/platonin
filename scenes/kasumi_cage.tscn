@@ -1,0 +1,38 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/kasumi_cage.gd" id="1_cage"]
+[ext_resource type="Texture2D" path="res://assets/sprites/kasumi_cage.png" id="2_sheet"]
+[ext_resource type="PackedScene" path="res://scenes/kasumi.tscn" id="3_kasumi"]
+
+[sub_resource type="AtlasTexture" id="Atlas_closed"]
+atlas = ExtResource("2_sheet")
+region = Rect2(0, 0, 22, 26)
+
+[sub_resource type="AtlasTexture" id="Atlas_open"]
+atlas = ExtResource("2_sheet")
+region = Rect2(22, 0, 22, 26)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_cage"]
+animations = [{
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_closed")}],
+"loop": true,
+"name": &"closed",
+"speed": 5.0
+}, {
+"frames": [{"duration": 1.0, "texture": SubResource("Atlas_open")}],
+"loop": true,
+"name": &"open",
+"speed": 5.0
+}]
+
+[node name="KasumiCage" type="Node2D"]
+z_index = -2
+script = ExtResource("1_cage")
+
+[node name="Kasumi" parent="." instance=ExtResource("3_kasumi")]
+position = Vector2(0, 0)
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+scale = Vector2(2, 2)
+sprite_frames = SubResource("SpriteFrames_cage")
+animation = &"closed"

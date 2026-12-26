@@ -126,8 +126,9 @@ func test_title_of_reads_each_level_title_without_playing_it() -> void:
 func test_every_level_uses_its_chapter_s_backdrop_and_the_shared_hud() -> void:
 	for path in _all_levels():
 		var level := _open(path)
-		# The prison's mazes lie under the temple, behind the prison backdrop (see the prison's rules).
-		var backdrop := PRISON_BACKDROP if PRISON_LEVELS.has(path) else level.chapter.backdrop
+		# The prison's mazes and the Super Guard's pit lie under the temple, behind the prison backdrop (see the prison's
+		# rules).
+		var backdrop := PRISON_BACKDROP if _under_the_temple(path) else level.chapter.backdrop
 		assert_eq(level.get_node("Backdrop").scene_file_path, backdrop, path)
 		assert_eq(level.get_node("HUD").scene_file_path, "res://scenes/hud.tscn", path)
 
@@ -175,11 +176,12 @@ func test_moving_platforms_start_at_their_near_end_and_move_along_one_axis() -> 
 			assert_lte(platform.travel.y, 0.0, label + " starts at its bottom")
 
 
-## The chapter's levels without its boss level, which has the boss instead of foes and platforms.
+## The chapter's levels without its boss fights (its boss level and any semi-boss level), which have a boss instead of
+## foes and platforms.
 func _without_boss(of: Chapter) -> PackedStringArray:
 	var paths := PackedStringArray()
 	for path in of.levels:
-		if not of.is_boss(path):
+		if not of.is_boss_fight(path):
 			paths.append(path)
 	return paths
 
@@ -681,9 +683,14 @@ func _chapter_four() -> Chapter:
 func _temple_levels() -> PackedStringArray:
 	var paths := PackedStringArray()
 	for path in _chapter_four().levels:
-		if not PRISON_LEVELS.has(path):
+		if not _under_the_temple(path):
 			paths.append(path)
 	return paths
+
+
+## True for the prison under the temple: its mazes, and the Super Guard's pit at the bottom of it.
+func _under_the_temple(path: String) -> bool:
+	return PRISON_LEVELS.has(path) or _chapter_four().semi_boss_levels.has(path)
 
 
 func _widest_gap_without_the_hook(drop: float) -> float:
@@ -885,7 +892,7 @@ func test_every_temple_level_has_hook_trees_monks_and_a_swing_to_make() -> void:
 
 func test_every_chapter_four_level_mixes_its_foes_and_outnumbers_the_forest_s_first() -> void:
 	var forest_first := _enemies(_open(_chapter_three().levels[0])).size()
-	for path in _chapter_four().levels:
+	for path in _without_boss(_chapter_four()):
 		var level := _open(path)
 		var foes := _enemies(level)
 		assert_gt(foes.size(), forest_first, "%s has more foes than 3-1" % path)
@@ -967,7 +974,7 @@ func test_hook_points_are_spaced_for_a_swing() -> void:
 func test_chapter_four_floors_are_temple_stone_or_cave_and_the_prison_s_prison_stone() -> void:
 	var allowed := [Platform.Style.TEMPLE, Platform.Style.STONE, Platform.Style.CAVE]
 	for path in _chapter_four().levels:
-		var styles := [Platform.Style.PRISON] if PRISON_LEVELS.has(path) else allowed
+		var styles := [Platform.Style.PRISON] if _under_the_temple(path) else allowed
 		for platform in _platforms(_open(path)):
 			assert_has(styles, platform.style, "%s: %s" % [path, platform.name])
 

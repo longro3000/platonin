@@ -1,0 +1,184 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/brazier.tscn" id="5_brazier"]
+[ext_resource type="PackedScene" path="res://scenes/prison_backdrop.tscn" id="6_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Resource" path="res://resources/chapter_4.tres" id="8_chapter"]
+[ext_resource type="Script" path="res://scripts/boss_arena.gd" id="9_arena"]
+[ext_resource type="PackedScene" path="res://scenes/super_guard.tscn" id="10_guard"]
+[ext_resource type="PackedScene" path="res://scenes/hook_ring.tscn" id="11_ring"]
+[ext_resource type="PackedScene" path="res://scenes/cracking_ledge.tscn" id="12_ledge"]
+[ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
+[ext_resource type="PackedScene" path="res://scenes/kasumi_cage.tscn" id="14_cage"]
+
+[node name="JailersPit" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 1150.0
+chapter = ExtResource("8_chapter")
+level_title = "The Jailer's Pit"
+darkness = 0.5
+
+[node name="Backdrop" parent="." instance=ExtResource("6_backdrop")]
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(100, 690)
+
+[node name="WallLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(-20, 820)
+size = Vector2(40, 840)
+style = 7
+
+[node name="EntryRoof" parent="." instance=ExtResource("3_platform")]
+position = Vector2(320, 507)
+size = Vector2(640, 214)
+style = 7
+
+[node name="EntryRock" parent="." instance=ExtResource("3_platform")]
+position = Vector2(320, 983)
+size = Vector2(640, 514)
+style = 7
+
+[node name="Ceiling" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1120, 525)
+size = Vector2(960, 250)
+style = 7
+
+[node name="Floor" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1120, 1120)
+size = Vector2(960, 240)
+style = 7
+
+[node name="PitWallRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1620, 644)
+size = Vector2(40, 488)
+style = 7
+
+[node name="ExitFloor" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1870, 1120)
+size = Vector2(460, 240)
+style = 7
+
+[node name="StairRoof" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1870, 480)
+size = Vector2(460, 160)
+style = 7
+
+[node name="Step1" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1930, 968)
+size = Vector2(340, 64)
+style = 7
+
+[node name="Step2" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1970, 936)
+size = Vector2(260, 128)
+style = 7
+
+[node name="Step3" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2010, 904)
+size = Vector2(180, 192)
+style = 7
+
+[node name="Step4" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2050, 872)
+size = Vector2(100, 256)
+style = 7
+
+[node name="WallRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2120, 820)
+size = Vector2(40, 840)
+style = 7
+
+[node name="RingLeft" parent="." instance=ExtResource("11_ring")]
+position = Vector2(860, 680)
+
+[node name="RingRight" parent="." instance=ExtResource("11_ring")]
+position = Vector2(1380, 676)
+
+[node name="BrazierCorridor" parent="." instance=ExtResource("5_brazier")]
+position = Vector2(320, 726)
+
+[node name="BrazierLeft" parent="." instance=ExtResource("5_brazier")]
+position = Vector2(672, 1000)
+
+[node name="BrazierRight" parent="." instance=ExtResource("5_brazier")]
+position = Vector2(1568, 1000)
+
+[node name="BrazierStairs" parent="." instance=ExtResource("5_brazier")]
+position = Vector2(2030, 744)
+
+[node name="BossArena" type="Node2D" parent="."]
+script = ExtResource("9_arena")
+trigger_x = 660.0
+intro_time = 3.0
+fight_limit_bottom = 1060
+fight_limit_top = 580
+cage_look_time = 1.6
+
+[node name="EntryGate" parent="BossArena" instance=ExtResource("3_platform")]
+z_index = -1
+position = Vector2(620, 670)
+size = Vector2(40, 112)
+style = 7
+
+[node name="ExitGate" parent="BossArena" instance=ExtResource("3_platform")]
+z_index = -1
+position = Vector2(1620, 944)
+size = Vector2(40, 112)
+style = 7
+
+[node name="LedgeLeftLow" parent="BossArena" instance=ExtResource("12_ledge")]
+position = Vector2(696, 882)
+width = 112.0
+wall_side = -1
+
+[node name="LedgeLeftMid" parent="BossArena" instance=ExtResource("12_ledge")]
+position = Vector2(720, 800)
+width = 160.0
+wall_side = -1
+
+[node name="LedgeLeftHigh" parent="BossArena" instance=ExtResource("12_ledge")]
+position = Vector2(744, 738)
+width = 208.0
+wall_side = -1
+
+[node name="LedgeRightLow" parent="BossArena" instance=ExtResource("12_ledge")]
+position = Vector2(1536, 882)
+width = 128.0
+wall_side = 1
+
+[node name="LedgeTop" parent="BossArena" instance=ExtResource("12_ledge")]
+position = Vector2(1496, 728)
+width = 208.0
+wall_side = 1
+unbreakable = true
+
+[node name="KasumiCage" parent="BossArena" instance=ExtResource("14_cage")]
+position = Vector2(1120, 700)
+chain_length = 24.0
+land_y = 1000.0
+
+[node name="SuperGuard" parent="BossArena" instance=ExtResource("10_guard")]
+position = Vector2(1120, 952)
+
+[node name="IntroCamera" type="Camera2D" parent="BossArena"]
+enabled = false
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(2050, 688)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+zoom = Vector2(1.5, 1.5)
+limit_left = -40
+limit_top = 400
+limit_right = 2140
+limit_bottom = 1080
+position_smoothing_enabled = true
+script = ExtResource("13_camera")
+
+[node name="HUD" parent="." instance=ExtResource("7_hud")]
