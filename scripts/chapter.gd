@@ -1,5 +1,5 @@
 # ABOUTME: A chapter: a number, a title, the ordered level scenes played one after another, and its chapter map layout.
-# ABOUTME: Levels ask it for their code ("1-3"), the scene that follows them and whether they are its boss level.
+# ABOUTME: Levels ask it for their code ("1-3"), the scene that follows them and whether they hold a boss fight.
 class_name Chapter
 extends Resource
 
@@ -11,6 +11,8 @@ extends Resource
 @export var map_stops: PackedVector2Array = PackedVector2Array()
 ## The level where the chapter's boss waits (its last), or "" for a chapter without one yet.
 @export_file("*.tscn") var boss_level: String = ""
+## Levels where a semi-boss waits (a boss fight that isn't the chapter's boss, such as 4-8's Super Guard).
+@export var semi_boss_levels: PackedStringArray = PackedStringArray()
 ## Multiplied into the chapter map's sky and scenery, so each chapter's map has its own time of day.
 @export var map_tint: Color = Color.WHITE
 ## The scenery behind the chapter's levels and its chapter map.
@@ -54,3 +56,17 @@ func title_of(scene_path: String) -> String:
 
 func is_boss(scene_path: String) -> bool:
 	return boss_level != "" and scene_path == boss_level
+
+
+## True for the chapter's boss level and its semi-boss levels: the levels with a boss fight.
+func is_boss_fight(scene_path: String) -> bool:
+	return is_boss(scene_path) or (scene_path != "" and semi_boss_levels.has(scene_path))
+
+
+## The levels with a boss fight, in play order.
+func boss_fight_levels() -> PackedStringArray:
+	var fights := PackedStringArray()
+	for path in levels:
+		if is_boss_fight(path):
+			fights.append(path)
+	return fights

@@ -95,7 +95,7 @@ func _show(shown: Chapter) -> void:
 		$Stops.add_child(stop)
 		stop.set_level(chapter.level_code(path), chapter.title_of(path))
 		stop.set_state(_state_of(path))
-		stop.set_boss(chapter.is_boss(path))
+		stop.set_boss(chapter.is_boss_fight(path))
 		if i < chapter.levels.size() - 1:
 			lit.append(progress.is_cleared(path))
 	assert(chapter.map_stops.size() == chapter.levels.size(), "one map stop per chapter level")

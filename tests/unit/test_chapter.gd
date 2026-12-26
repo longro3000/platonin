@@ -1,5 +1,5 @@
 # ABOUTME: Unit tests for Chapter, the ordered list of level scenes that make up a chapter.
-# ABOUTME: Covers level codes like "1-3", finding the next level, the last level ending the chapter, and its boss level.
+# ABOUTME: Covers level codes like "1-3", the next level, the last level ending the chapter, its boss and semi-boss fights.
 extends GutTest
 
 const A := "res://scenes/a.tscn"
@@ -26,6 +26,29 @@ func test_the_boss_level_is_the_only_boss() -> void:
 	assert_true(chapter.is_boss(C))
 	assert_false(chapter.is_boss(B))
 	assert_false(chapter.is_boss(""), "an empty path is never the boss")
+
+
+func test_a_semi_boss_level_is_a_boss_fight_but_not_the_boss() -> void:
+	chapter.semi_boss_levels = PackedStringArray([B])
+	assert_true(chapter.is_boss_fight(B))
+	assert_false(chapter.is_boss(B), "boss_level keeps meaning the chapter's final boss")
+	assert_false(chapter.is_boss_fight(A))
+	assert_false(chapter.is_boss_fight(""), "an empty path is never a boss fight")
+
+
+func test_the_boss_level_is_a_boss_fight_too() -> void:
+	chapter.boss_level = C
+	assert_true(chapter.is_boss_fight(C))
+	assert_false(chapter.is_boss_fight(B))
+
+
+func test_boss_fight_levels_come_in_play_order() -> void:
+	chapter.boss_level = C
+	chapter.semi_boss_levels = PackedStringArray([B])
+	assert_eq(chapter.boss_fight_levels(), PackedStringArray([B, C]))
+	chapter.boss_level = ""
+	chapter.semi_boss_levels = PackedStringArray()
+	assert_eq(chapter.boss_fight_levels(), PackedStringArray(), "none in a chapter without a boss fight")
 
 
 func test_index_of_finds_each_level_in_order() -> void:
