@@ -159,7 +159,6 @@ unbreakable = true
 [node name="KasumiCage" parent="BossArena" instance=ExtResource("14_cage")]
 position = Vector2(1120, 700)
 chain_length = 24.0
-land_y = 1000.0
 
 [node name="SuperGuard" parent="BossArena" instance=ExtResource("10_guard")]
 position = Vector2(1120, 952)

@@ -1,5 +1,5 @@
 # ABOUTME: Kasumi's cage, hung on a chain over the Super Guard's pit with her sitting caged inside. drop_and_open breaks
-# ABOUTME: the chain: the cage falls to land_y, its door falls open, and opened is emitted so the arena can free her.
+# ABOUTME: the chain: the cage falls onto the floor below, its door falls open, and opened is emitted to free her.
 class_name KasumiCage
 extends Node2D
 
@@ -11,11 +11,11 @@ const CHAIN_SHADE := Color(0.1, 0.11, 0.17)
 const LINK := 8.0
 ## The cage's art: 22x26 art pixels drawn at 2x; the node sits at its middle.
 const HALF_HEIGHT := 26.0
+## How far down the cage looks for the floor it falls onto.
+const FLOOR_SEARCH := 4000.0
 
 ## How far the chain reaches up from the cage's top to the ceiling it hangs from.
 @export var chain_length: float = 60.0
-## The global y the cage's bottom lands on when the chain breaks (the pit's floor).
-@export var land_y: float = 0.0
 ## Seconds the cage takes to fall, and how long it lies shut before the door falls open.
 @export var fall_time: float = 0.45
 @export var open_delay: float = 0.3
@@ -47,11 +47,30 @@ func drop_and_open() -> void:
 	_chain_broken = true
 	queue_redraw()
 	var fall := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	fall.tween_property(self, "global_position:y", land_y - HALF_HEIGHT, fall_time).set_trans(Tween.TRANS_QUAD) \
+	fall.tween_property(self, "global_position:y", _floor_y() - HALF_HEIGHT, fall_time).set_trans(Tween.TRANS_QUAD) \
 		.set_ease(Tween.EASE_IN)
 	fall.tween_callback(_land)
 	fall.tween_interval(open_delay)
 	fall.tween_callback(_open_door)
+
+
+## The global y of the level's floor straight below the cage: the first static body a ray down from its bottom meets
+## (bodies that move, like Hopmaru, are skipped). With no floor below, it says so and stays where it hangs.
+func _floor_y() -> float:
+	var bottom := global_position + Vector2(0.0, HALF_HEIGHT)
+	var excluded: Array[RID] = []
+	var space := get_world_2d().direct_space_state
+	while true:
+		var query := PhysicsRayQueryParameters2D.create(bottom, bottom + Vector2(0.0, FLOOR_SEARCH), Combat.WORLD_LAYER,
+			excluded)
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			push_error("no floor under Kasumi's cage at %s" % global_position)
+			return bottom.y
+		if hit.collider is StaticBody2D:
+			return hit.position.y
+		excluded.append(hit.rid)
+	return bottom.y
 
 
 func _land() -> void:
