@@ -25,7 +25,7 @@ darkness = 0.5
 [node name="Backdrop" parent="." instance=ExtResource("6_backdrop")]
 
 [node name="SpawnPoint" type="Marker2D" parent="."]
-position = Vector2(100, 690)
+position = Vector2(100, 774)
 
 [node name="WallLeft" parent="." instance=ExtResource("3_platform")]
 position = Vector2(-20, 820)
@@ -33,13 +33,13 @@ size = Vector2(40, 840)
 style = 7
 
 [node name="EntryRoof" parent="." instance=ExtResource("3_platform")]
-position = Vector2(320, 507)
-size = Vector2(640, 214)
+position = Vector2(320, 539)
+size = Vector2(640, 278)
 style = 7
 
 [node name="EntryRock" parent="." instance=ExtResource("3_platform")]
-position = Vector2(320, 983)
-size = Vector2(640, 514)
+position = Vector2(320, 1015)
+size = Vector2(640, 450)
 style = 7
 
 [node name="Ceiling" parent="." instance=ExtResource("3_platform")]
@@ -50,6 +50,16 @@ style = 7
 [node name="Floor" parent="." instance=ExtResource("3_platform")]
 position = Vector2(1120, 1120)
 size = Vector2(960, 240)
+style = 7
+
+[node name="PlinthLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(688, 996)
+size = Vector2(96, 8)
+style = 7
+
+[node name="PlinthRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1552, 996)
+size = Vector2(96, 8)
 style = 7
 
 [node name="PitWallRight" parent="." instance=ExtResource("3_platform")]
@@ -93,19 +103,19 @@ size = Vector2(40, 840)
 style = 7
 
 [node name="RingLeft" parent="." instance=ExtResource("11_ring")]
-position = Vector2(860, 680)
+position = Vector2(760, 700)
 
 [node name="RingRight" parent="." instance=ExtResource("11_ring")]
-position = Vector2(1380, 676)
+position = Vector2(1480, 668)
 
 [node name="BrazierCorridor" parent="." instance=ExtResource("5_brazier")]
-position = Vector2(320, 726)
+position = Vector2(320, 790)
 
 [node name="BrazierLeft" parent="." instance=ExtResource("5_brazier")]
-position = Vector2(672, 1000)
+position = Vector2(672, 992)
 
 [node name="BrazierRight" parent="." instance=ExtResource("5_brazier")]
-position = Vector2(1568, 1000)
+position = Vector2(1568, 992)
 
 [node name="BrazierStairs" parent="." instance=ExtResource("5_brazier")]
 position = Vector2(2030, 744)
@@ -120,7 +130,7 @@ cage_look_time = 1.6
 
 [node name="EntryGate" parent="BossArena" instance=ExtResource("3_platform")]
 z_index = -1
-position = Vector2(620, 670)
+position = Vector2(620, 734)
 size = Vector2(40, 112)
 style = 7
 
@@ -131,37 +141,37 @@ size = Vector2(40, 112)
 style = 7
 
 [node name="LedgeLeftLow" parent="BossArena" instance=ExtResource("12_ledge")]
-position = Vector2(696, 882)
-width = 112.0
+position = Vector2(672, 884)
+width = 64.0
 wall_side = -1
 
 [node name="LedgeLeftMid" parent="BossArena" instance=ExtResource("12_ledge")]
-position = Vector2(720, 800)
-width = 160.0
+position = Vector2(680, 843)
+width = 80.0
 wall_side = -1
 
 [node name="LedgeLeftHigh" parent="BossArena" instance=ExtResource("12_ledge")]
-position = Vector2(744, 738)
-width = 208.0
+position = Vector2(684, 802)
+width = 88.0
 wall_side = -1
 
 [node name="LedgeRightLow" parent="BossArena" instance=ExtResource("12_ledge")]
-position = Vector2(1536, 882)
-width = 128.0
+position = Vector2(1568, 860)
+width = 64.0
 wall_side = 1
 
 [node name="LedgeTop" parent="BossArena" instance=ExtResource("12_ledge")]
-position = Vector2(1496, 728)
-width = 208.0
+position = Vector2(1576, 796)
+width = 48.0
 wall_side = 1
 unbreakable = true
 
 [node name="KasumiCage" parent="BossArena" instance=ExtResource("14_cage")]
-position = Vector2(1120, 700)
+position = Vector2(1072, 700)
 chain_length = 24.0
 
 [node name="SuperGuard" parent="BossArena" instance=ExtResource("10_guard")]
-position = Vector2(1120, 952)
+position = Vector2(1248, 952)
 
 [node name="IntroCamera" type="Camera2D" parent="BossArena"]
 enabled = false

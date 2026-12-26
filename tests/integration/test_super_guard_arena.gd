@@ -1,5 +1,5 @@
-# ABOUTME: Integration tests for 4-8, the Super Guard's pit: its ledges and rings fit the Hook's reach, phase 2 charges
-# ABOUTME: crack and crumble ledges (never the highest), beating him frees Kasumi from her cage, and a lost run resets it.
+# ABOUTME: Integration tests for 4-8, the Super Guard's pit: plinths keep him out from under the ledges, ledges and rings
+# ABOUTME: fit the Hook's reach, phase 2 crumbles ledges (never the highest), beating him frees Kasumi, a lost run resets it.
 extends GutTest
 
 const LEVEL_PATH := "res://scenes/levels/level_4_8.tscn"
@@ -8,22 +8,27 @@ const ACTIONS := ["move_left", "move_right", "move_up", "move_down", "jump", "da
 ## Hopmaru's center stands this far above what he stands on, and his body reaches this far either side of it.
 const STANDING_HEIGHT := 16.0
 const PLAYER_HALF_WIDTH := 16.0
-## The floor is sampled this far apart, standing spots on a ledge this far apart.
-const FLOOR_STEP := 32.0
+## Standing spots on a ledge are this far apart. The floor is swept every pixel the guard can stand on.
 const LEDGE_STEP := 8.0
+## Real swings start from both ends of every stretch of floor that catches the same ring, and from this far apart
+## between them.
+const SWING_STEP := 16.0
 ## A Hook strike bounces Hopmaru up off the guard at this speed (player.gd's strike), so the swing tests start there.
 const BOUNCE_SPEED := 260.0
 ## A plain held swing (no pumping) is let go at each of these angles past straight down, toward its ledge. From the
-## spots right under a ring the swing tops out a little over 30 degrees.
+## strike spots nearest a ring the held swing tops out near 39 degrees.
 const RELEASE_DEGREES := [15.0, 25.0, 30.0]
-## Frames a swing or a kick may take before it has failed.
+## Frames a swing or a jump may take before it has failed.
 const MOVE_FRAMES := 240
-## How high a ledge may stand over the floor and still be a wall kick up: a held jump at the wall and a kick off it near
-## the jump's top lift his feet about 150px, so this leaves room to land.
-const WALL_KICK_HEIGHT := 140.0
+## How far out from a plinth's face a jump from the floor beside it starts.
+const BESIDE_GAP := 4.0
 
 var level: Level
 var fresh: Level
+## The strike spots' x values, swept once per script (the pit's geometry is the same in every test): with every ledge
+## standing, and with only the never-breaking ledge left.
+var _strikes_whole: Array[float] = []
+var _strikes_last_ledge: Array[float] = []
 
 
 func before_each() -> void:
@@ -75,6 +80,15 @@ func _ledges(of: Level = level) -> Array[CrackingLedge]:
 	return found
 
 
+## The ledges not crumbled away.
+func _standing_ledges(of: Level = level) -> Array[CrackingLedge]:
+	var found: Array[CrackingLedge] = []
+	for ledge in _ledges(of):
+		if ledge.state() != CrackingLedge.State.CRUMBLED:
+			found.append(ledge)
+	return found
+
+
 func _highest(ledges: Array[CrackingLedge]) -> CrackingLedge:
 	var best: CrackingLedge = null
 	for ledge in ledges:
@@ -119,7 +133,8 @@ func _standing_spots(ledge: CrackingLedge) -> Array[Vector2]:
 	return spots
 
 
-## Every solid rect the Hook's sight is stopped by: the level's rock, the arena's gates, and its ledges but `except`.
+## Every solid rect the Hook's sight is stopped by: the level's rock, the arena's gates, and its standing ledges but
+## `except`.
 func _solids(except: CrackingLedge = null) -> Array[Rect2]:
 	var rects: Array[Rect2] = []
 	for child in level.get_children():
@@ -127,7 +142,7 @@ func _solids(except: CrackingLedge = null) -> Array[Rect2]:
 			rects.append((child as Platform).world_rect())
 	for gate in [_arena().entry_gate(), _arena().exit_gate()]:
 		rects.append(gate.world_rect())
-	for ledge in _ledges():
+	for ledge in _standing_ledges():
 		if ledge != except:
 			rects.append(_ledge_rect(ledge))
 	return rects
@@ -165,7 +180,7 @@ func _ring_caught_from(spot: Vector2) -> HookRing:
 func _ledge_led_to(ring: HookRing) -> CrackingLedge:
 	var best: CrackingLedge = null
 	var best_distance := INF
-	for ledge in _ledges():
+	for ledge in _standing_ledges():
 		for spot in _standing_spots(ledge):
 			var distance := spot.distance_to(ring.anchor())
 			if distance <= _tuning().hook_reach and distance < best_distance:
@@ -179,21 +194,31 @@ func _bounce_y() -> float:
 	return _floor_top() - SuperGuard.HALF_HEIGHT - _tuning().hook_contact
 
 
-## The floor spots, every FLOOR_STEP from wall to wall, at the height a Hook strike leaves him.
-func _floor_spots() -> Array[Vector2]:
-	var rect := _floor().world_rect()
-	var spots: Array[Vector2] = []
-	var x := rect.position.x + PLAYER_HALF_WIDTH
-	while x <= rect.end.x - PLAYER_HALF_WIDTH:
-		spots.append(Vector2(x, _bounce_y()))
-		x += FLOOR_STEP
-	return spots
+## Half his body's width (his collision box).
+func _guard_half_width() -> float:
+	return ((_guard().get_node("CollisionShape2D") as CollisionShape2D).shape as RectangleShape2D).size.x / 2.0
+
+
+## The low plinth at a wall's foot (-1 left, 1 right), under that wall's ledges.
+func _plinth(side: int) -> Platform:
+	return level.get_node("PlinthLeft" if side < 0 else "PlinthRight") as Platform
+
+
+## The x values his middle can reach on the pit's floor: between the plinths at the walls' feet.
+func _guard_floor() -> Vector2:
+	return Vector2(_plinth(-1).world_rect().end.x + _guard_half_width(),
+		_plinth(1).world_rect().position.x - _guard_half_width())
+
+
+## Where the guard stands with his middle at x.
+func _guard_at(x: float) -> Vector2:
+	return Vector2(x, _floor_top() - SuperGuard.HALF_HEIGHT)
 
 
 ## The ledge over a floor x (its slab right above), lowest first, or null.
 func _ledge_over(x: float) -> CrackingLedge:
 	var lowest: CrackingLedge = null
-	for ledge in _ledges():
+	for ledge in _standing_ledges():
 		var rect := _ledge_rect(ledge)
 		if x >= rect.position.x and x <= rect.end.x and (lowest == null or _ledge_top(ledge) > _ledge_top(lowest)):
 			lowest = ledge
@@ -340,14 +365,87 @@ func test_the_goal_sits_at_the_top_of_the_exit_stairs() -> void:
 	assert_lt(top_step.position.y, _floor_top() - 150.0, "the stairs go well up")
 
 
-# --- the Hook's reach ---
+# --- the plinths and the Hook's reach ---
+
+func test_low_plinths_keep_him_out_from_under_every_ledge() -> void:
+	# A low plinth stands at each wall's foot, under that wall's ledges, so his middle never gets under a ledge and a
+	# Hook strike never leaves Hopmaru under a slab that hides the rings.
+	var reach := _guard_floor()
+	for side in [-1, 1]:
+		var plinth := _plinth(side).world_rect()
+		assert_almost_eq(plinth.end.y, _floor_top(), 0.5, "%s stands on the floor" % _plinth(side).name)
+		assert_lte(plinth.size.y, 16.0, "%s is low" % _plinth(side).name)
+	for ledge in _ledges():
+		var rect := _ledge_rect(ledge)
+		assert_true(reach.x > rect.end.x or reach.y < rect.position.x, "%s is not over the floor he walks" % ledge.name)
+	# Live: wherever Hopmaru stands at a wall's foot, the guard's charge stops at that wall's plinth.
+	await _enter()
+	level.player.unhurtable = true
+	for side in [-1, 1]:
+		var plinth := _plinth(side).world_rect()
+		var foot_x := plinth.position.x + PLAYER_HALF_WIDTH if side < 0 else plinth.end.x - PLAYER_HALF_WIDTH
+		level.player.respawn_at(Vector2(foot_x, plinth.position.y - STANDING_HEIGHT))
+		var struck: Array[int] = []
+		var count := func(wall: int) -> void: struck.append(wall)
+		_guard().wall_struck.connect(count)
+		assert_true(await _wait_until(func() -> bool: return struck.size() >= 1, 10.0), "he charges the wall Hopmaru stands by")
+		_guard().wall_struck.disconnect(count)
+		var stopped := _guard().global_position.x
+		assert_almost_eq(stopped, reach.x if side < 0 else reach.y, 2.0, "his charge stops at %s" % _plinth(side).name)
+		assert_null(_ledge_over(stopped), "not under a ledge")
+
+
+func test_no_ledge_is_a_plain_jump_up_from_the_floor_or_a_plinth() -> void:
+	# The floor is his and the way up is the Hook: a held jump from the plinth under each ledge, or from the floor beside
+	# a plinth, straight up or toward the wall, comes back down without landing on a ledge.
+	_park_guard()
+	var froms: Array[Vector2] = []
+	var walls: Array[float] = []
+	for ledge in _ledges():
+		var plinth := _plinth(ledge.wall_side).world_rect()
+		var x := clampf(_ledge_rect(ledge).get_center().x, plinth.position.x + PLAYER_HALF_WIDTH,
+			plinth.end.x - PLAYER_HALF_WIDTH)
+		froms.append(Vector2(x, plinth.position.y - STANDING_HEIGHT))
+		walls.append(float(ledge.wall_side))
+	for side in [-1, 1]:
+		# A little way out from the plinth: a body spawned exactly flush with its face can catch on its top corner.
+		var plinth := _plinth(side).world_rect()
+		var gap := PLAYER_HALF_WIDTH + BESIDE_GAP
+		var x := plinth.end.x + gap if side < 0 else plinth.position.x - gap
+		froms.append(Vector2(x, _floor_top() - STANDING_HEIGHT))
+		walls.append(float(side))
+	for i in froms.size():
+		for hold in [0.0, walls[i]]:
+			var landed := await _jump(froms[i], hold)
+			assert_not_null(landed, "a jump from %s comes back down" % froms[i])
+			assert_false(landed is CrackingLedge, "a jump from %s (holding %d) lands on %s" % [
+				froms[i], hold, landed.name if landed else "nothing"])
+
+
+## A held jump from `from`, holding `hold` (-1 left, 1 right, 0 neither). Returns what he lands on, or null.
+func _jump(from: Vector2, hold: float) -> Node:
+	_release_all()
+	var player := level.player
+	player.respawn_at(from)
+	await wait_physics_frames(6)
+	if hold != 0.0:
+		_send(&"move_left" if hold < 0.0 else &"move_right", true)
+	_send(&"jump", true)
+	for frame in MOVE_FRAMES:
+		await wait_physics_frames(1)
+		if frame > 4 and player.is_on_floor():
+			_release_all()
+			return player.standing_on()
+	_release_all()
+	return null
+
 
 func test_every_ledge_is_within_down_hook_reach_of_the_floor_below() -> void:
-	# From every standing spot not over a lower ledge, Down + Hook catches the guard below him, whether he stands right
-	# under it or stopped short of it walking in from the pit's middle (stop_distance), through the ledge underfoot and
-	# past everything else, from higher than his helmet.
+	# From every standing spot not over a lower ledge, Down + Hook catches the guard below him, whether he stands as near
+	# as he gets (his wall's step stops him) or stopped short walking in from the pit's middle (stop_distance), through
+	# the ledge underfoot and past everything else, from higher than his helmet.
 	var stop := (_guard().tuning as SuperGuardTuning).stop_distance
-	var pit := _floor().world_rect()
+	var reach := _guard_floor()
 	var guard_y := _floor_top() - SuperGuard.HALF_HEIGHT
 	for ledge in _ledges():
 		var strikes := 0
@@ -356,7 +454,7 @@ func test_every_ledge_is_within_down_hook_reach_of_the_floor_below() -> void:
 			var over_lower := over != null and over != ledge and _ledge_top(over) > _ledge_top(ledge)
 			var all_caught := true
 			for guard_x in [spot.x, spot.x - ledge.wall_side * stop]:
-				var guard := Vector2(clampf(guard_x, pit.position.x + 28.0, pit.end.x - 28.0), guard_y)
+				var guard := _guard_at(clampf(guard_x, reach.x, reach.y))
 				var targets: Array[Vector2] = [guard]
 				for ring in _rings():
 					targets.append(ring.anchor())
@@ -371,70 +469,82 @@ func test_every_ledge_is_within_down_hook_reach_of_the_floor_below() -> void:
 		assert_gte(strikes, 2, "%s has room to strike from" % ledge.name)
 
 
-func test_every_floor_spot_has_a_ring_in_up_hook_reach_leading_to_a_ledge() -> void:
-	# Wherever a Hook strike can leave Hopmaru over the floor (wherever Down + Hook from a ledge catches the guard), Up +
-	# Hook catches a ring in plain sight that leads to a ledge. Right under a ledge its own slab hides the rings from
-	# below; there the way up is the wall beside it, whose lowest ledge is a wall kick up (see
-	# test_under_each_wall_s_lowest_ledge_a_wall_kick_lands_on_it).
-	var strikes := _strike_spots()
+func test_every_strike_spot_has_a_ring_in_up_hook_reach_leading_to_a_ledge() -> void:
+	# Swept every pixel he can stand on: wherever a Hook strike can leave Hopmaru (wherever Down + Hook from a ledge
+	# catches the guard), he is out from under the ledges and Up + Hook catches a ring in plain sight that leads to a
+	# ledge.
+	var strikes := _strike_xs()
 	assert_gt(strikes.size(), 0, "Hook strikes can land on the floor")
-	var open := 0
-	for spot in strikes:
-		var over := _ledge_over(spot.x)
-		if over:
-			var lowest := _lowest_on(over.wall_side)
-			assert_lte(_floor_top() - _ledge_top(lowest), WALL_KICK_HEIGHT,
-				"at %s, under %s, the wall's lowest ledge (%s) is a wall kick up" % [spot, over.name, lowest.name])
-			continue
-		open += 1
-		var ring := _ring_caught_from(spot)
-		assert_not_null(ring, "Up + Hook from %s catches a ring" % spot)
-		if ring:
-			assert_not_null(_ledge_led_to(ring), "from %s the Hook catches %s, which leads to a ledge" % [spot, ring.name])
-	assert_gt(open, 0, "some strikes land in the open")
+	var under: Array[float] = []
+	var no_ring: Array[float] = []
+	var nowhere: Array[float] = []
+	for x in strikes:
+		if _ledge_over(x):
+			under.append(x)
+		var ring := _ring_caught_from(Vector2(x, _bounce_y()))
+		if ring == null:
+			no_ring.append(x)
+		elif _ledge_led_to(ring) == null:
+			nowhere.append(x)
+	assert_eq(under, [] as Array[float], "strike spots under a ledge")
+	assert_eq(no_ring, [] as Array[float], "strike spots where Up + Hook catches no ring")
+	assert_eq(nowhere, [] as Array[float], "strike spots whose ring leads to no ledge")
 
 
-## The floor spots where a Hook strike can land: where the guard, standing on the floor there, is caught by Down + Hook
-## from a standing spot on some ledge (in reach and cone, and in sight through that ledge).
-func _strike_spots() -> Array[Vector2]:
-	var pit := _floor().world_rect()
-	var guard_y := _floor_top() - SuperGuard.HALF_HEIGHT
-	var strikes: Array[Vector2] = []
-	for spot in _floor_spots():
-		var guard := Vector2(clampf(spot.x, pit.position.x + 28.0, pit.end.x - 28.0), guard_y)
-		var struck := false
-		for ledge in _ledges():
-			for from in _standing_spots(ledge):
-				var picked := HookAim.pick(from, Vector2.DOWN, [guard] as Array[Vector2], _tuning().hook_reach,
-					_tuning().hook_cone_degrees)
-				if picked == 0 and not _blocked(from, guard, ledge):
-					struck = true
-					break
-			if struck:
-				break
-		if struck:
-			strikes.append(spot)
-	return strikes
+## The guard x values, every pixel he can stand on, where a Hook strike can land: Down + Hook from a standing spot on a
+## standing ledge catches him there (in reach and cone, and in sight through that ledge). Swept once and kept for the
+## whole pit, and once for the never-breaking ledge alone.
+func _strike_xs() -> Array[float]:
+	var kept := _strikes_last_ledge if _standing_ledges().size() == 1 else _strikes_whole
+	if not kept.is_empty():
+		return kept
+	var reach := _guard_floor()
+	var x := ceilf(reach.x)
+	while x <= reach.y:
+		if _struck_from_a_ledge(_guard_at(x)):
+			kept.append(x)
+		x += 1.0
+	return kept
 
 
-## The lowest ledge on a wall (-1 left, 1 right).
-func _lowest_on(side: int) -> CrackingLedge:
-	var lowest: CrackingLedge = null
-	for ledge in _ledges():
-		if ledge.wall_side == side and (lowest == null or _ledge_top(ledge) > _ledge_top(lowest)):
-			lowest = ledge
-	return lowest
+func _struck_from_a_ledge(guard: Vector2) -> bool:
+	var targets: Array[Vector2] = [guard]
+	for ledge in _standing_ledges():
+		for from in _standing_spots(ledge):
+			var picked := HookAim.pick(from, Vector2.DOWN, targets, _tuning().hook_reach, _tuning().hook_cone_degrees)
+			if picked == 0 and not _blocked(from, guard, ledge):
+				return true
+	return false
 
 
-func test_from_the_floor_a_plain_held_swing_lands_on_a_ledge() -> void:
-	# Real input, as a strike leaves him: from every strike spot in the open, bouncing up off the guard, Up + Hook, then
-	# holding the way to the ring's ledge (no pumping) and jumping off once past each release angle.
+## Where real swings start, at the height a strike leaves him: both ends of every stretch of strike spots that catch
+## the same ring, and every SWING_STEP between them.
+func _swing_spots(strikes: Array[float]) -> Array[Vector2]:
+	var spots: Array[Vector2] = []
+	var i := 0
+	while i < strikes.size():
+		var ring := _ring_caught_from(Vector2(strikes[i], _bounce_y()))
+		var j := i
+		while j + 1 < strikes.size() and strikes[j + 1] == strikes[j] + 1.0 \
+				and _ring_caught_from(Vector2(strikes[j + 1], _bounce_y())) == ring:
+			j += 1
+		var x := strikes[i]
+		while x < strikes[j]:
+			spots.append(Vector2(x, _bounce_y()))
+			x += SWING_STEP
+		spots.append(Vector2(strikes[j], _bounce_y()))
+		i = j + 1
+	return spots
+
+
+func test_from_every_strike_spot_a_plain_held_swing_lands_on_a_ledge() -> void:
+	# Real input, as a strike leaves him: from both ends of every stretch of strike spots and between, bouncing up off the
+	# guard, Up + Hook, then holding the way to the ring's ledge (no pumping) and jumping off once past each release angle.
 	level.player.learn_skill(&"hook")
+	var spots := _swing_spots(_strike_xs())
 	_park_guard()
 	var caught := {}
-	for spot in _strike_spots():
-		if _ledge_over(spot.x):
-			continue
+	for spot in spots:
 		var ring := _ring_caught_from(spot)
 		if ring == null:
 			continue
@@ -445,6 +555,33 @@ func test_from_the_floor_a_plain_held_swing_lands_on_a_ledge() -> void:
 			assert_true(landed is CrackingLedge, "from %s on %s let go at %.0f deg, he lands on a ledge (on %s)" % [
 				spot, ring.name, release, landed.name if landed else "nothing"])
 	assert_eq(caught.size(), _rings().size(), "every ring is caught from a strike spot")
+
+
+func test_in_phase_two_the_never_breaking_ledge_stands_and_a_swing_reaches_it() -> void:
+	# With every breakable ledge crumbled away in phase 2, the highest ledge still stands, and from every spot a Hook
+	# strike from it can leave Hopmaru, Up + Hook and a plain held swing (real input and physics) land him back on it.
+	level.player.learn_skill(&"hook")
+	await _enter()
+	_chip_to(_guard().health.max_hp / 2)
+	assert_eq(_guard().brain.phase, 2)
+	_park_guard()
+	for ledge in _ledges():
+		ledge.strike()
+		ledge.strike()
+	await wait_seconds(CrackingLedge.SHAKE_TIME + 0.2)
+	var top := _highest(_ledges())
+	assert_eq(_standing_ledges(), [top] as Array[CrackingLedge], "only the highest ledge is left")
+	var strikes := _strike_xs()
+	assert_gt(strikes.size(), 0, "Down + Hook from it still reaches the floor")
+	for spot in _swing_spots(strikes):
+		var ring := _ring_caught_from(spot)
+		assert_not_null(ring, "Up + Hook from %s catches a ring" % spot)
+		if ring == null:
+			continue
+		for release in RELEASE_DEGREES:
+			var landed := await _swing(spot, ring, float(top.wall_side), release)
+			assert_eq(landed, top, "from %s on %s let go at %.0f deg, he lands on %s (on %s)" % [
+				spot, ring.name, release, top.name, landed.name if landed else "nothing"])
 
 
 ## One plain swing from spot: bouncing up as off a strike, Up + Hook; once caught, holds the way toward and jumps off
@@ -482,59 +619,37 @@ func _swing(spot: Vector2, ring: HookRing, toward: float, release: float) -> Nod
 	return null
 
 
-func test_under_each_wall_s_lowest_ledge_a_wall_kick_lands_on_it() -> void:
-	# Under a ledge its slab hides the rings, so Hopmaru jumps at the wall and kicks off it, up through the one-way
-	# ledge onto it: the arena keeps its walls climbable for that.
-	_park_guard()
-	var pit := _floor().world_rect()
-	for side in [-1, 1]:
-		var ledge := _lowest_on(side)
-		var wall_x := pit.position.x if side < 0 else pit.end.x
-		var foot := Vector2(wall_x - side * PLAYER_HALF_WIDTH, _floor_top() - STANDING_HEIGHT)
-		var landed := await _wall_kick(foot, float(side))
-		assert_eq(landed, ledge, "a wall kick at %s lands on %s (on %s)" % [foot, ledge.name, landed.name if landed else "nothing"])
-
-
-## Stands at the wall's foot, jumps into the wall and kicks off it on touching it. Returns what he lands on, or null.
-func _wall_kick(foot: Vector2, wall: float) -> Node:
-	_release_all()
-	var player := level.player
-	player.respawn_at(foot)
-	await wait_physics_frames(6)
-	_send(&"move_left" if wall < 0.0 else &"move_right", true)
-	_send(&"jump", true)
-	await wait_physics_frames(2)
-	_send(&"jump", false)
-	var kicked := false
-	for frame in MOVE_FRAMES:
-		await wait_physics_frames(1)
-		if not kicked and player.wall_side() != 0.0 and player.velocity.y > -200.0:
-			_send(&"jump", true)
-			kicked = true
-		elif kicked and player.is_on_floor():
-			_release_all()
-			return player.standing_on()
-	_release_all()
-	return null
-
-
 # --- the intro and the fight ---
 
 func test_the_intro_shows_his_name_card_then_pans_to_the_cage() -> void:
+	# The pit's whole height is always on screen, so the intro's pans are sideways: to him, then to the cage.
 	level.free()
 	level = await _open(false)
 	await _enter()
 	var card: CanvasItem = level.get_node("HUD/BossCard")
 	var camera: Camera2D = _arena().get_node("IntroCamera")
+	var view := get_viewport().get_visible_rect().size / camera.zoom
 	assert_true(card.visible, "his name card shows first")
 	assert_true(camera.is_current())
 	assert_false(level.player.controls_enabled, "Hopmaru waits while the intro plays")
-	await wait_seconds(_arena().intro_time - 0.15)
-	assert_almost_eq(camera.global_position.x, _cage().global_position.x, 2.0, "then the camera shows the cage")
-	assert_almost_eq(camera.global_position.y, _cage().global_position.y, 2.0)
+	await wait_seconds(_arena().cage_look_time - 0.15)
+	var on_him := camera.get_screen_center_position()
+	assert_true(card.visible, "his card stays up while the camera is on him")
+	assert_almost_eq(on_him.x, _centre_x_toward(camera, view, _guard().global_position.x), 2.0, "the camera is on him")
+	await wait_seconds(_arena().intro_time - _arena().cage_look_time)
+	var on_cage := camera.get_screen_center_position()
+	assert_false(card.visible, "his card is gone")
+	assert_almost_eq(on_cage.x, _cage().global_position.x, 2.0, "then the camera turns to the cage")
+	assert_gt(absf(on_cage.x - on_him.x), 100.0, "a pan the player sees")
+	assert_true(Rect2(on_cage - view / 2.0, view).has_point(_cage().global_position), "the cage is on screen")
 	await wait_seconds(0.4)
 	assert_true(level.player.controls_enabled, "then the fight is on")
 	assert_ne(_guard().brain.state, SuperGuardBrain.State.WAITING)
+
+
+## The screen's middle x a camera looking at x shows, held inside its limits.
+func _centre_x_toward(camera: Camera2D, view: Vector2, x: float) -> float:
+	return clampf(x, camera.limit_left + view.x / 2.0, camera.limit_right - view.x / 2.0)
 
 
 func test_the_fight_holds_the_whole_pit_on_screen() -> void:
@@ -561,10 +676,10 @@ func test_the_arena_tells_him_which_wall_s_ledge_hopmaru_stands_on() -> void:
 	await _enter()
 	for ledge in _ledges():
 		await _stand_on(ledge)
-		assert_eq(_guard()._player_ledge_side, ledge.wall_side, "on %s" % ledge.name)
+		assert_eq(_guard().player_ledge_side(), ledge.wall_side, "on %s" % ledge.name)
 	level.player.respawn_at(Vector2(_floor().world_rect().get_center().x, _floor_top() - STANDING_HEIGHT))
 	await wait_physics_frames(4)
-	assert_eq(_guard()._player_ledge_side, 0, "on the floor")
+	assert_eq(_guard().player_ledge_side(), 0, "on the floor")
 
 
 func _breakable_ledge() -> CrackingLedge:

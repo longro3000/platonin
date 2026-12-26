@@ -70,6 +70,11 @@ func set_player_ledge_side(side: int) -> void:
 	_player_ledge_side = side
 
 
+## Which wall's ledge he was last told Hopmaru stands on: -1 left, 1 right, 0 on the floor or in the air.
+func player_ledge_side() -> int:
+	return _player_ledge_side
+
+
 func _physics_process(delta: float) -> void:
 	var player := _player()
 	var player_x := player.global_position.x if player else global_position.x
