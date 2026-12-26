@@ -10,14 +10,17 @@ const STANDING_HEIGHT := 16.0
 const PLAYER_HALF_WIDTH := 16.0
 ## Standing spots on a ledge are this far apart. The floor is swept every pixel the guard can stand on.
 const LEDGE_STEP := 8.0
-## Real swings start from both ends of every stretch of floor that catches the same ring, and from this far apart
-## between them.
-const SWING_STEP := 16.0
-## A Hook strike bounces Hopmaru up off the guard at this speed (player.gd's strike), so the swing tests start there.
-const BOUNCE_SPEED := 260.0
-## A plain held swing (no pumping) is let go at each of these angles past straight down, toward its ledge. From the
-## strike spots nearest a ring the held swing tops out near 39 degrees.
+## A plain held swing (no pumping) is let go at each of these angles past straight down, toward its ledge.
 const RELEASE_DEGREES := [15.0, 25.0, 30.0]
+## Up + Hook comes this many frames into a strike's bounce.
+const BOUNCE_DELAYS := [1, 8]
+## After a strike lands him, Up + Hook comes this many frames after the jump: just after take-off, midway and at its
+## top, pad style (jump, then Up + Hook) and keyboard style (Up and jump together, then Hook). The e2e Hook loop sweeps
+## every frame and every strike.
+const PAD_FRAMES := [1, 10, 19]
+const KEY_FRAMES := [0, 10, 19]
+## Frames a catch may take after Up + Hook.
+const CATCH_FRAMES := 20
 ## Frames a swing or a jump may take before it has failed.
 const MOVE_FRAMES := 240
 ## How far out from a plinth's face a jump from the floor beside it starts.
@@ -162,36 +165,6 @@ func _blocked(from: Vector2, to: Vector2, except: CrackingLedge = null) -> bool:
 
 func _tuning() -> MovementTuning:
 	return level.player.tuning
-
-
-## The ring Up + Hook catches from a spot (the nearest in reach and cone overhead, in plain sight), or null.
-func _ring_caught_from(spot: Vector2) -> HookRing:
-	var seen: Array[HookRing] = []
-	var points: Array[Vector2] = []
-	for ring in _rings():
-		if not _blocked(spot, ring.anchor()):
-			seen.append(ring)
-			points.append(ring.anchor())
-	var picked := HookAim.pick(spot, Vector2.UP, points, _tuning().hook_reach, _tuning().hook_cone_degrees)
-	return seen[picked] if picked >= 0 else null
-
-
-## The ledge a ring leads to: the one with a standing spot nearest the ring, if that spot is in the Hook's reach of it.
-func _ledge_led_to(ring: HookRing) -> CrackingLedge:
-	var best: CrackingLedge = null
-	var best_distance := INF
-	for ledge in _standing_ledges():
-		for spot in _standing_spots(ledge):
-			var distance := spot.distance_to(ring.anchor())
-			if distance <= _tuning().hook_reach and distance < best_distance:
-				best = ledge
-				best_distance = distance
-	return best
-
-
-## Where a Hook strike leaves Hopmaru over a floor spot: level with the point where the pull met the guard.
-func _bounce_y() -> float:
-	return _floor_top() - SuperGuard.HALF_HEIGHT - _tuning().hook_contact
 
 
 ## Half his body's width (his collision box).
@@ -469,26 +442,72 @@ func test_every_ledge_is_within_down_hook_reach_of_the_floor_below() -> void:
 		assert_gte(strikes, 2, "%s has room to strike from" % ledge.name)
 
 
-func test_every_strike_spot_has_a_ring_in_up_hook_reach_leading_to_a_ledge() -> void:
-	# Swept every pixel he can stand on: wherever a Hook strike can leave Hopmaru (wherever Down + Hook from a ledge
-	# catches the guard), he is out from under the ledges and Up + Hook catches a ring in plain sight that leads to a
-	# ledge.
-	var strikes := _strike_xs()
-	assert_gt(strikes.size(), 0, "Hook strikes can land on the floor")
-	var under: Array[float] = []
-	var no_ring: Array[float] = []
-	var nowhere: Array[float] = []
-	for x in strikes:
-		if _ledge_over(x):
-			under.append(x)
-		var ring := _ring_caught_from(Vector2(x, _bounce_y()))
-		if ring == null:
-			no_ring.append(x)
-		elif _ledge_led_to(ring) == null:
-			nowhere.append(x)
-	assert_eq(under, [] as Array[float], "strike spots under a ledge")
-	assert_eq(no_ring, [] as Array[float], "strike spots where Up + Hook catches no ring")
-	assert_eq(nowhere, [] as Array[float], "strike spots whose ring leads to no ledge")
+func test_every_real_strike_leaves_him_out_from_under_the_ledges_with_a_ring_in_reach() -> void:
+	# Real Down + Hook strikes from the ledges onto the guard at both ends of where they can catch him by each wall:
+	# each bounce lands Hopmaru out from under the ledges, and Up + Hook in the bounce and a plain held swing land him on
+	# a ledge, and every ring is caught.
+	level.player.learn_skill(&"hook")
+	await _hold_still_for_strikes()
+	var caught := {}
+	for strike in _strike_samples():
+		var landing := await _real_strike_landing(strike)
+		assert_false(landing.is_empty(), "a strike from %s onto the guard at x=%d lands" % [strike["from"], strike["x"]])
+		if landing.is_empty():
+			continue
+		assert_null(_ledge_over(landing["at"].x), "the strike onto x=%d lands him at %s, out from under the ledges" % [
+			strike["x"], landing["at"]])
+		for delay in BOUNCE_DELAYS:
+			for release in RELEASE_DEGREES:
+				var result := await _bounce_swing(strike, delay, release)
+				caught[result["ring"]] = true
+				assert_true(result["on"] is CrackingLedge,
+					"strike onto x=%d, Up + Hook %d frames into the bounce, let go at %.0f deg: lands on a ledge (%s)" % [
+					strike["x"], delay, release, _named(result["on"])])
+	caught.erase(null)
+	assert_eq(caught.size(), _rings().size(), "every ring is caught in a strike's bounce")
+
+
+func test_after_a_real_strike_lands_him_jump_then_up_hook_swings_him_to_a_ledge() -> void:
+	# Where each of those strikes lands him, a jump then Up + Hook catches a ring and a plain held swing lands him on a
+	# ledge: pressed just after take-off, midway and at the top of the jump, pad style (jump, then Up + Hook) and keyboard
+	# style (Up and jump together, then Hook).
+	level.player.learn_skill(&"hook")
+	await _hold_still_for_strikes()
+	for strike in _strike_samples():
+		for keyboard in [false, true]:
+			for frame in (KEY_FRAMES if keyboard else PAD_FRAMES):
+				for release in RELEASE_DEGREES:
+					var landed := await _landed_swing(strike, frame, keyboard, release)
+					assert_true(landed is CrackingLedge,
+						"strike onto x=%d, landed, then %s %d frames after the jump, let go at %.0f deg: lands on a ledge (%s)" % [
+						strike["x"], "keyboard" if keyboard else "pad", frame, release, _named(landed)])
+
+
+func test_in_phase_two_the_never_breaking_ledge_stands_and_a_swing_reaches_it() -> void:
+	# With every breakable ledge crumbled away in phase 2, the highest ledge still stands, and from real strikes off it at
+	# both ends of its reach, Up + Hook in the bounce and the jump then Up + Hook after landing swing him back onto it.
+	level.player.learn_skill(&"hook")
+	await _enter()
+	_chip_to(_guard().health.max_hp / 2)
+	assert_eq(_guard().brain.phase, 2)
+	await _hold_still_for_strikes()
+	for ledge in _ledges():
+		ledge.strike()
+		ledge.strike()
+	await wait_seconds(CrackingLedge.SHAKE_TIME + 0.2)
+	var top := _highest(_ledges())
+	assert_eq(_standing_ledges(), [top] as Array[CrackingLedge], "only the highest ledge is left")
+	var samples := _strike_samples()
+	assert_gt(samples.size(), 0, "Down + Hook from it still reaches the floor")
+	for strike in samples:
+		for release in RELEASE_DEGREES:
+			var result := await _bounce_swing(strike, BOUNCE_DELAYS[0], release)
+			assert_eq(result["on"], top, "strike onto x=%d, Up + Hook in the bounce, let go at %.0f deg: lands on %s (%s)" % [
+				strike["x"], release, top.name, _named(result["on"])])
+			for frame in [PAD_FRAMES[0], PAD_FRAMES[-1]]:
+				var landed := await _landed_swing(strike, frame, false, release)
+				assert_eq(landed, top, "strike onto x=%d, landed, jump then Up + Hook at %d frames, let go at %.0f deg: lands on %s (%s)" % [
+					strike["x"], frame, release, top.name, _named(landed)])
 
 
 ## The guard x values, every pixel he can stand on, where a Hook strike can land: Down + Hook from a standing spot on a
@@ -501,105 +520,111 @@ func _strike_xs() -> Array[float]:
 	var reach := _guard_floor()
 	var x := ceilf(reach.x)
 	while x <= reach.y:
-		if _struck_from_a_ledge(_guard_at(x)):
+		if _striking_spot(_guard_at(x)) != Vector2.INF:
 			kept.append(x)
 		x += 1.0
 	return kept
 
 
-func _struck_from_a_ledge(guard: Vector2) -> bool:
+## A standing spot on a standing ledge from which Down + Hook catches the guard standing at guard, or Vector2.INF.
+func _striking_spot(guard: Vector2) -> Vector2:
 	var targets: Array[Vector2] = [guard]
 	for ledge in _standing_ledges():
 		for from in _standing_spots(ledge):
 			var picked := HookAim.pick(from, Vector2.DOWN, targets, _tuning().hook_reach, _tuning().hook_cone_degrees)
 			if picked == 0 and not _blocked(from, guard, ledge):
-				return true
-	return false
+				return from
+	return Vector2.INF
 
 
-## Where real swings start, at the height a strike leaves him: both ends of every stretch of strike spots that catch
-## the same ring, and every SWING_STEP between them.
-func _swing_spots(strikes: Array[float]) -> Array[Vector2]:
-	var spots: Array[Vector2] = []
-	var i := 0
-	while i < strikes.size():
-		var ring := _ring_caught_from(Vector2(strikes[i], _bounce_y()))
-		var j := i
-		while j + 1 < strikes.size() and strikes[j + 1] == strikes[j] + 1.0 \
-				and _ring_caught_from(Vector2(strikes[j + 1], _bounce_y())) == ring:
-			j += 1
-		var x := strikes[i]
-		while x < strikes[j]:
-			spots.append(Vector2(x, _bounce_y()))
-			x += SWING_STEP
-		spots.append(Vector2(strikes[j], _bounce_y()))
-		i = j + 1
-	return spots
-
-
-func test_from_every_strike_spot_a_plain_held_swing_lands_on_a_ledge() -> void:
-	# Real input, as a strike leaves him: from both ends of every stretch of strike spots and between, bouncing up off the
-	# guard, Up + Hook, then holding the way to the ring's ledge (no pumping) and jumping off once past each release angle.
-	level.player.learn_skill(&"hook")
-	var spots := _swing_spots(_strike_xs())
-	_park_guard()
-	var caught := {}
-	for spot in spots:
-		var ring := _ring_caught_from(spot)
-		if ring == null:
+## The strikes the swing tests make: onto the guard at both ends of where a strike can catch him by each wall, each
+## from a ledge spot that reaches him there. {"x": his middle, "from": Hopmaru's spot}.
+func _strike_samples() -> Array[Dictionary]:
+	var middle := _floor().world_rect().get_center().x
+	var samples: Array[Dictionary] = []
+	for side in [-1, 1]:
+		var xs := _strike_xs().filter(func(x: float) -> bool: return signf(x - middle) == side)
+		if xs.is_empty():
 			continue
-		caught[ring] = true
-		var toward := float(_ledge_led_to(ring).wall_side)
-		for release in RELEASE_DEGREES:
-			var landed := await _swing(spot, ring, toward, release)
-			assert_true(landed is CrackingLedge, "from %s on %s let go at %.0f deg, he lands on a ledge (on %s)" % [
-				spot, ring.name, release, landed.name if landed else "nothing"])
-	assert_eq(caught.size(), _rings().size(), "every ring is caught from a strike spot")
+		for x in [xs.min(), xs.max()]:
+			samples.append({"x": x, "from": _striking_spot(_guard_at(x))})
+	return samples
 
 
-func test_in_phase_two_the_never_breaking_ledge_stands_and_a_swing_reaches_it() -> void:
-	# With every breakable ledge crumbled away in phase 2, the highest ledge still stands, and from every spot a Hook
-	# strike from it can leave Hopmaru, Up + Hook and a plain held swing (real input and physics) land him back on it.
-	level.player.learn_skill(&"hook")
-	await _enter()
-	_chip_to(_guard().health.max_hp / 2)
-	assert_eq(_guard().brain.phase, 2)
-	_park_guard()
-	for ledge in _ledges():
-		ledge.strike()
-		ledge.strike()
-	await wait_seconds(CrackingLedge.SHAKE_TIME + 0.2)
-	var top := _highest(_ledges())
-	assert_eq(_standing_ledges(), [top] as Array[CrackingLedge], "only the highest ledge is left")
-	var strikes := _strike_xs()
-	assert_gt(strikes.size(), 0, "Down + Hook from it still reaches the floor")
-	for spot in _swing_spots(strikes):
-		var ring := _ring_caught_from(spot)
-		assert_not_null(ring, "Up + Hook from %s catches a ring" % spot)
-		if ring == null:
-			continue
-		for release in RELEASE_DEGREES:
-			var landed := await _swing(spot, ring, float(top.wall_side), release)
-			assert_eq(landed, top, "from %s on %s let go at %.0f deg, he lands on %s (on %s)" % [
-				spot, ring.name, release, top.name, landed.name if landed else "nothing"])
+## Starts the fight and holds the guard where each strike puts him, unbeatable, with Hopmaru unhurtable, so every
+## strike meets him there.
+func _hold_still_for_strikes() -> void:
+	if not _arena().has_started():
+		await _enter()
+	_guard().set_physics_process(false)
+	_guard().health = Health.new(1000000)
+	level.player.unhurtable = true
 
 
-## One plain swing from spot: bouncing up as off a strike, Up + Hook; once caught, holds the way toward and jumps off
-## past the release angle moving that way. Returns what he lands on, or null.
-func _swing(spot: Vector2, ring: HookRing, toward: float, release: float) -> Node:
+## A real Down + Hook from strike["from"] onto the guard standing at strike["x"]. True once it struck him.
+func _real_strike(strike: Dictionary) -> bool:
 	_release_all()
-	await wait_physics_frames(1)
-	var player := level.player
-	player.respawn_at(spot)
-	player.velocity = Vector2(0.0, -BOUNCE_SPEED)
+	await wait_physics_frames(2)
+	_guard().global_position = _guard_at(strike["x"])
+	level.player.respawn_at(strike["from"])
+	await wait_physics_frames(6)
+	var hp := _guard().health.hp
+	_send(&"move_down", true)
+	_send(&"hook", true)
+	var struck := await _wait_until(func() -> bool: return _guard().health.hp < hp, 1.0)
+	_release_all()
+	return struck
+
+
+## Makes a real strike and waits for its bounce to land. Returns {"at": where he stands, "on": what on}, or {}.
+func _real_strike_landing(strike: Dictionary) -> Dictionary:
+	if not await _real_strike(strike):
+		return {}
+	if not await _wait_until(func() -> bool: return level.player.is_on_floor(), 2.0):
+		return {}
+	return {"at": level.player.global_position, "on": level.player.standing_on()}
+
+
+## Makes a real strike, presses Up + Hook delay frames into the bounce and swings. Returns {"ring": the ring caught or
+## null, "on": what he lands on or null}.
+func _bounce_swing(strike: Dictionary, delay: int, release: float) -> Dictionary:
+	if not await _real_strike(strike):
+		return {"ring": null, "on": null}
+	await wait_physics_frames(delay)
 	_send(&"move_up", true)
 	_send(&"hook", true)
-	await wait_physics_frames(2)
-	_send(&"hook", false)
-	if not player.is_swinging() or player.hooked_ring() != ring:
-		_release_all()
-		await wait_physics_frames(20)
+	return await _swing(release)
+
+
+## Makes a real strike, waits to land, jumps, and presses Up + Hook frame frames later: pad style (jump, then Up +
+## Hook) or keyboard style (Up and jump together, then Hook). Swings, and returns what he lands on, or null.
+func _landed_swing(strike: Dictionary, frame: int, keyboard: bool, release: float) -> Node:
+	if (await _real_strike_landing(strike)).is_empty():
 		return null
+	_send(&"jump", true)
+	if keyboard:
+		_send(&"move_up", true)
+	if frame > 0:
+		await wait_physics_frames(frame)
+	_send(&"move_up", true)
+	_send(&"hook", true)
+	return (await _swing(release))["on"]
+
+
+## With Up + Hook pressed: once caught, holds the way to the ring's ledge and jumps off past the release angle moving
+## that way. A swing that carries him onto a ledge before that lets go there, which counts as landing on it. Returns
+## {"ring": the ring caught or null, "on": what he lands on or null}.
+func _swing(release: float) -> Dictionary:
+	var player := level.player
+	var caught := await _wait_until(func() -> bool: return player.is_swinging(), CATCH_FRAMES / 60.0)
+	_send(&"hook", false)
+	_send(&"jump", false)
+	if not caught:
+		_release_all()
+		await wait_physics_frames(30)
+		return {"ring": null, "on": null}
+	var ring := player.hooked_ring()
+	var toward := -1.0 if ring.anchor().x < _floor().world_rect().get_center().x else 1.0
 	_send(&"move_up", false)
 	_send(&"move_left" if toward < 0.0 else &"move_right", true)
 	var released := false
@@ -610,13 +635,15 @@ func _swing(spot: Vector2, ring: HookRing, toward: float, release: float) -> Nod
 			if not released and rad_to_deg(atan2(offset.x * toward, offset.y)) >= release and player.velocity.x * toward > 0.0:
 				_send(&"jump", true)
 				released = true
-		elif released and player.is_on_floor():
+		elif player.is_on_floor():
 			_release_all()
-			return player.standing_on()
-		elif not released:
-			break
+			return {"ring": ring, "on": player.standing_on()}
 	_release_all()
-	return null
+	return {"ring": ring, "on": null}
+
+
+func _named(node: Node) -> String:
+	return String(node.name) if node else "nothing"
 
 
 # --- the intro and the fight ---
