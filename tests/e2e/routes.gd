@@ -287,6 +287,10 @@ const ROUTES := {
 		"off_route": ["Pack1Guard1", "Pack1Guard2", "Pack1Guard3", "Pack2Guard1", "Pack2Guard2", "Pack2Guard3",
 			"Pack3Guard2", "Pack3Guard3", "Archer1", "Monk2"],
 	},
+	# The arena: SuperGuardBot fights the Super Guard from the ledges, then the bot runs on right, jumps onto the low plinth
+	# at the right wall's foot (too low a step to hop by sight), through the exit gate and up the stairs to the goal,
+	# Kasumi following.
+	"res://scenes/levels/level_4_8.tscn": {"jumps": [{"x": 1420.0, "on": "Floor"}]},
 }
 
 

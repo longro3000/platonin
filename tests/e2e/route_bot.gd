@@ -10,6 +10,7 @@ const Routes := preload("res://tests/e2e/routes.gd")
 const WardenBot := preload("res://tests/e2e/warden_bot.gd")
 const StalkerBot := preload("res://tests/e2e/stalker_bot.gd")
 const KagariBot := preload("res://tests/e2e/kagari_bot.gd")
+const SuperGuardBot := preload("res://tests/e2e/super_guard_bot.gd")
 ## The pad button that drives each action the bot sends (dash is the left trigger, handled apart).
 const PAD_BUTTONS := {
 	&"jump": JOY_BUTTON_A,
@@ -109,7 +110,8 @@ var _boarding := false
 ## Consecutive frames the ride's platform has not moved, and where it was last frame.
 var _quiet_frames := 0
 var _last_platform_pos := Vector2.INF
-## Plays the boss fight on a boss level (a WardenBot or a StalkerBot), picked on the first step, once the level is ready.
+## Plays the boss fight on a boss level (a WardenBot, StalkerBot, KagariBot or SuperGuardBot), picked on the first step,
+## once the level is ready.
 var _boss_bot: RefCounted
 ## Action name -> frames until the bot lets go of it.
 var _releases := {}
@@ -794,14 +796,21 @@ func _drive_pack_leap() -> bool:
 	return true
 
 
-## The bot that fights this level's boss (Tsukikage's or Kagari's own, or the Warden's for chapter 1 and levels without
-## a boss).
+## The bot that fights this level's boss (Tsukikage's, Kagari's or the Super Guard's own, or the Warden's for chapter 1
+## and levels without a boss).
 static func _boss_bot_for(fresh: Level) -> RefCounted:
 	if fresh.boss_arena and fresh.boss_arena.boss() is RoofStalker:
 		return StalkerBot.new(fresh)
 	if fresh.boss_arena and fresh.boss_arena.boss() is CanopyHook:
 		return KagariBot.new(fresh)
+	if fresh.boss_arena and fresh.boss_arena.boss() is SuperGuard:
+		return SuperGuardBot.new(fresh)
 	return WardenBot.new(fresh)
+
+
+## The bot playing this level's boss fight (null until the first step), so an e2e can read what it saw.
+func boss_bot() -> RefCounted:
+	return _boss_bot
 
 
 ## A monk with his guard up blocks the katana from his front, so the Hook goes first: its strike breaks his guard, and the
@@ -824,13 +833,22 @@ func _hook_guarded_monk(monk: TempleMonk, toward: int) -> void:
 		_attack_wait = ATTACK_GAP_FRAMES
 
 
+## Presses what the boss bot decided. Beyond moving, jumping, dashing, slashing and throwing, a boss bot may hold an aim
+## key ("aim": &"up" or &"down") and tap the Hook, and ask for a fresh jump press ("jump_again", held "jump_frames").
 func _fight_boss() -> void:
 	var press: Dictionary = _boss_bot.decide()
 	_set_move(press.move)
+	var aim: StringName = press.get("aim", &"")
+	_hold_aim(&"move_up" if aim == &"up" else &"move_down" if aim == &"down" else &"")
 	if press.get("dash", false):
 		_tap(&"dash")
-	if press.jump and _jump_hold_left == 0:
+	if press.get("jump_again", false):
+		send(&"jump", false)
+		_start_jump(press.get("jump_frames", JUMP_HOLD_FRAMES))
+	elif press.jump and _jump_hold_left == 0:
 		_start_jump()
+	if press.get("hook", false):
+		_tap(&"hook")
 	if press.slash and _attack_wait == 0:
 		_tap(&"slash")
 		_attack_wait = ATTACK_GAP_FRAMES
@@ -871,9 +889,10 @@ func _drive_jump() -> void:
 		_next_jump += 1
 
 
-func _start_jump() -> void:
+## Presses jump and holds it for frames (a full jump by default; fewer for a short hop).
+func _start_jump(frames: int = JUMP_HOLD_FRAMES) -> void:
 	send(&"jump", true)
-	_jump_hold_left = JUMP_HOLD_FRAMES
+	_jump_hold_left = frames
 
 
 ## Training dummy attacks from the route; the bot keeps running while it swings or throws.
