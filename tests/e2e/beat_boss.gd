@@ -1,15 +1,23 @@
-# ABOUTME: End-to-end boss fight of a chapter (`-- 2` or `-- 3`, else 1) with real key presses, at rage 3: the gate shuts,
-# ABOUTME: the intro holds Hopmaru, the bot beats the boss in both phases, his skill card shows, the goal is reached.
+# ABOUTME: End-to-end boss fight of a chapter (`-- 2`, `-- 3` or `-- 4`, else 1) with real key presses, at rage 3: the gate
+# ABOUTME: shuts, the intro holds Hopmaru, the bot wins both phases, his skill card (or a freed friend's) shows, the goal.
+# The fight played is the chapter's last boss fight: its boss, or (in chapter 4 until its boss lands) the Super Guard,
+# whose bot also checks his armor and who frees Kasumi instead of teaching a skill: her card shows, no skill is learned,
+# and she follows Hopmaru to the goal. Hopmaru knows every skill the earlier chapters' bosses teach.
 extends SceneTree
 
 const RouteBot := preload("res://tests/e2e/route_bot.gd")
+const SuperGuardBot := preload("res://tests/e2e/super_guard_bot.gd")
 const CAMPAIGN_PATH := "res://resources/campaign.tres"
 const E2E_SAVE := "user://e2e_progress.cfg"
 const RAGE := 3
 const MAX_FRAMES := 9000
+## He must win with at least this many hearts left.
+const MIN_HEARTS := 3
+## When the goal is reached, a freed Kasumi is at most this far from it: she follows half a second behind Hopmaru.
+const KASUMI_NEAR := 160.0
 
 var _progress: ProgressStore
-## The chapter's boss level, and how the boss is named in a sentence.
+## The chapter's last boss-fight level, and how the boss is named in a sentence.
 var _boss_path: String
 var _called: String
 var _skill: StringName
@@ -23,8 +31,11 @@ var _saw_bar := false
 var _saw_phase_two := false
 var _saw_slow_motion := false
 var _saw_skill_card := false
+var _saw_friend_card := false
 var _defeated_at := -1
 var _max_hp := 0
+## How many skills Hopmaru knew before the fight (those of earlier chapters' bosses).
+var _skills_known_before := 0
 
 
 func _initialize() -> void:
@@ -33,9 +44,13 @@ func _initialize() -> void:
 	var campaign: Campaign = load(CAMPAIGN_PATH)
 	var args := OS.get_cmdline_user_args()
 	var chapter: Chapter = campaign.chapters[(int(args[0]) if not args.is_empty() else 1) - 1]
-	_boss_path = chapter.boss_level
+	_boss_path = chapter.boss_fight_levels()[-1]
+	for earlier in campaign.chapters.slice(0, campaign.chapters.find(chapter)):
+		if earlier.boss_level != "":
+			_progress.learn_skill(_boss_skill(earlier.boss_level))
 	for i in RAGE:
 		_progress.add_extra_foe(_boss_path, 10)
+	_skills_known_before = _progress.progress.skills().size()
 	_level = load(_boss_path).instantiate()
 	root.add_child(_level)
 	current_scene = _level
@@ -78,8 +93,12 @@ func _watch() -> void:
 		_saw_bar = true
 	if Engine.time_scale < 1.0:
 		_saw_slow_motion = true
-	if hud.get_node("SkillCard").visible and not _level.player.controls_enabled:
-		_saw_skill_card = true
+	var card: Control = hud.get_node("SkillCard")
+	if card.visible and not _level.player.controls_enabled:
+		if (card.get_node("Title") as Label).text == "Kasumi joins you!":
+			_saw_friend_card = true
+		else:
+			_saw_skill_card = true
 
 
 func _on_completed() -> void:
@@ -91,18 +110,53 @@ func _on_completed() -> void:
 		"the final blow played in slow motion": _saw_slow_motion,
 		"the boss was beaten before the goal": _defeated_at > 0,
 		"time runs normally again": Engine.time_scale == 1.0,
-		"the skill card held Hopmaru while it showed": _saw_skill_card,
-		"his skill is learned and saved": _level.player.knows_skill(_skill) and _progress.progress.knows_skill(_skill),
+		"he is beaten with at least %d hearts left" % MIN_HEARTS: _level.player.health.hp >= MIN_HEARTS,
 		"the level is saved as cleared": _progress.progress.is_cleared(_boss_path),
 		"the HUD says chapter complete": _level.complete_label.text == "Chapter complete!",
 	}
+	if _skill != &"":
+		checks["the skill card held Hopmaru while it showed"] = _saw_skill_card
+		checks["his skill is learned and saved"] = _level.player.knows_skill(_skill) and _progress.progress.knows_skill(_skill)
+	else:
+		checks.merge(_friend_checks())
+	var boss_bot := _bot.boss_bot()
+	if boss_bot.has_method("checks"):
+		checks.merge(boss_bot.checks())
 	for check: String in checks:
 		if not checks[check]:
 			_fail("expected: " + check)
 			return
 	print("E2E PASS: beat %s (rage %d, %d hp) in %d frames with %d / %d hearts left" % [
 		_called, RAGE, _max_hp, _defeated_at, _level.player.health.hp, _level.player.health.max_hp])
+	if boss_bot is SuperGuardBot:
+		var bot := boss_bot as SuperGuardBot
+		print("E2E the Super Guard fight: %d fight frames, %d Hook strikes, %d phase-2 moves off a cracked ledge; %s" % [
+			bot.fight_frames, bot.strikes, bot.ledge_moves, bot.ledge_report()])
 	_finish(0)
+
+
+## A boss that teaches nothing frees the friend in his arena's cage instead: her card held Hopmaru, no skill was
+## learned, and she followed him to the goal.
+func _friend_checks() -> Dictionary:
+	var kasumi := (_level.boss_arena.get_node("KasumiCage") as KasumiCage).kasumi()
+	var near := kasumi.global_position.distance_to(_level.goal.global_position)
+	print("E2E Kasumi is %.0f px from the goal as Hopmaru reaches it" % near)
+	return {
+		"the \"Kasumi joins you!\" card held Hopmaru while it showed": _saw_friend_card,
+		"no skill was learned": _progress.progress.skills().size() == _skills_known_before,
+		"Kasumi follows Hopmaru": kasumi.is_following(),
+		"Kasumi followed him to the goal (within %.0f px of it)" % KASUMI_NEAR: near <= KASUMI_NEAR,
+	}
+
+
+## The skill the boss of a boss level teaches: the level is instantiated (not added to the tree) to read its boss's tuning.
+func _boss_skill(boss_level: String) -> StringName:
+	var level: Node = load(boss_level).instantiate()
+	var skill := &""
+	for boss: Boss in level.find_children("*", "Boss", true, false):
+		skill = boss.tuning.skill
+	level.free()
+	return skill
 
 
 func _boss_hp() -> String:

@@ -1,5 +1,5 @@
 # ABOUTME: End-to-end test for a chapter from the map: the bot picks each level with real key presses, clears it and
-# ABOUTME: comes back; locked stops can't be picked.
+# ABOUTME: comes back; locked stops can't be picked; a semi-boss teaches no skill; the last level says chapter complete.
 # Pick the chapter with `-- 2` for chapter 2 (and so on), else 1. Later chapters are reached by walking on into them,
 # with every earlier boss's skill learned.
 extends SceneTree
@@ -34,6 +34,8 @@ var _finished := false
 ## The chapter to clear, and (for any chapter after the first) whether the bot still has to walk on into it.
 var _target: Chapter
 var _walking_on := false
+## How many skills Hopmaru knew as the current level started.
+var _skills_at_start := 0
 
 
 func _initialize() -> void:
@@ -152,6 +154,7 @@ func _on_level_started(level: Level) -> void:
 	_level = level
 	_entering = false
 	_frames = 0
+	_skills_at_start = _progress.progress.skills().size()
 	if _bot == null:
 		_bot = RouteBot.new(level)
 	else:
@@ -168,6 +171,13 @@ func _on_completed() -> void:
 		return not e.health.is_dead() and not off_route.has(String(e.name)))
 	if not alive.is_empty():
 		_fail("reached the gate with enemies still standing: %s" % [alive.map(func(e: Node) -> String: return e.name)])
+		return
+	var path := _level.scene_file_path
+	if _chapter.is_boss_fight(path) and not _chapter.is_boss(path) and _progress.progress.skills().size() != _skills_at_start:
+		_fail("the semi-boss at %s taught a skill" % _chapter.level_code(path))
+		return
+	if _chapter.is_last(path) and _level.complete_label.text != "Chapter complete!":
+		_fail("the chapter's last level says \"%s\"" % _level.complete_label.text)
 		return
 	var player := _level.player
 	var code := _chapter.level_code(_level.scene_file_path)
