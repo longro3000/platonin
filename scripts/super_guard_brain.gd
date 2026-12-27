@@ -1,5 +1,8 @@
 # ABOUTME: Pure Super Guard fight logic: walk, a telegraphed charge or thrust, the stun after a wall crash, waiting under
-# ABOUTME: a ledge in phase 1 and charging its wall in phase 2, stagger, the roar, defeat, rage. Unit tested frame by frame.
+# ABOUTME: a ledge in phase 1 and charging its wall in phase 2, stagger then a wake-up charge, roar, defeat, rage.
+# Every stagger ends the same way in both phases: after it and a short rest he winds up at once (no walk) and charges
+# the wall of the ledge Hopmaru stands on, or at Hopmaru on the floor. Nothing staggers him again from that rest until
+# the charge ends, so striking him again and again can't keep him from it.
 class_name SuperGuardBrain
 extends RefCounted
 
@@ -25,6 +28,8 @@ var _ledge_side: int = 0
 var _charge_dir: float = -1.0
 ## Whether the player is within stop_distance, so the walk stands still.
 var _close: bool = false
+## True from the rest after a stagger until the wake-up charge that follows it ends: nothing staggers him meanwhile.
+var _waking: bool = false
 
 
 func _init(boss_tuning: SuperGuardTuning, lost_runs: int = 0) -> void:
@@ -59,6 +64,8 @@ func tick(delta: float, x: float, player_x: float, player_ledge_side: int, hit_w
 			if _count_down(delta):
 				_begin_move(x, player_x, player_ledge_side)
 		State.WINDUP:
+			if _waking and player_ledge_side != 0:
+				_ledge_side = player_ledge_side  # a wake-up charge follows Hopmaru to whichever wall's ledge he reaches
 			_face_charge(x, player_x)
 			if _count_down(delta):
 				_charge_dir = facing
@@ -66,9 +73,11 @@ func tick(delta: float, x: float, player_x: float, player_ledge_side: int, hit_w
 				events.append(&"charge")
 		State.CHARGE:
 			if hit_wall:
+				_waking = false
 				_enter(State.WALL_STUN, tuning.wall_stun_time)
 				events.append(&"wall_hit")
 			elif _count_down(delta):
+				_waking = false
 				_enter(State.RECOVER, RECOVER_TIME)
 		State.THRUST_WINDUP:
 			_face(x, player_x)
@@ -78,11 +87,18 @@ func tick(delta: float, x: float, player_x: float, player_ledge_side: int, hit_w
 		State.THRUST:
 			if _count_down(delta):
 				_enter(State.RECOVER, tuning.thrust_recover)
-		State.WALL_STUN, State.RECOVER, State.ROAR:
+		State.RECOVER:
+			if _count_down(delta):
+				if _waking:
+					_wake(x, player_x, player_ledge_side)
+				else:
+					_enter(State.WALK, tuning.walk_time)
+		State.WALL_STUN, State.ROAR:
 			if _count_down(delta):
 				_enter(State.WALK, tuning.walk_time)
 		State.STAGGERED:
 			if _count_down(delta):
+				_waking = true
 				_enter(State.RECOVER, RECOVER_TIME)
 	return events
 
@@ -97,9 +113,10 @@ func speed_x() -> float:
 	return 0.0
 
 
-## A hook from above knocks him off balance for stagger_time, whatever he was doing.
+## A hook from above knocks him off balance for stagger_time, whatever he was doing, except while he wakes from the
+## last stagger (its rest, then its charge's wind-up and run): a strike then still hurts him but doesn't stop him.
 func stagger() -> void:
-	if state in [State.WAITING, State.ROAR, State.DEFEATED, State.STAGGERED]:
+	if _waking or state in [State.WAITING, State.ROAR, State.DEFEATED, State.STAGGERED]:
 		return
 	_enter(State.STAGGERED, tuning.stagger_time)
 
@@ -118,6 +135,7 @@ func on_hp_changed(hp: int, maximum: int) -> StringName:
 		return &"defeated"
 	if phase == 1 and hp <= maximum * PHASE_TWO_AT:
 		phase = 2
+		_waking = false
 		_enter(State.ROAR, tuning.roar_time)
 		return &"roar"
 	return &""
@@ -152,6 +170,23 @@ func _begin_move(x: float, player_x: float, player_ledge_side: int) -> void:
 		_enter(State.THRUST_WINDUP, windup_time(tuning.thrust_windup))
 	else:
 		_enter(State.WINDUP, windup_time(tuning.charge_windup))
+
+
+## True from the rest after a stagger until the wake-up charge that follows it ends.
+func is_waking() -> bool:
+	return _waking
+
+
+## Up from a stagger and his rest: a charge's wind-up at once, at the wall of Hopmaru's ledge, else at Hopmaru (even
+## close up: no thrust).
+func _wake(x: float, player_x: float, player_ledge_side: int) -> void:
+	_ledge_side = player_ledge_side
+	if player_ledge_side != 0:
+		_charge_dir = float(player_ledge_side)
+	else:
+		_face(x, player_x)
+		_charge_dir = facing
+	_enter(State.WINDUP, windup_time(tuning.charge_windup))
 
 
 ## Counts the state timer down; true once it runs out.

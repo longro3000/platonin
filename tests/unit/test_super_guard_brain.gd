@@ -1,5 +1,5 @@
 # ABOUTME: Unit tests for SuperGuardBrain, the Super Guard's fight: walk, telegraphed charge and thrust, the wall stun,
-# ABOUTME: waiting under a ledge in phase 1, charging the wall in phase 2, stagger, the roar, defeat and rage.
+# ABOUTME: waiting under a ledge in phase 1, charging the wall in phase 2, stagger and waking into a charge, roar, rage.
 extends GutTest
 
 const DT := 1.0 / 60.0
@@ -173,3 +173,122 @@ func test_defeated_at_zero() -> void:
 	assert_eq(brain.on_hp_changed(0, 16), &"defeated")
 	assert_eq(brain.state, SuperGuardBrain.State.DEFEATED)
 	assert_eq(brain.on_hp_changed(0, 16), &"")
+
+
+# --- waking from a stagger into a charge ---
+
+## Staggers him from a walk, then ticks through the stagger and his rest, returning every state he passes through.
+func _stagger_and_rest(x: float, player_x: float, side: int) -> Array[SuperGuardBrain.State]:
+	brain.stagger()
+	var states: Array[SuperGuardBrain.State] = []
+	var t := 0.0
+	while brain.state in [SuperGuardBrain.State.STAGGERED, SuperGuardBrain.State.RECOVER] and t < 5.0:
+		brain.tick(DT, x, player_x, side, false)
+		states.append(brain.state)
+		t += DT
+	return states
+
+
+func test_after_a_stagger_and_his_rest_he_winds_up_a_charge_at_the_wall_of_hopmarus_ledge() -> void:
+	brain.start()
+	var states := _stagger_and_rest(800, 700, -1)
+	assert_has(states, SuperGuardBrain.State.RECOVER, "he rests after the stagger")
+	assert_eq(brain.state, SuperGuardBrain.State.WINDUP, "then winds up at once, with no walk")
+	assert_does_not_have(states, SuperGuardBrain.State.WALK)
+	var seen := _run_until(SuperGuardBrain.State.CHARGE, 800, 700, -1)
+	assert_has(seen, &"charge")
+	assert_lt(brain.speed_x(), 0.0)
+	assert_eq(brain.charge_target_side(), -1)
+
+
+func test_in_phase_two_he_wakes_into_a_charge_at_the_wall_of_hopmarus_ledge_too() -> void:
+	_enter_phase_two()
+	_stagger_and_rest(800, 1300, 1)
+	assert_eq(brain.state, SuperGuardBrain.State.WINDUP)
+	_run_until(SuperGuardBrain.State.CHARGE, 800, 1300, 1)
+	assert_gt(brain.speed_x(), 0.0)
+	assert_eq(brain.charge_target_side(), 1)
+
+
+func test_he_wakes_into_a_charge_at_hopmaru_on_the_floor_even_close_up() -> void:
+	brain.start()
+	var close_x := 800.0 - tuning.thrust_trigger * 0.5
+	_stagger_and_rest(800, close_x, 0)
+	assert_eq(brain.state, SuperGuardBrain.State.WINDUP, "a charge, not a thrust")
+	_run_until(SuperGuardBrain.State.CHARGE, 800, close_x, 0)
+	assert_lt(brain.speed_x(), 0.0, "at Hopmaru")
+
+
+func test_the_wake_up_charge_heads_for_the_wall_hopmaru_reaches_during_its_wind_up() -> void:
+	_enter_phase_two()
+	_stagger_and_rest(800, 900, 0)
+	assert_eq(brain.state, SuperGuardBrain.State.WINDUP)
+	brain.tick(DT, 800, 1550, 1, false)
+	_run_until(SuperGuardBrain.State.CHARGE, 800, 1550, 1)
+	assert_gt(brain.speed_x(), 0.0)
+	assert_eq(brain.charge_target_side(), 1)
+
+
+func test_nothing_staggers_him_again_from_his_rest_until_the_wake_up_charge_ends() -> void:
+	_enter_phase_two()
+	brain.stagger()
+	_run_until(SuperGuardBrain.State.RECOVER, 800, 700, -1)
+	brain.stagger()
+	assert_eq(brain.state, SuperGuardBrain.State.RECOVER, "his rest goes on")
+	_run_until(SuperGuardBrain.State.WINDUP, 800, 700, -1)
+	brain.stagger()
+	assert_eq(brain.state, SuperGuardBrain.State.WINDUP, "his wind-up goes on")
+	_run_until(SuperGuardBrain.State.CHARGE, 800, 700, -1)
+	brain.stagger()
+	assert_eq(brain.state, SuperGuardBrain.State.CHARGE, "his charge goes on")
+	assert_has(brain.tick(DT, 700, 700, -1, true), &"wall_hit")
+	brain.stagger()
+	assert_eq(brain.state, SuperGuardBrain.State.STAGGERED, "stunned at the wall, a strike staggers him again")
+
+
+func test_a_wake_up_charge_that_meets_no_wall_lets_him_be_staggered_after_it() -> void:
+	brain.start()
+	_stagger_and_rest(800, 700, -1)
+	_run_until(SuperGuardBrain.State.CHARGE, 800, 700, -1)
+	_run_until(SuperGuardBrain.State.RECOVER, 800, 700, -1)
+	brain.stagger()
+	assert_eq(brain.state, SuperGuardBrain.State.STAGGERED)
+
+
+func test_an_ordinary_wind_up_and_charge_can_still_be_staggered() -> void:
+	brain.start()
+	_run_until(SuperGuardBrain.State.WINDUP, 800, 300)
+	brain.stagger()
+	assert_eq(brain.state, SuperGuardBrain.State.STAGGERED)
+
+
+## The stun-lock: a Hook loop back up takes about 67 frames, quicker than a stagger and a rest. Struck every 67 frames
+## from a ledge in phase 2, he still starts a charge within a stagger, a rest and a wind-up of every stagger.
+func test_strikes_every_67_frames_still_let_him_charge_after_every_stagger() -> void:
+	_enter_phase_two()
+	var within := int((tuning.stagger_time + SuperGuardBrain.RECOVER_TIME
+		+ brain.windup_time(tuning.charge_windup)) * 60.0) + 3
+	var staggered_at := -1
+	var staggers := 0
+	var charges := 0
+	for frame in 2400:
+		if frame % 67 == 0:
+			var before := brain.state
+			brain.stagger()
+			if brain.state == SuperGuardBrain.State.STAGGERED and before != SuperGuardBrain.State.STAGGERED:
+				assert_eq(staggered_at, -1, "frame %d: staggered again before the last stagger's charge" % frame)
+				staggered_at = frame
+				staggers += 1
+		var events := brain.tick(DT, 700, 700, -1, brain.state == SuperGuardBrain.State.CHARGE)
+		if events.has(&"charge"):
+			charges += 1
+			if staggered_at >= 0:
+				var after := frame - staggered_at
+				assert_lte(after, within, "the charge came %d frames after the stagger" % after)
+				staggered_at = -1
+		if staggered_at >= 0 and frame - staggered_at > within:
+			fail_test("no charge within %d frames of the stagger at frame %d" % [within, staggered_at])
+			return
+	assert_gt(staggers, 5, "the strikes kept staggering him")
+	var pending := 1 if staggered_at >= 0 else 0  # the last stagger's charge may still be due as the run ends
+	assert_gte(charges + pending, staggers, "a charge after every stagger")

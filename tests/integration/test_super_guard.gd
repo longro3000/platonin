@@ -1,5 +1,5 @@
-# ABOUTME: Integration tests for the Super Guard in a small walled arena with the real player: only a Hook caught from
-# ABOUTME: above his helmet hurts and staggers him, katana and dive strikes are blocked, shuriken chip, charges hit walls.
+# ABOUTME: Integration tests for the Super Guard in a small walled arena with the real player: a Hook from above hurts
+# ABOUTME: and staggers him (not as he wakes); katana and dive strikes are blocked, shuriken chip, charges hit walls.
 extends GutTest
 
 const PlayerScene := preload("res://scenes/player.tscn")
@@ -157,6 +157,30 @@ func test_a_hook_from_above_hurts_and_staggers() -> void:
 	assert_eq(boss.health.hp, hp - player.combat.hook_strike_damage)
 	assert_eq(player.combat.hook_strike_damage, 2)
 	assert_eq(boss.brain.state, SuperGuardBrain.State.STAGGERED)
+
+
+func test_a_hook_from_above_while_he_wakes_from_a_stagger_hurts_but_does_not_stop_his_charge() -> void:
+	boss.start_fight()
+	boss.set_player_ledge_side(1)
+	await _stand_on_ledge_above(150.0, 40.0)
+	boss.brain.stagger()
+	var frames := 0
+	while boss.brain.state != SuperGuardBrain.State.RECOVER and frames < 120:
+		await wait_physics_frames(1)
+		frames += 1
+	assert_true(boss.brain.is_waking(), "he rests, waking from the stagger")
+	var hp := boss.health.hp
+	await _down_hook()
+	assert_true(player.is_hook_pulling(), "the Hook caught him")
+	await _wait_for_pull_to_end()
+	await wait_physics_frames(2)
+	assert_eq(boss.health.hp, hp - player.combat.hook_strike_damage, "the strike hurts him")
+	assert_ne(boss.brain.state, SuperGuardBrain.State.STAGGERED, "but doesn't stagger him again")
+	frames = 0
+	while boss.brain.state != SuperGuardBrain.State.CHARGE and frames < 120:
+		await wait_physics_frames(1)
+		frames += 1
+	assert_eq(boss.brain.state, SuperGuardBrain.State.CHARGE, "his wake-up charge comes")
 
 
 func test_a_side_hook_is_blocked() -> void:

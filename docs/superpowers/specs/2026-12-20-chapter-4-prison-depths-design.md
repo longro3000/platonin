@@ -276,6 +276,11 @@ she appears in the temple levels and remembers that she has been freed. A replay
 - **The stagger doesn't open his guard.** It is a second to get away, not a combo window.
 - **16 HP, phase 2 at half his maximum**, about a 1-second stagger, 4 Hook strikes per phase.
 - **Camping:** safe but useless in phase 1; in phase 2 he charges the wall under Hopmaru's ledge.
+- **He wakes from every stagger into a charge** (Nguyen Bui's call, 2026-12-27, so a quick Hook loop can't stun-lock
+  him). In both phases, after the stagger and a half-second rest he winds up at once and charges the wall of the ledge
+  Hopmaru is on, or at Hopmaru on the floor. A strike from that rest until the charge ends still does its 2 damage but
+  doesn't stagger him again. So the fight goes strike, back up to a ledge, he charges (in phase 2 the ledge cracks),
+  Hopmaru moves; phase 1's charges into a wall break nothing.
 - **The "from above" check** uses where Hopmaru was when the Hook caught; a side Hook still pulls him in and is
   blocked on contact.
 - **The arena fits today's Hook reach** (260px); the Hook itself doesn't change.
