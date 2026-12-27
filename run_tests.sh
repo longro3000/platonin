@@ -70,8 +70,8 @@ godot --headless --fixed-fps 60 -s res://tests/e2e/beat_boss.gd -- 2
 echo "== End-to-end boss fight, chapter 3 =="
 godot --headless --fixed-fps 60 -s res://tests/e2e/beat_boss.gd -- 3
 
-echo "== End-to-end semi-boss fight, chapter 4 (the Super Guard frees Kasumi) =="
-godot --headless --fixed-fps 60 -s res://tests/e2e/beat_boss.gd -- 4
+echo "== End-to-end semi-boss fight, chapter 4's level 4-8 (the Super Guard frees Kasumi) =="
+godot --headless --fixed-fps 60 -s res://tests/e2e/beat_boss.gd -- 4 level_4_8
 
 echo "== End-to-end hook =="
 godot --headless --fixed-fps 60 -s res://tests/e2e/hook.gd

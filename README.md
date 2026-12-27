@@ -559,7 +559,7 @@ screen shake, and a fade-out on defeat.
   and when in a log's swing it is safe to dash past it), hops barrels, smashes crates and breakable walls in its way (the
   way it is heading), and fights enemies on its own
   platform that it has a clear shot at
-- `tests/e2e/beat_boss.gd -- <n>` — fights chapter n's boss (the Gate Warden in 1-6, Tsukikage in 2-5, Kagari in 3-7) at rage 3
+- `tests/e2e/beat_boss.gd -- <n> [level]` — fights chapter n's boss (the Gate Warden in 1-6, Tsukikage in 2-5, Kagari in 3-7), or the boss fight a level file names (`-- 4 level_4_8`: the Super Guard), at rage 3
   (three earlier lost runs) with real key presses and must win without losing the run: the gate must shut, the
   intro must hold Hopmaru, the boss must roar into phase two, the final blow must play in slow motion, the skill
   card must hold him while the boss's skill is learned and saved, and the goal must then clear the chapter

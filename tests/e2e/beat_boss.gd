@@ -1,8 +1,9 @@
-# ABOUTME: End-to-end boss fight of a chapter (`-- 2`, `-- 3` or `-- 4`, else 1) with real key presses, at rage 3: the gate
-# ABOUTME: shuts, the intro holds Hopmaru, the bot wins both phases, his skill card (or a freed friend's) shows, the goal.
-# The fight played is the chapter's last boss fight: its boss, or (in chapter 4 until its boss lands) the Super Guard,
-# whose bot also checks his armor and who frees Kasumi instead of teaching a skill: her card shows, no skill is learned,
-# and she follows Hopmaru to the goal. Hopmaru knows every skill the earlier chapters' bosses teach.
+# ABOUTME: End-to-end boss fight of a chapter (`-- 2`, `-- 3`, ..., else 1) with real key presses, at rage 3: the gate
+# ABOUTME: shuts, the intro holds Hopmaru, the bot wins both phases, then his skill card (or a freed friend's) and the goal.
+# The fight played is the chapter's boss, or the boss fight a second argument names by its level file (`-- 4 level_4_8`
+# for the Super Guard); a named level that isn't one of the chapter's boss fights fails the run. The Super Guard's bot
+# also checks his armor, and he frees Kasumi instead of teaching a skill: her card shows, no skill is learned, and she
+# follows Hopmaru to the goal. Hopmaru knows every skill the earlier chapters' bosses teach.
 extends SceneTree
 
 const RouteBot := preload("res://tests/e2e/route_bot.gd")
@@ -17,7 +18,7 @@ const MIN_HEARTS := 3
 const KASUMI_NEAR := 160.0
 
 var _progress: ProgressStore
-## The chapter's last boss-fight level, and how the boss is named in a sentence.
+## The boss-fight level played, and how the boss is named in a sentence.
 var _boss_path: String
 var _called: String
 var _skill: StringName
@@ -44,7 +45,9 @@ func _initialize() -> void:
 	var campaign: Campaign = load(CAMPAIGN_PATH)
 	var args := OS.get_cmdline_user_args()
 	var chapter: Chapter = campaign.chapters[(int(args[0]) if not args.is_empty() else 1) - 1]
-	_boss_path = chapter.boss_fight_levels()[-1]
+	_boss_path = _fight_level(chapter, args[1] if args.size() > 1 else "")
+	if _boss_path == "":
+		return
 	for earlier in campaign.chapters.slice(0, campaign.chapters.find(chapter)):
 		if earlier.boss_level != "":
 			_progress.learn_skill(_boss_skill(earlier.boss_level))
@@ -57,6 +60,20 @@ func _initialize() -> void:
 	_bot = RouteBot.new(_level)
 	_level.restarted.connect(func(_fresh: Level) -> void: _fail("lost the run against " + _called))
 	_level.completed.connect(_on_completed)
+
+
+## The chapter's boss fight named by its level file (e.g. "level_4_8"), or its boss level when none is named. Fails the
+## run and returns "" when the name matches none of its boss fights, or none is named and the chapter has no boss yet.
+func _fight_level(chapter: Chapter, named: String) -> String:
+	if named == "":
+		if chapter.boss_level == "":
+			_fail("this chapter has no boss level yet: name one of its boss fights, e.g. `-- 4 level_4_8`")
+		return chapter.boss_level
+	for path in chapter.boss_fight_levels():
+		if path.get_file().get_basename() == named:
+			return path
+	_fail("%s is not one of this chapter's boss fights %s" % [named, chapter.boss_fight_levels()])
+	return ""
 
 
 func _physics_process(_delta: float) -> bool:
