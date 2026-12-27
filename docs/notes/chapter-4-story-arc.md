@@ -19,8 +19,8 @@ anything is built.
 
 - Chapter 4 stays one chapter of **12 levels**:
   - 4-1 to 4-3: outside the temple (built).
-  - 4-4 to 4-7: the prison, going down (4-4 and 4-5 built).
-  - 4-8: the semi-boss, two phases. Beating him frees the sidekick.
+  - 4-4 to 4-7: the prison, going down (4-4 to 4-7 built).
+  - 4-8: the semi-boss, two phases. Beating him frees the sidekick (built).
   - 4-9 to 4-11: the climb **inside the temple** to its top.
   - 4-12: the final boss at the top. **He teaches the chapter's skill.**
 - Each part has its own background, so the chapter reads as three places: outside the temple, the temple prison,
@@ -50,3 +50,11 @@ puts one chapter boss at 4-8.
 - "It's not that dark": a future chapter may be fully dark.
 - Gates, camera changes and the lever and spear art are fine.
 - "A maze is too easy and shallow": 4-6 and 4-7 must be deeper (see the prison depths design).
+
+## Piece 1 built (2026-12-27)
+
+- 4-6 The Deep Cells and 4-7 The Oubliette (a required Hook pit) are built, with 4-8 The Jailer's Pit: the Super Guard.
+- The sidekick is **Kasumi**, an original kunoichi (plum, navy and gold, mist scarf). She follows about 0.5s behind,
+  retracing Hopmaru's path; her role stays "moves along with Hopmaru".
+- Still open: the temple climb (4-9 to 4-11), the final boss and his skill, and Kasumi following past 4-8.
+- See `docs/decisions/2026-12-21-cube-hopper-super-guard-and-kasumi.md`.
