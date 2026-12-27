@@ -137,7 +137,8 @@ Both Hook aims were taught in chapter 3 (Kagari), so the fight tests them.
 - **Walk.** Between attacks he walks toward wherever Hopmaru is below, or under the ledge Hopmaru stands on, and
   looks up at him.
 - **While Hopmaru stands on a ledge in phase 1** he waits under it, looking up. Camping is safe in phase 1, but it
-  earns nothing: the only damage comes from going down (my call, after the builder check).
+  earns nothing: the only damage comes from going down (my call, after the builder check). After each stagger he
+  wakes into a charge at the ledge's wall (see "He wakes from every stagger into a charge" in Calls made).
 
 **Phase 2 (Nguyen Bui picked it): the ledges fall.**
 
