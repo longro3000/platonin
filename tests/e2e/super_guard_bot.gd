@@ -1,9 +1,11 @@
-# ABOUTME: Super Guard fight brain for the e2e RouteBot: from a ledge, Down + Hook strikes him when he isn't charging, then
+# ABOUTME: Super Guard fight brain for the e2e RouteBot: from a ledge, Down + Hook strikes him between his charges, then
 # ABOUTME: Up + Hook in the bounce (or jump then Up + Hook once landed) swings back to a ledge; phase 2 leaves cracked ledges.
-# In phase 2 it strikes only while a charge into the wall has him stunned, so it rides out the charges and the ledges
-# they break. It also checks his armor with real presses from the floor beside him while a strike staggers him (phase 1): a katana
-# slash and a side Hook are blocked, and one shuriken chips him for exactly 1. It never kick-chains up a wall and never
-# pumps a swing: every way back up is one plain held swing from a ring.
+# Every stagger wakes him into a charge at Hopmaru's wall, so the fight has a rhythm: strike, swing back up to a ledge,
+# wait out his wake-up charge there (a ledge is above its reach), strike again while he is stunned at the wall. In
+# phase 2 those charges crack the ledge Hopmaru stands on and crumble cracked ones; the bot moves off a cracked ledge
+# and rides the ledges' fall. It also checks his armor with real presses from the floor beside him while a strike
+# staggers him (phase 1): a katana slash and a side Hook are blocked, and one shuriken chips him for exactly 1.
+# It never kick-chains up a wall and never pumps a swing: every way back up is one plain held swing from a ring.
 extends RefCounted
 
 ## What the bot is doing: perched on a ledge, striking down at him, in a strike's bounce, waiting for the Hook to catch a
@@ -42,9 +44,11 @@ const SPOT_SLACK := 4.0
 const BLOCK_FLASH := 0.5
 
 var level: Level
-## Strikes that hurt him, frames the fight took, and how many times in phase 2 the bot left a cracked ledge for
-## another intact one.
+## Strikes that hurt him, his charges, the ledges that crumbled, and frames the fight took. ledge_moves counts how many
+## times, after a phase-2 charge struck the wall of the ledge Hopmaru stood on, he next landed on another intact ledge.
 var strikes := 0
+var charges := 0
+var crumbles := 0
 var ledge_moves := 0
 var fight_frames := 0
 
@@ -57,6 +61,14 @@ var _toward := 0
 ## The wall the bot fights from (-1 left, 1 right): where Hopmaru comes in, until in phase 2 a charge cracks a ledge
 ## there with no intact ledge above it; then the other wall, whose highest ledge never breaks.
 var _home := -1
+## The ledge Hopmaru stood on when a phase-2 charge last struck its wall, until he lands on another intact ledge.
+var _struck_under: CrackingLedge
+## His state last frame, to count charges as they start.
+var _last_state := -1
+## The middle x of the ledge a hop is for.
+var _hop_x := 0.0
+## Set once an armor check has been made during the current stagger, so each stagger allows one.
+var _probed_this_stagger := false
 var _probe := Probe.SLASH
 var _probe_pressed := false
 var _saw_block := false
@@ -69,6 +81,9 @@ var _shuriken_chip := -1
 func _init(on_level: Level) -> void:
 	level = on_level
 	_guard().health_changed.connect(_on_guard_hurt)
+	_guard().wall_struck.connect(_on_wall_struck)
+	for ledge in _ledges():
+		ledge.crumbled.connect(func() -> void: crumbles += 1)
 
 
 ## True while the fight is on (the arena started, the guard not yet beaten), and after the win while Hopmaru still
@@ -89,7 +104,8 @@ func checks() -> Dictionary:
 		"a katana slash from the floor beside him is blocked and does no damage": _slash_blocked,
 		"a Hook from his side is blocked and does no damage": _side_hook_blocked,
 		"one shuriken chips him for exactly 1": _shuriken_chip == 1,
-		"in phase 2 a charge cracked the ledge under Hopmaru and he moved to another intact one": ledge_moves > 0,
+		"after a phase-2 charge struck the ledge under Hopmaru, he reached another intact ledge": ledge_moves > 0,
+		"phase 2's charges crumbled at least one ledge": crumbles > 0,
 	}
 
 
@@ -110,6 +126,7 @@ func decide() -> Dictionary:
 		return _press(-ledge.wall_side if ledge and player.controls_enabled else 0)
 	fight_frames += 1
 	_step_frames += 1
+	_watch_guard()
 	if not player.controls_enabled:
 		return _press(0)
 	match _step:
@@ -158,7 +175,7 @@ func _grounded() -> Dictionary:
 ## steps toward the ledge's pit-side end, where the Hook sees him past the ledges below.
 func _perch(ledge: CrackingLedge) -> Dictionary:
 	var guard := _guard()
-	if guard.brain.phase == 2 and ledge.state() == CrackingLedge.State.CRACKED:
+	if guard.brain.phase == 2 and ledge.state() == CrackingLedge.State.CRACKED and _should_leave(ledge):
 		return _leave(ledge)
 	if _strike_time(guard) and _down_hook_reaches(guard):
 		_hp_before = guard.health.hp
@@ -254,11 +271,18 @@ func _taking_off() -> Dictionary:
 	return _press(0, &"up", true)
 
 
-## Phase 2, on a cracked ledge: hop up onto the intact ledge above it on the same wall, if there is one (a short hop
-## when another ledge stands above that one). Otherwise a swing from this wall's ring would come down on the cracked
-## ledge again, so the bot walks off its pit-side end and fights from the other wall from then on.
+## Phase 2, on a cracked ledge: leave it when there is an intact ledge right above to hop to, or when its wall has no
+## intact ledge left at all. Otherwise (an intact ledge only below it, which no swing from this wall's ring comes down
+## on) the bot stays and fights from it: the next charge into this wall crumbles it, Hopmaru drops with it, and he
+## climbs back up from wherever he lands.
+func _should_leave(ledge: CrackingLedge) -> bool:
+	return _intact_ledge_above(ledge) != null or not _wall_open(ledge.wall_side)
+
+
+## Phase 2, leaving a cracked ledge: hop up onto the intact ledge above it on the same wall, if there is one (a short
+## hop when another ledge stands above that one). Otherwise the wall has no intact ledge left, so the bot walks off the
+## ledge's pit-side end and fights from the other wall from then on.
 func _leave(ledge: CrackingLedge) -> Dictionary:
-	ledge_moves += 1
 	var above := _intact_ledge_above(ledge)
 	if above == null:
 		if _wall_open(-ledge.wall_side):
@@ -267,15 +291,18 @@ func _leave(ledge: CrackingLedge) -> Dictionary:
 		_enter(Step.WALK_OFF)
 		return _press(_toward)
 	_enter(Step.HOP)
+	_hop_x = above.global_position.x
 	return _jump(SHORT_HOP_FRAMES if _standing_ledge_above(above) else FULL_HOP_FRAMES)
 
 
-## Rising and falling from a hop: lands where it lands, and the perch decides from there.
+## Rising and falling from a hop, steering over the middle of the ledge it is for (a walk along the ledge before it
+## would carry him past it); the perch decides from wherever he lands.
 func _hopping() -> Dictionary:
 	var player := level.player
 	if _step_frames > 2 and player.is_on_floor():
 		return _grounded()
-	return _press(0)
+	var dx := _hop_x - player.global_position.x
+	return _press(0 if absf(dx) < SPOT_SLACK else int(signf(dx)))
 
 
 ## Phase 1, on the floor while a strike staggers him: the next armor check with real presses, then back to the floor's
@@ -330,23 +357,25 @@ func _finish_probe(guard: SuperGuard) -> void:
 		Probe.SHURIKEN:
 			_shuriken_chip = lost
 	_probe += 1
+	_probed_this_stagger = true
 	_enter(Step.FLY)
 	_toward = 0
 
 
-## Phase 1: whenever he isn't charging. Phase 2: only while he is stunned from a charge into the wall. A strike every
-## time he can be reached would stagger him again before he ever charged (the loop back up is quicker than his stagger,
-## rest and walk), so phase 2's charges and falling ledges would never come; the bot waits them out and punishes each.
+## Whenever he is not charging, not staggered and not waking from the last stagger. A strike while he staggers or wakes
+## still hurts him but doesn't stop his wake-up charge, and it would leave Hopmaru beside him on the floor as it comes;
+## so the bot waits on its ledge (out of the charge's reach) and strikes once he has crashed into the wall.
 func _strike_time(guard: SuperGuard) -> bool:
-	if guard.brain.phase == 1:
-		return guard.brain.state != SuperGuardBrain.State.CHARGE
-	return guard.brain.state == SuperGuardBrain.State.WALL_STUN
+	var state := guard.brain.state
+	return state not in [SuperGuardBrain.State.CHARGE, SuperGuardBrain.State.STAGGERED] and not guard.brain.is_waking()
 
 
-## An armor check is made in phase 1 only while a strike staggers him, so he can't answer it.
+## An armor check is made in phase 1 only while a strike staggers him, so he can't answer it, and only one per
+## stagger: his wake-up charge follows, and Hopmaru must be back up off the floor by then.
 func _probe_due() -> bool:
 	var brain := _guard().brain
-	return _probe != Probe.DONE and brain.phase == 1 and brain.state == SuperGuardBrain.State.STAGGERED
+	return _probe != Probe.DONE and brain.phase == 1 and brain.state == SuperGuardBrain.State.STAGGERED \
+		and not _probed_this_stagger
 
 
 ## True when a Down + Hook from where Hopmaru stands would catch the guard: in the Hook's reach, inside its cone around
@@ -423,6 +452,30 @@ func _ledges() -> Array[CrackingLedge]:
 func _side_of(x: float) -> int:
 	var floor_rect := (level.get_node("Floor") as Platform).world_rect()
 	return -1 if x < floor_rect.get_center().x else 1
+
+
+## Counts his charges as they start, and each landing on an intact ledge other than the one a phase-2 charge struck
+## under Hopmaru as a move off it. A new stagger allows a new armor check.
+func _watch_guard() -> void:
+	var state := _guard().brain.state
+	if state != _last_state:
+		if state == SuperGuardBrain.State.CHARGE:
+			charges += 1
+		elif state == SuperGuardBrain.State.STAGGERED:
+			_probed_this_stagger = false
+		_last_state = state
+	var ledge := _standing_ledge()
+	if _struck_under and ledge and ledge != _struck_under and _intact(ledge):
+		ledge_moves += 1
+		_struck_under = null
+
+
+## A charge hit a wall: in phase 2, with Hopmaru on a breakable ledge on that wall, remember it (it cracked or
+## crumbled) until he reaches another intact ledge.
+func _on_wall_struck(side: int) -> void:
+	var ledge := _standing_ledge()
+	if _guard().brain.phase == 2 and ledge and not ledge.unbreakable and ledge.wall_side == side:
+		_struck_under = ledge
 
 
 ## A hurt that comes while the bot is striking down at him is a Hook strike (the final blow included).

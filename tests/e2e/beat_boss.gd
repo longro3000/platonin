@@ -130,8 +130,9 @@ func _on_completed() -> void:
 		_called, RAGE, _max_hp, _defeated_at, _level.player.health.hp, _level.player.health.max_hp])
 	if boss_bot is SuperGuardBot:
 		var bot := boss_bot as SuperGuardBot
-		print("E2E the Super Guard fight: %d fight frames, %d Hook strikes, %d phase-2 moves off a cracked ledge; %s" % [
-			bot.fight_frames, bot.strikes, bot.ledge_moves, bot.ledge_report()])
+		print(("E2E the Super Guard fight: %d fight frames, %d Hook strikes, %d charges, %d crumbled, %d moves to an"
+			+ " intact ledge after a phase-2 charge struck his; %s") % [
+			bot.fight_frames, bot.strikes, bot.charges, bot.crumbles, bot.ledge_moves, bot.ledge_report()])
 	_finish(0)
 
 
