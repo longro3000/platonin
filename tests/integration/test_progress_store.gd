@@ -135,3 +135,15 @@ func test_forgetting_extra_foes_sends_them_all_away() -> void:
 func test_a_learned_skill_is_saved_right_away() -> void:
 	_store().learn_skill(&"spear_charge")
 	assert_true(_store().progress.knows_skill(&"spear_charge"))
+
+
+func test_a_script_run_starts_on_the_script_run_slot_played_last() -> void:
+	var script_slots := SaveSlots.new(SaveSlots.SCRIPT_RUN_ROOT)
+	script_slots.set_last_played(2)
+	var store := ProgressStore.new()
+	add_child_autofree(store)
+	assert_eq(store.active_slot(), 2)
+	assert_eq(store.save_path, "user://test_saves/slot_2.cfg")
+	script_slots.set_last_played(1)
+	for tag in ["", ".tmp", ".backup", ".broken", ".deleted"]:
+		DirAccess.remove_absolute("%sslot_2%s.cfg" % [SaveSlots.SCRIPT_RUN_ROOT, tag])
