@@ -111,10 +111,12 @@ him). His epithet is the builder's (something like "Warden of the Deep Cells").
   the Hook, as Nguyen Bui described.)
 - **Shuriken chip him for 1** from any side. That is the slow, risky floor game (Nguyen Bui: "deal little damage with
   shuriken").
-- **The Hook from above** gets through. A Hook that catches him while Hopmaru is **higher than the top of his
-  helmet** pulls Hopmaru onto him for `hook_strike_damage` (2) and **staggers him for about 1 second**. "Higher" is
-  judged **where Hopmaru was when the Hook caught him**, not at contact: the pull always ends level with the foe (my
-  call, after the builder check).
+- **The Hook from above** gets through. A Hook that Hopmaru throws **standing on a ledge**, **higher than the top of
+  his helmet**, pulls Hopmaru onto him for `hook_strike_damage` (2) and **staggers him for about 1 second**. "Higher"
+  is judged **where Hopmaru was when the Hook caught him**, not at contact: the pull always ends level with the foe (my
+  call, after the builder check). A Hook thrown from the floor, a plinth or the top of a jump is blocked, however high
+  the jump took him (Nguyen Bui's call, 2026-12-28: a jump from the floor clears his helmet, which let a floor game
+  win without a ledge).
 - **A Hook from the side** (Hopmaru not above his helmet when it caught) still pulls Hopmaru in, then is blocked with
   the block flash on contact. It does no damage, and Hopmaru drops beside him.
 - The stagger does **not** open his guard: katana hits stay blocked while he staggers. The second is for getting
@@ -244,8 +246,9 @@ she appears in the temple levels and remembers that she has been freed. A replay
     tall to wall-jump out. The only way back up is Up + Hook to a ring. A lever sits in the pit, for example.
   - Several spots where a ledge over a guard pack invites Down + Hook onto one guard, then Up + Hook back up before
     the pack turns. Optional, but clearly the fast way.
-- The first time it is required, a hint shows the two moves using the `Controls` templates (something like
-  "{move_down} + {hook} from above, {move_up} + {hook} to get back up").
+- The first time it is required, a hint shows the two moves using the `Controls` templates:
+  "{move_down} + {hook} from above, {jump} then {move_up} + {hook} to get back up". It names the jump because the way
+  back up from the floor is jump, then Up + Hook (Nguyen Bui's call, 2026-12-28).
 - At least as many foes as 4-6.
 
 ### The chapter map and data
@@ -284,6 +287,8 @@ she appears in the temple levels and remembers that she has been freed. A replay
   Hopmaru moves; phase 1's charges into a wall break nothing.
 - **The "from above" check** uses where Hopmaru was when the Hook caught; a side Hook still pulls him in and is
   blocked on contact.
+- **A strike counts only when the Hook was thrown from a ledge** (chosen by Nguyen Bui, 2026-12-28). A Hook thrown
+  from the floor, a plinth or the top of a jump is blocked like a side Hook.
 - **The arena fits today's Hook reach** (260px); the Hook itself doesn't change.
 - **4-8 counts as a boss level** for the enemy-count rule, and ends at a `Goal` at the top of the exit stairs.
 - **Ledges:** 5 in all, 4 of them breakable; two charges into a wall (crack, then crumble); the highest never breaks.

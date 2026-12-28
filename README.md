@@ -15,7 +15,8 @@ Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher; press it a
 Z/L to dash. C/J swings the katana, X/K throws a shuriken. Both attack in the direction Hopmaru faces. Once the
 dive strike is learned, holding Down/S while pressing C/J in the air plunges straight down. Once the Hook is learned,
 I hooks the nearest ring or foe the way Hopmaru faces (Up/W + I aims overhead).
-A ring overhead is caught by jumping and then pressing Up + Hook.
+In 4-7's oubliette and the Super Guard's pit (4-8), the rings overhead are out of the Hook's reach from the floor:
+jump, then press Up + Hook.
 
 **Controller.** An Xbox-layout pad works too, and you can swap between keyboard and pad at any moment. The on-screen
 control text (the HUD, the Reset and Map buttons, the chapter map and the skill cards) switches to the pad's buttons as
@@ -292,9 +293,10 @@ Hook). A spec may also carry `hints`: `(col, row, template)` control-text labels
 ### The Super Guard (4-8 The Jailer's Pit)
 
 A semi-boss in a tall, lit pit with five ledges (four breakable; the highest never breaks), a spear charge and the
-monk's block. His helmet blocks the Dive Strike, so Hopmaru hurts him with the Hook from above (Down + Hook from a
-ledge), then gets back up by jumping and pressing Up + Hook. He has 16 HP, a second phase at half health, and about a
-1s stagger per Hook strike. **He wakes from every stagger into a charge** at the wall of Hopmaru's ledge (or at
+monk's block. His helmet blocks the Dive Strike, so Hopmaru hurts him with the Hook from above: only a Down + Hook
+thrown standing on a ledge strikes him, and a Hook thrown from the floor, a plinth or the top of a jump is blocked.
+He gets back up by Up + Hook in the strike's bounce, or from the floor by jumping and then pressing Up + Hook. He has
+16 HP, a second phase at half health, and about a 1s stagger per Hook strike. **He wakes from every stagger into a charge** at the wall of Hopmaru's ledge (or at
 Hopmaru on the floor), so a quick Hook loop cannot stun-lock him; a strike during the wake-up still does damage but
 does not stagger him again. In phase 2 his charges crack and then crumble the ledge above. Plinths at each wall's foot
 keep him out from under the ledges. Beating him opens the cage: **Kasumi**, an original kunoichi in plum, navy and gold
@@ -344,7 +346,7 @@ Hook makes, and its foes include the **temple monk** (see Enemies), who is guard
 | 4-4 Under the Temple | `scenes/levels/level_4_4.tscn` | 12 (1 pack of 3 guards, 3 samurai, 2 archers, 2 monks, 2 rope ninjas) | the first **prison maze**, darkness 0.4: from the start the only way on is an iron gate beside its **lever**; the lit way runs along the top band, down a shaft, through the guard pack, down again and back left to the gate. Wrong turns pay off: the dark left end of the middle band drops to the bottom band on the far side of the shortcut wall, or into a lower tunnel; a breakable wall hides that shortcut |
 | 4-5 The Lower Cells | `scenes/levels/level_4_5.tscn` | 15 (1 pack of 3 guards, 4 samurai, 1 archer, 4 monks, 3 rope ninjas) | darkness 0.6: a lever whose gate is far off (the camera pans to it), a wall-jump shaft up into a rock-enclosed goal band, two routes that rejoin (a dark band under the pack and through a shortcut wall, or a dark tunnel off the far drop); **hidden gate** behind a breakable wall |
 | 4-6 The Deep Cells | `scenes/levels/level_4_6.tscn` | 15 | darkness 0.75, a deep prison maze: forks, a gated vault, a true loop and two levers pulled in order; the lit way never reaches a needed lever |
-| 4-7 The Oubliette | `scenes/levels/level_4_7.tscn` | 16 | darkness 0.9, the deepest cells: a required pit left only by Up + Hook with a plain held swing (a rock lip stops kick chains); a hint label teaches Down + Hook from above and Up + Hook to climb back |
+| 4-7 The Oubliette | `scenes/levels/level_4_7.tscn` | 16 | darkness 0.9, the deepest cells: a required pit left only by Up + Hook with a plain held swing (a rock lip stops kick chains); a hint label teaches Down + Hook from above and jump then Up + Hook to climb back |
 | 4-8 The Jailer's Pit | `scenes/levels/level_4_8.tscn` | boss (the Super Guard) | a semi-boss fight (below); beating him frees Kasumi |
 
 - **Hook tree** (`scenes/hook_tree.tscn`, `scripts/hook_tree.gd`): a maple whose canopy is a one-way platform he can

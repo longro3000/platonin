@@ -22,18 +22,23 @@ the fight. Two rulings came from Nguyen Bui while building (2026-12-26 and 2026-
   Reason: "deep" was a feeling; a route model turns it into rules that fail loudly when a maze goes shallow or a
   gate trap strands him.
 - **The route model matches the Hook's real behaviour.** It stands on a one-way ledge's slab, and follows the Hook
-  down through a see-through ledge. Grid `-` ledges are see-through to the Hook (`Platform.SEE_THROUGH_GROUP`).
+  down through a see-through ledge. Grid `-` ledges are see-through to the Hook (`Player.SEE_THROUGH_GROUP`).
   Reason: a model that disagrees with the game proves nothing.
 - **4-7 has a required pit (the oubliette),** left only by Up + Hook with a plain held swing. A rock lip over the pit
   stops kick chains (wall kick, air dash, wall kick). Kick chains are untaught, so they are never a required move.
   `tests/e2e/pit_escape.gd` proves the pit cannot be left without the Hook. Reason: 4-7 teaches the Super Guard
   arena's trick (jump, then Up + Hook), and a required move must be the only way out.
 - **Level specs gain two keys:** `deep` (hold the maze to the deep rules above) and `hints` (control-text labels
-  standing on a cell's floor, e.g. 4-7's "Down + Hook from above, Up + Hook to get back up").
+  standing on a cell's floor, e.g. 4-7's "Down + Hook from above, jump then Up + Hook to get back up").
 
 ### The Super Guard and his arena (4-8 The Jailer's Pit)
 - **A strike always leaves Hopmaru where Up + Hook works.** Plinths at each wall's foot keep the guard out from under
   the ledges. Reason: the fight must never strand the player on the floor with no ring.
+- **A strike counts only when the Hook was thrown from a ledge** (Nguyen Bui's call, 2026-12-28). The hurtbox
+  reads the see-through ledge the Player passed through as the Hook fired (`Player.hook_through()`); a Hook thrown
+  from the floor, a plinth (a plain platform, not a ledge) or the top of a jump is blocked like a side Hook. Reason:
+  a jump from the floor lifts Hopmaru above the helmet's top, and a floor bot won with jump-then-Hook strikes without
+  ever standing on a ledge.
 - **The way back up is "jump, then Up + Hook"** (Nguyen Bui's call, 2026-12-26). Standing still on the floor, the Hook
   cannot reach a ring while keeping 5 ledges. Reason: it matches 4-7's lesson and keeps the arena tall.
 - **He wakes from every stagger into a charge** at Hopmaru's wall (Nguyen Bui's call, 2026-12-27). A strike during
