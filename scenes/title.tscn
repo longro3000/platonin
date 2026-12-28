@@ -1,0 +1,83 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/title_screen.gd" id="1_title"]
+[ext_resource type="Resource" path="res://resources/campaign.tres" id="2_campaign"]
+[ext_resource type="PackedScene" path="res://scenes/backdrop.tscn" id="3_backdrop"]
+[ext_resource type="Script" path="res://scripts/control_text.gd" id="99_control_text"]
+
+[node name="Title" type="Node2D"]
+script = ExtResource("1_title")
+campaign = ExtResource("2_campaign")
+
+[node name="Backdrop" parent="." instance=ExtResource("3_backdrop")]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="TitleLabel" type="Label" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 90.0
+offset_bottom = 160.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 8
+theme_override_colors/font_color = Color(1, 0.804, 0.459, 1)
+theme_override_font_sizes/font_size = 64
+horizontal_alignment = 1
+text = "CUBE HOPPER"
+[node name="Slot1" type="Label" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 260.0
+offset_bottom = 310.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+
+[node name="Slot2" type="Label" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 330.0
+offset_bottom = 380.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+
+[node name="Slot3" type="Label" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 400.0
+offset_bottom = 450.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+
+[node name="HoldBar" type="ProgressBar" parent="UI"]
+visible = false
+offset_left = 340.0
+offset_top = 470.0
+offset_right = 940.0
+offset_bottom = 494.0
+max_value = 1.0
+show_percentage = false
+
+[node name="HintLabel" type="Label" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 560.0
+offset_bottom = 600.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+text = "Up / Down choose   Space play   Hold R to delete"
+[node name="ControlText" type="Node" parent="UI/HintLabel"]
+script = ExtResource("99_control_text")
+template = "{move_up}/{move_down} choose   {jump} play   Hold {reset} to delete"

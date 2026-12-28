@@ -104,8 +104,8 @@ func _expected_road(lit: int) -> Array:
 	return segments
 
 
-func test_the_game_opens_on_the_chapter_map() -> void:
-	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/chapter_map.tscn")
+func test_the_game_opens_on_the_slot_screen() -> void:
+	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://scenes/title.tscn")
 
 
 func test_one_stop_per_level_labelled_with_its_code_and_title() -> void:
@@ -426,3 +426,28 @@ func test_the_4_8_stop_wears_the_boss_marker() -> void:
 	assert_eq(four.map_stops[index], SUPER_GUARD_STOP, "on from 4-7 along the descent")
 	for i in map.stops().size():
 		assert_eq(map.stops()[i].is_boss(), i == index, "a semi-boss is still a boss to the player: stop %d" % (i + 1))
+
+
+func _title_screens() -> Array:
+	return get_children().filter(func(node: Node) -> bool: return node is TitleScreen)
+
+
+func test_map_key_returns_to_the_slot_screen() -> void:
+	await _open_map()
+	await _press(&"map")
+	await wait_physics_frames(2)
+	var titles := _title_screens()
+	assert_eq(titles.size(), 1, "the slot screen replaced the map")
+	for screen: Node in titles:
+		screen.free()
+
+
+func test_the_map_press_that_left_a_level_does_not_bounce_to_the_slot_screen() -> void:
+	map = MapScene.instantiate()
+	map.input_grace = 5.0
+	add_child_autofree(map)
+	await wait_physics_frames(2)
+	await _press(&"map")
+	await wait_physics_frames(2)
+	assert_eq(_title_screens().size(), 0, "a map press inside the grace is ignored")
+	assert_true(is_instance_valid(map) and map.is_inside_tree())

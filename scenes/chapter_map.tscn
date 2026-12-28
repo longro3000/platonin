@@ -88,12 +88,12 @@ offset_bottom = 208.0
 grow_horizontal = 2
 theme_override_colors/font_outline_color = Color(0.102, 0.11, 0.173, 1)
 theme_override_constants/outline_size = 6
-text = "Left / Right choose a level  -  Space / Enter or click to play"
+text = "Left / Right choose a level  -  Space / Enter or click to play  -  M Slots"
 horizontal_alignment = 1
 
 [node name="ControlText" type="Node" parent="UI/HintLabel"]
 script = ExtResource("99_control_text")
-template = "{move_left} / {move_right} choose a level  -  {ui_accept} to play"
+template = "{move_left} / {move_right} choose a level  -  {ui_accept} to play  -  {map} Slots"
 
 [node name="ChapterCompleteLabel" type="Label" parent="UI"]
 anchors_preset = 10

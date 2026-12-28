@@ -1,5 +1,5 @@
 # ABOUTME: The chapter map: a road with one stop per level of a chapter, locked until the one before is cleared.
-# ABOUTME: Left/right moves between open stops and chapters; Space/Enter or a click plays. Opening it ends every rerun.
+# ABOUTME: Left/right moves between open stops and chapters; Space/Enter or a click plays; the map key goes back to the slot screen. Opening it ends every rerun.
 class_name ChapterMap
 extends Node2D
 
@@ -19,6 +19,8 @@ const CLICK_RADIUS := 30.0
 @export var campaign: Campaign
 ## The chapter on show. Left unset, the map picks the chapter of the level it came from, or else the chapter in play.
 @export var chapter: Chapter
+## Scene path of the slot screen the map key goes back to.
+@export_file("*.tscn") var title_scene := "res://scenes/title.tscn"
 ## Scene path of the level the player just cleared ("" when coming from anywhere else). The map starts Hopmaru on
 ## it, lights the road onward, then walks him to the next level.
 var just_cleared: String = ""
@@ -164,6 +166,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Pad A starts a level through jump; ui_accept covers only Enter and Space.
 	elif event.is_action_pressed(&"ui_accept") or event.is_action_pressed(&"jump"):
 		_start_selected()
+	elif event.is_action_pressed(&"map"):
+		_back_to_slots()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_click(get_canvas_transform().affine_inverse() * event.position)
 
@@ -255,3 +259,14 @@ func _swap_in_level(path: String) -> void:
 	var level: Level = load(path).instantiate()
 	SceneSwap.replace(self, level)
 	level_started.emit(level)
+
+
+func _back_to_slots() -> void:
+	if _starting:
+		return
+	_starting = true
+	_swap_in_slot_screen.call_deferred()
+
+
+func _swap_in_slot_screen() -> void:
+	SceneSwap.replace(self, load(title_scene).instantiate())

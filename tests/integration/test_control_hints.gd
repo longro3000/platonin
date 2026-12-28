@@ -88,9 +88,9 @@ func test_the_chapter_map_hint_names_the_device() -> void:
 	add_child_autofree(map)
 	await wait_physics_frames(2)
 	var hint: Label = map.get_node("UI/HintLabel")
-	assert_eq(hint.text, "Left / Right choose a level  -  Space / Enter or click to play")
+	assert_eq(hint.text, "Left / Right choose a level  -  Space / Enter or click to play  -  M Slots")
 	_press_pad_button()
-	assert_eq(hint.text, "Left / Right choose a level  -  A to play")
+	assert_eq(hint.text, "Left / Right choose a level  -  A to play  -  Start Slots")
 
 
 func test_the_skill_card_follows_a_device_change_while_shown() -> void:
