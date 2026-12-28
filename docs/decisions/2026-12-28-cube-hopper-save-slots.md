@@ -14,7 +14,7 @@ their own runs while the existing run stays untouched. Nguyen Bui chose slots ("
   game's main scene.
 - Every save is written to a temp file, read back, then swapped in, keeping the previous version as `slot_N.backup.cfg`.
 - An unreadable save is set aside as `slot_N.broken.cfg` and the backup loads; it never counts as empty progress.
-- Deleting a slot renames it to `slot_N.deleted.cfg`; no code path removes a save file.
+- Deleting a slot renames it to `slot_N.deleted.cfg`; only a superseded backup or a set-aside copy (the previous deleted or broken one) is ever removed.
 - Test runs (a script main loop, or a GUT scene on the command line) use `user://test_saves/` instead.
 - The old `user://progress.cfg` moves into Slot 1 once, as a copy, and is kept as `progress.migrated.cfg`.
 
@@ -32,7 +32,7 @@ Calls made by Claude, not asked of Nguyen Bui:
   write instead.
 - Detecting script runs by their main loop covers every GUT, e2e and probe run without each script remembering to
   redirect; the redirect used to be a convention nothing enforced. GUT's editor panel starts without `-s`, so its
-  scene path in the command line is checked too.
+  scene path in the command line is checked too, and so is `--headless` (a player never runs the game without a window).
 - Plain slot labels keep the work small; a hold on reset makes a stray press harmless.
 
 ## Alternatives Considered

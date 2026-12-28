@@ -238,7 +238,7 @@ chapter, levels cleared, skills and secret hearts. The cursor starts on the slot
 - **Older save:** the first time the game runs with slots, a `progress.cfg` from before them moves into Slot 1. The
   original is kept as `progress.migrated.cfg`.
 - **Tests never touch your saves:** any run started with a script (`godot -s ...`, GUT, every e2e test) or on one of
-  GUT's own scenes (its editor panel) keeps its slots under `test_saves/` instead of `saves/`.
+  GUT's own scenes (its editor panel), or with `--headless`, keeps its slots under `test_saves/` instead of `saves/`.
 
 ## Chapter 1: Dusk Over the Village
 
