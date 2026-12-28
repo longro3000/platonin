@@ -246,6 +246,20 @@ func test_nothing_staggers_him_again_from_his_rest_until_the_wake_up_charge_ends
 	assert_eq(brain.state, SuperGuardBrain.State.STAGGERED, "stunned at the wall, a strike staggers him again")
 
 
+func test_the_roar_ends_his_waking_so_after_it_he_walks_and_a_strike_staggers_him() -> void:
+	brain.start()
+	brain.stagger()
+	_run_until(SuperGuardBrain.State.RECOVER, 800, 700, -1)
+	assert_true(brain.is_waking(), "he rests, waking from the stagger")
+	assert_eq(brain.on_hp_changed(8, 16), &"roar")
+	assert_eq(brain.state, SuperGuardBrain.State.ROAR)
+	assert_false(brain.is_waking(), "the roar ends his waking")
+	_run_until(SuperGuardBrain.State.WALK, 800, 700, -1)
+	assert_eq(brain.state, SuperGuardBrain.State.WALK, "after the roar he walks, with no wake-up charge")
+	brain.stagger()
+	assert_eq(brain.state, SuperGuardBrain.State.STAGGERED, "and a strike staggers him")
+
+
 func test_a_wake_up_charge_that_meets_no_wall_lets_him_be_staggered_after_it() -> void:
 	brain.start()
 	_stagger_and_rest(800, 700, -1)
