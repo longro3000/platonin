@@ -147,3 +147,26 @@ func test_remove_with_a_missing_main_keeps_the_backup_as_the_deleted_copy() -> v
 	SaveFile.remove(PATH)
 	assert_false(SaveFile.exists(PATH))
 	assert_true(SaveFile.read(SaveFile.sibling(PATH, "deleted"), "deleted").is_cleared(A))
+
+
+func test_remove_keeps_main_and_backup_when_the_deleted_copy_cannot_be_made() -> void:
+	SaveFile.write(PATH, _progress([A]))
+	SaveFile.write(PATH, _progress([A, B]))
+	# A folder with a file in it sits where the deleted copy goes, so renaming onto it fails.
+	var blocker := SaveFile.sibling(PATH, "deleted")
+	DirAccess.make_dir_recursive_absolute(blocker)
+	var inside := FileAccess.open(blocker + "/keep.txt", FileAccess.WRITE)
+	inside.close()
+	SaveFile.remove(PATH)
+	assert_push_error("could not set")
+	assert_true(SaveFile.read(PATH, "slot 1").is_cleared(B), "the main save stays")
+	assert_true(SaveFile.read(SaveFile.sibling(PATH, "backup"), "backup").is_cleared(A), "the backup stays")
+	DirAccess.remove_absolute(blocker + "/keep.txt")
+	DirAccess.remove_absolute(blocker)
+
+
+func test_a_missing_main_with_an_unreadable_backup_loads_empty_and_says_so() -> void:
+	_corrupt(SaveFile.sibling(PATH, "backup"))
+	var loaded := SaveFile.read(PATH, "slot 1")
+	assert_false(loaded.is_cleared(A))
+	assert_push_error("could not be read")

@@ -43,6 +43,8 @@ static func write(path: String, progress: ChapterProgress) -> bool:
 static func read(path: String, label: String) -> ChapterProgress:
 	var backup := sibling(path, "backup")
 	if not FileAccess.file_exists(path):
+		if FileAccess.file_exists(backup) and _config(backup) == null:
+			push_error("%s save could not be read and has no readable backup; starting empty" % label)
 		return _load(backup, true)
 	var progress := _load(path)
 	if progress != null:
@@ -67,7 +69,10 @@ static func exists(path: String) -> bool:
 static func remove(path: String) -> void:
 	var backup := sibling(path, "backup")
 	if _config(path) != null:
-		_replace(path, sibling(path, "deleted"))
+		var deleted := sibling(path, "deleted")
+		if not _replace(path, deleted):
+			push_error("could not set %s aside as %s; the save and its backup were left as they are" % [path, deleted])
+			return
 		DirAccess.remove_absolute(backup)
 		return
 	if FileAccess.file_exists(path):
