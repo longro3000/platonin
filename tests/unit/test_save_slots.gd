@@ -122,6 +122,20 @@ func test_no_migration_when_a_slot_already_exists() -> void:
 	assert_false(slots.is_used(1))
 
 
+func test_no_migration_when_the_migrated_copy_already_exists() -> void:
+	var slots := _slots()
+	_save(LEGACY, _progress([A]))
+	var migrated := SaveFile.sibling(LEGACY, "migrated")
+	var earlier := FileAccess.open(migrated, FileAccess.WRITE)
+	earlier.store_string("earlier migrated copy")
+	earlier.close()
+	assert_false(slots.migrate_from(LEGACY))
+	assert_push_warning("migrated")
+	assert_false(slots.is_used(1))
+	assert_true(FileAccess.file_exists(LEGACY), "the old save stays where it was")
+	assert_eq(_text(migrated), "earlier migrated copy")
+
+
 func test_no_migration_without_an_old_save() -> void:
 	assert_false(_slots().migrate_from(LEGACY))
 	assert_false(_slots().is_used(1))
@@ -178,10 +192,14 @@ func test_this_run_counts_as_a_script_run() -> void:
 	assert_true(SaveSlots.is_script_run())
 
 
-func test_names_a_test_scene_for_the_gut_editor_panel_scene() -> void:
-	assert_true(SaveSlots._names_a_test_scene(PackedStringArray(["res://addons/gut/gui/run_from_editor.tscn"])))
+func test_a_gut_scene_on_the_command_line_counts_as_a_test_run() -> void:
+	assert_true(SaveSlots._names_a_test_run(PackedStringArray(["--scene", "res://addons/gut/gui/run_from_editor.tscn"])))
 
 
-func test_names_no_test_scene_without_args_or_for_the_game_scene() -> void:
-	assert_false(SaveSlots._names_a_test_scene(PackedStringArray()))
-	assert_false(SaveSlots._names_a_test_scene(PackedStringArray(["res://scenes/title.tscn"])))
+func test_headless_on_the_command_line_counts_as_a_test_run() -> void:
+	assert_true(SaveSlots._names_a_test_run(PackedStringArray(["--headless"])))
+
+
+func test_no_args_or_the_game_scene_is_not_a_test_run() -> void:
+	assert_false(SaveSlots._names_a_test_run(PackedStringArray()))
+	assert_false(SaveSlots._names_a_test_run(PackedStringArray(["--scene", "res://scenes/title.tscn"])))

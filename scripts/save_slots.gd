@@ -24,19 +24,20 @@ func _init(slots_root: String) -> void:
 
 
 ## True when the game was started by a test: with a script as its main loop (`godot -s x.gd`, which is how GUT's command
-## line, every e2e test and every probe run), or on one of GUT's own scenes (what its editor panel plays).
+## line, every e2e test and every probe run), on one of GUT's own scenes (what its editor panel plays), or headless (a
+## player never runs the game without a window).
 ## The main loop is already set when autoloads are created.
 static func is_script_run() -> bool:
 	var loop := Engine.get_main_loop()
 	if loop != null and loop.get_script() != null:
 		return true
-	return _names_a_test_scene(OS.get_cmdline_args())
+	return _names_a_test_run(OS.get_cmdline_args())
 
 
-## True when any command-line argument is a scene or script of GUT's addon.
-static func _names_a_test_scene(args: PackedStringArray) -> bool:
+## True when any command-line argument is a scene or script of GUT's addon, or is --headless.
+static func _names_a_test_run(args: PackedStringArray) -> bool:
 	for arg in args:
-		if arg.begins_with(GUT_ADDON):
+		if arg == "--headless" or arg.begins_with(GUT_ADDON):
 			return true
 	return false
 
@@ -84,13 +85,17 @@ func migrate_from(old_path: String) -> bool:
 			return false
 	if not _is_readable(old_path):
 		return false
+	var migrated := SaveFile.sibling(old_path, "migrated")
+	if FileAccess.file_exists(migrated):
+		push_warning("not moving the old save %s: %s already exists and would be overwritten" % [old_path, migrated])
+		return false
 	var target := slot_path(1)
 	DirAccess.make_dir_recursive_absolute(root)
 	if DirAccess.copy_absolute(old_path, target) != OK or not _is_readable(target):
 		DirAccess.remove_absolute(target)
 		push_error("could not copy the old save %s into %s" % [old_path, target])
 		return false
-	if DirAccess.rename_absolute(old_path, SaveFile.sibling(old_path, "migrated")) != OK:
+	if DirAccess.rename_absolute(old_path, migrated) != OK:
 		DirAccess.remove_absolute(target)
 		push_error("could not set the old save %s aside after copying it; it was not moved" % old_path)
 		return false
