@@ -150,7 +150,7 @@ func _check_slots() -> void:
 		_fail("Slot 1's file changed while Slot 2 was played")
 		return
 	print("E2E slots: %s | %s | %s" % [lines[0].strip_edges(), lines[1].strip_edges(), lines[2].strip_edges()])
-	print("PASS save_slots")
+	print("E2E PASS: save_slots")
 	_empty_script_run_saves()
 	_finished = true
 	quit(0)

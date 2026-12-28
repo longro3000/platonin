@@ -18,7 +18,7 @@ func _initialize() -> void:
 		_fail("this run changed whether %s exists" % SaveSlots.PLAYER_ROOT)
 		return
 	_empty_script_run_saves()
-	print("PASS script_run_saves")
+	print("E2E PASS: script_run_saves")
 	quit(0)
 
 
