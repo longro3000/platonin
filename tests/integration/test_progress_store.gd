@@ -1,5 +1,5 @@
 # ABOUTME: Integration tests for ProgressStore, which keeps cleared levels, secret hearts and skills in a save file (saving on
-# ABOUTME: every change, loading it back, starting empty when it's missing or unreadable, wiping it) and extra foes in memory.
+# ABOUTME: every change, loading it back, starting empty when it's missing or unreadable, wiping it but keeping a deleted copy) and extra foes in memory.
 extends GutTest
 
 const PATH := "user://test_progress_store.cfg"
@@ -8,11 +8,17 @@ const B := "res://scenes/b.tscn"
 
 
 func before_each() -> void:
-	DirAccess.remove_absolute(PATH)
+	_remove_files()
 
 
 func after_all() -> void:
+	_remove_files()
+
+
+func _remove_files() -> void:
 	DirAccess.remove_absolute(PATH)
+	for tag in ["tmp", "backup", "broken", "deleted"]:
+		DirAccess.remove_absolute(SaveFile.sibling(PATH, tag))
 
 
 func _store() -> ProgressStore:
@@ -39,14 +45,17 @@ func test_unreadable_save_file_starts_empty() -> void:
 	file.store_string("this is [not a config")
 	file.close()
 	assert_false(_store().progress.is_cleared(A))
+	assert_push_error("could not be read")
+	assert_true(FileAccess.file_exists(SaveFile.sibling(PATH, "broken")))
 
 
-func test_clear_wipes_progress_and_the_file() -> void:
+func test_clear_wipes_progress_and_keeps_a_deleted_copy() -> void:
 	var store := _store()
 	store.mark_cleared(A)
 	store.clear()
 	assert_false(store.progress.is_cleared(A))
-	assert_false(FileAccess.file_exists(PATH))
+	assert_false(SaveFile.exists(PATH))
+	assert_true(SaveFile.read(SaveFile.sibling(PATH, "deleted"), "deleted").is_cleared(A))
 
 
 func test_use_file_fresh_ignores_what_was_saved() -> void:

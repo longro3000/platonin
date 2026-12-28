@@ -1,5 +1,5 @@
 # ABOUTME: Keeps the player's cleared levels, secret hearts and learned skills in a save file (user://progress.cfg),
-# ABOUTME: saving after every change, and the extra foes lost runs add while retrying a level (kept in memory only).
+# ABOUTME: saving after every change through SaveFile's backups, and the extra foes lost runs add while retrying a level (kept in memory only).
 # Runs as the Progress autoload (found with ProgressStore.of); tests point it at their own file with use_file().
 class_name ProgressStore
 extends Node
@@ -55,24 +55,16 @@ func forget_extra_foes() -> void:
 	progress.forget_extra_foes()
 
 
-## Forgets every cleared level and deletes the save file.
+## Forgets every cleared level and sets the save file aside as a deleted copy (see SaveFile.remove).
 func clear() -> void:
 	progress = ChapterProgress.new()
-	if FileAccess.file_exists(save_path):
-		DirAccess.remove_absolute(save_path)
+	SaveFile.remove(save_path)
 
 
-## A missing or unreadable file means nothing is cleared yet.
+## A missing file means nothing is cleared yet; an unreadable one falls back to its backup (see SaveFile.read).
 func _load() -> void:
-	progress = ChapterProgress.new()
-	var config := ConfigFile.new()
-	if config.load(save_path) == OK:
-		progress.read_from(config)
+	progress = SaveFile.read(save_path, save_path)
 
 
 func _save() -> void:
-	var config := ConfigFile.new()
-	progress.write_to(config)
-	var err := config.save(save_path)
-	if err != OK:
-		push_error("could not save progress to %s (error %d)" % [save_path, err])
+	SaveFile.write(save_path, progress)
