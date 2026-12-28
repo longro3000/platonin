@@ -283,7 +283,7 @@ horizontal_alignment = 1
 
 [node name="ControlText" type="Node" parent="Hint1"]
 script = ExtResource("30_control_text")
-template = "{move_down} + {hook} from above, {move_up} + {hook} to get back up"
+template = "{move_down} + {hook} from above, {jump} then {move_up} + {hook} to get back up"
 
 [node name="Ring1" parent="." instance=ExtResource("24_ring")]
 position = Vector2(1888, 480)

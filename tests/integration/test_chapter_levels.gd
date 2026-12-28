@@ -1106,7 +1106,7 @@ const DEEP_PRISON_DARKNESS := 0.75
 const DEEPEST_PRISON_PATH := "res://scenes/levels/level_4_7.tscn"
 const DEEPEST_PRISON_DARKNESS := 0.9
 ## The hint 4-7 shows where the drop-and-swing is first required.
-const DROP_AND_SWING_HINT := "{move_down} + {hook} from above, {move_up} + {hook} to get back up"
+const DROP_AND_SWING_HINT := "{move_down} + {hook} from above, {jump} then {move_up} + {hook} to get back up"
 const PRISON_BACKDROP := "res://scenes/prison_backdrop.tscn"
 ## One grid character is a CELL x CELL square.
 const CELL := 64.0

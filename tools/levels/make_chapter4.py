@@ -863,7 +863,7 @@ LEVELS = {
   "level_4_7.tscn": {
     "root": "Oubliette", "title": "The Oubliette", "darkness": 0.9, "facings": [-1, -1, 1], "hides": ["shortcut"],
     "deep": True, "lever_order": [1, 0],
-    "hints": [(52, 27, "{move_down} + {hook} from above, {move_up} + {hook} to get back up")],
+    "hints": [(52, 27, "{move_down} + {hook} from above, {jump} then {move_up} + {hook} to get back up")],
     "ring_lift": {(43, 27): 24},
     "grid": [
       "##############################################################",
