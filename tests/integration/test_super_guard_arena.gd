@@ -1,5 +1,5 @@
-# ABOUTME: Integration tests for 4-8, the Super Guard's pit: plinths keep him out from under the ledges, ledges and rings
-# ABOUTME: fit the Hook's reach, phase 2 crumbles ledges (never the highest), beating him frees Kasumi, a lost run resets it.
+# ABOUTME: Integration tests for 4-8, the Super Guard's pit: plinths keep him out from under the ledges, only a Hook from a
+# ABOUTME: ledge strikes him, rings fit the Hook's reach, phase 2 crumbles ledges, beating him frees Kasumi, a lost run resets it.
 extends GutTest
 
 const LEVEL_PATH := "res://scenes/levels/level_4_8.tscn"
@@ -10,15 +10,16 @@ const STANDING_HEIGHT := 16.0
 const PLAYER_HALF_WIDTH := 16.0
 ## Standing spots on a ledge are this far apart. The floor is swept every pixel the guard can stand on.
 const LEDGE_STEP := 8.0
-## A plain held swing (no pumping) is let go at each of these angles past straight down, toward its ledge.
-const RELEASE_DEGREES := [15.0, 25.0, 30.0]
+## A plain held swing (no pumping) is let go this far past straight down, toward its ledge.
+const RELEASE_ANGLE := 25.0
 ## Up + Hook comes this many frames into a strike's bounce.
-const BOUNCE_DELAYS := [1, 8]
-## After a strike lands him, Up + Hook comes this many frames after the jump: just after take-off, midway and at its
-## top, pad style (jump, then Up + Hook) and keyboard style (Up and jump together, then Hook). The e2e Hook loop sweeps
-## every frame and every strike.
-const PAD_FRAMES := [1, 10, 19]
-const KEY_FRAMES := [0, 10, 19]
+const BOUNCE_DELAY := 1
+## After a strike lands him, Up + Hook comes this many frames after the jump: pad style (jump, then Up + Hook) midway up
+## the jump, keyboard style (Up and jump together, then Hook) on the jump's own frame. These are samples: the e2e Hook
+## loop (tests/e2e/super_guard_hook_loop.gd) sweeps every strike, every bounce delay, every release angle and every
+## press frame of the jump.
+const PAD_FRAME := 10
+const KEY_FRAME := 0
 ## Frames a catch may take after Up + Hook.
 const CATCH_FRAMES := 20
 ## The aims a Hook from the top of a jump is tried with: none (the way he faces), from the side (holding toward the
@@ -549,7 +550,7 @@ func _aura() -> GuardAura:
 func test_every_real_strike_leaves_him_out_from_under_the_ledges_with_a_ring_in_reach() -> void:
 	# Real Down + Hook strikes from the ledges onto the guard at both ends of where they can catch him by each wall:
 	# each bounce lands Hopmaru out from under the ledges, and Up + Hook in the bounce and a plain held swing land him on
-	# a ledge, and every ring is caught.
+	# a ledge, and every ring is caught. (The e2e Hook loop sweeps every strike's bounce swing.)
 	level.player.learn_skill(&"hook")
 	await _hold_still_for_strikes()
 	var caught := {}
@@ -560,31 +561,28 @@ func test_every_real_strike_leaves_him_out_from_under_the_ledges_with_a_ring_in_
 			continue
 		assert_null(_ledge_over(landing["at"].x), "the strike onto x=%d lands him at %s, out from under the ledges" % [
 			strike["x"], landing["at"]])
-		for delay in BOUNCE_DELAYS:
-			for release in RELEASE_DEGREES:
-				var result := await _bounce_swing(strike, delay, release)
-				caught[result["ring"]] = true
-				assert_true(result["on"] is CrackingLedge,
-					"strike onto x=%d, Up + Hook %d frames into the bounce, let go at %.0f deg: lands on a ledge (%s)" % [
-					strike["x"], delay, release, _named(result["on"])])
+		var result := await _bounce_swing(strike, BOUNCE_DELAY, RELEASE_ANGLE)
+		caught[result["ring"]] = true
+		assert_true(result["on"] is CrackingLedge,
+			"strike onto x=%d, Up + Hook %d frames into the bounce, let go at %.0f deg: lands on a ledge (%s)" % [
+			strike["x"], BOUNCE_DELAY, RELEASE_ANGLE, _named(result["on"])])
 	caught.erase(null)
 	assert_eq(caught.size(), _rings().size(), "every ring is caught in a strike's bounce")
 
 
 func test_after_a_real_strike_lands_him_jump_then_up_hook_swings_him_to_a_ledge() -> void:
 	# Where each of those strikes lands him, a jump then Up + Hook catches a ring and a plain held swing lands him on a
-	# ledge: pressed just after take-off, midway and at the top of the jump, pad style (jump, then Up + Hook) and keyboard
-	# style (Up and jump together, then Hook).
+	# ledge, pad style (jump, then Up + Hook) and keyboard style (Up and jump together, then Hook). (The e2e Hook loop
+	# sweeps every press frame from every landing spot.)
 	level.player.learn_skill(&"hook")
 	await _hold_still_for_strikes()
 	for strike in _strike_samples():
 		for keyboard in [false, true]:
-			for frame in (KEY_FRAMES if keyboard else PAD_FRAMES):
-				for release in RELEASE_DEGREES:
-					var landed := await _landed_swing(strike, frame, keyboard, release)
-					assert_true(landed is CrackingLedge,
-						"strike onto x=%d, landed, then %s %d frames after the jump, let go at %.0f deg: lands on a ledge (%s)" % [
-						strike["x"], "keyboard" if keyboard else "pad", frame, release, _named(landed)])
+			var frame := KEY_FRAME if keyboard else PAD_FRAME
+			var landed := await _landed_swing(strike, frame, keyboard, RELEASE_ANGLE)
+			assert_true(landed is CrackingLedge,
+				"strike onto x=%d, landed, then %s %d frames after the jump, let go at %.0f deg: lands on a ledge (%s)" % [
+				strike["x"], "keyboard" if keyboard else "pad", frame, RELEASE_ANGLE, _named(landed)])
 
 
 func test_in_phase_two_the_never_breaking_ledge_stands_and_a_swing_reaches_it() -> void:
@@ -604,14 +602,14 @@ func test_in_phase_two_the_never_breaking_ledge_stands_and_a_swing_reaches_it() 
 	var samples := _strike_samples()
 	assert_gt(samples.size(), 0, "Down + Hook from it still reaches the floor")
 	for strike in samples:
-		for release in RELEASE_DEGREES:
-			var result := await _bounce_swing(strike, BOUNCE_DELAYS[0], release)
-			assert_eq(result["on"], top, "strike onto x=%d, Up + Hook in the bounce, let go at %.0f deg: lands on %s (%s)" % [
-				strike["x"], release, top.name, _named(result["on"])])
-			for frame in [PAD_FRAMES[0], PAD_FRAMES[-1]]:
-				var landed := await _landed_swing(strike, frame, false, release)
-				assert_eq(landed, top, "strike onto x=%d, landed, jump then Up + Hook at %d frames, let go at %.0f deg: lands on %s (%s)" % [
-					strike["x"], frame, release, top.name, _named(landed)])
+		var result := await _bounce_swing(strike, BOUNCE_DELAY, RELEASE_ANGLE)
+		assert_eq(result["on"], top, "strike onto x=%d, Up + Hook in the bounce, let go at %.0f deg: lands on %s (%s)" % [
+			strike["x"], RELEASE_ANGLE, top.name, _named(result["on"])])
+		for keyboard in [false, true]:
+			var frame := KEY_FRAME if keyboard else PAD_FRAME
+			var landed := await _landed_swing(strike, frame, keyboard, RELEASE_ANGLE)
+			assert_eq(landed, top, "strike onto x=%d, landed, then %s %d frames after the jump, let go at %.0f deg: lands on %s (%s)" % [
+				strike["x"], "keyboard" if keyboard else "pad", frame, RELEASE_ANGLE, top.name, _named(landed)])
 
 
 ## The guard x values, every pixel he can stand on, where a Hook strike can land: Down + Hook from a standing spot on a
