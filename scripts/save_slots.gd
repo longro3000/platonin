@@ -10,6 +10,8 @@ const PLAYER_ROOT := "user://saves/"
 const SCRIPT_RUN_ROOT := "user://test_saves/"
 ## The single save file the game used before it had slots.
 const LEGACY_SAVE := "user://progress.cfg"
+## Where GUT's addon lives; its editor panel plays a scene from here.
+const GUT_ADDON := "res://addons/gut/"
 const _SETTINGS := "slots.cfg"
 const _SETTINGS_SECTION := "slots"
 const _LAST_KEY := "last"
@@ -21,11 +23,22 @@ func _init(slots_root: String) -> void:
 	root = slots_root
 
 
-## True when the game was started with a script as its main loop (`godot -s x.gd`), which is how every test and probe runs.
+## True when the game was started by a test: with a script as its main loop (`godot -s x.gd`, which is how GUT's command
+## line, every e2e test and every probe run), or on one of GUT's own scenes (what its editor panel plays).
 ## The main loop is already set when autoloads are created.
 static func is_script_run() -> bool:
 	var loop := Engine.get_main_loop()
-	return loop != null and loop.get_script() != null
+	if loop != null and loop.get_script() != null:
+		return true
+	return _names_a_test_scene(OS.get_cmdline_args())
+
+
+## True when any command-line argument is a scene or script of GUT's addon.
+static func _names_a_test_scene(args: PackedStringArray) -> bool:
+	for arg in args:
+		if arg.begins_with(GUT_ADDON):
+			return true
+	return false
 
 
 func slot_path(slot: int) -> String:

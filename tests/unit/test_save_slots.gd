@@ -176,3 +176,12 @@ func test_summary_uses_singular_for_one_skill_and_one_heart() -> void:
 
 func test_this_run_counts_as_a_script_run() -> void:
 	assert_true(SaveSlots.is_script_run())
+
+
+func test_names_a_test_scene_for_the_gut_editor_panel_scene() -> void:
+	assert_true(SaveSlots._names_a_test_scene(PackedStringArray(["res://addons/gut/gui/run_from_editor.tscn"])))
+
+
+func test_names_no_test_scene_without_args_or_for_the_game_scene() -> void:
+	assert_false(SaveSlots._names_a_test_scene(PackedStringArray()))
+	assert_false(SaveSlots._names_a_test_scene(PackedStringArray(["res://scenes/title.tscn"])))
