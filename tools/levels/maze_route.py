@@ -86,12 +86,14 @@ def _steps(maze, cell, shut, carries):
     cols, rows = maze.size
     for dx, dy in STEPS:
         col, row = cell[0] + dx, cell[1] + dy
+        if not (0 <= col < cols and 0 <= row < rows):
+            continue
         if dy == 1 and maze.at(col, row) == LEDGE:
             if (col, row) not in carries:
                 carries[(col, row)] = hook_carries_down(maze, (col, row))
             if not carries[(col, row)]:
                 continue
-        if 0 <= col < cols and 0 <= row < rows and maze.at(col, row) != ROCK and (col, row) not in shut:
+        if maze.at(col, row) != ROCK and (col, row) not in shut:
             yield (col, row)
 
 

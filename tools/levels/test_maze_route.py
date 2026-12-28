@@ -6,7 +6,7 @@ import unittest
 
 import make_chapter4
 import maze_route
-from maze_grid import parse
+from maze_grid import Maze, parse
 from maze_route import (full_route, horizontal_reversals, off_path_levers, path, reachable, stranded_cells,
                         vertical_reversals)
 
@@ -87,6 +87,13 @@ class PathTest(unittest.TestCase):
     def test_a_ledge_is_walked_along_and_left_off_its_end(self):
         along = parse(["######", "#S...#", "#---.#", "#G...#", "######"])
         self.assertTrue(reachable(along, along.cells("S")[0], along.cells("G")[0], False))
+
+    def test_open_cells_on_the_grid_s_bottom_row_end_the_walk_there(self):
+        # A step down from the bottom row leaves the grid: it is no step, not a look past the last row. (parse insists
+        # on a rock border, so the grid is built as a Maze directly.)
+        open_bottom = Maze(["#####", "#S.G#", "#...#"])
+        self.assertEqual(path(open_bottom, open_bottom.cells("S")[0], open_bottom.cells("G")[0]), [(1, 1), (2, 1), (3, 1)])
+        self.assertTrue(reachable(open_bottom, open_bottom.cells("S")[0], (3, 2), False))
 
 
 class HookThroughLedgeTest(unittest.TestCase):
