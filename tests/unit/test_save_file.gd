@@ -114,3 +114,36 @@ func test_exists_is_true_for_a_backup_alone() -> void:
 	SaveFile.write(PATH, _progress([A, B]))
 	DirAccess.remove_absolute(PATH)
 	assert_true(SaveFile.exists(PATH))
+
+
+func test_write_over_an_unreadable_main_sets_it_aside_and_keeps_the_good_backup() -> void:
+	SaveFile.write(PATH, _progress([A]))
+	SaveFile.write(PATH, _progress([A, B]))
+	_corrupt(PATH)
+	assert_true(SaveFile.write(PATH, _progress([A, C])))
+	assert_true(FileAccess.file_exists(SaveFile.sibling(PATH, "broken")))
+	assert_true(SaveFile.read(PATH, "slot 1").is_cleared(C))
+	var backup := SaveFile.read(SaveFile.sibling(PATH, "backup"), "backup")
+	assert_true(backup.is_cleared(A))
+	assert_false(backup.is_cleared(B))
+
+
+func test_remove_with_an_unreadable_main_keeps_the_backup_as_the_deleted_copy() -> void:
+	SaveFile.write(PATH, _progress([A]))
+	SaveFile.write(PATH, _progress([A, B]))
+	_corrupt(PATH)
+	SaveFile.remove(PATH)
+	assert_false(SaveFile.exists(PATH))
+	assert_true(FileAccess.file_exists(SaveFile.sibling(PATH, "broken")))
+	var deleted := SaveFile.read(SaveFile.sibling(PATH, "deleted"), "deleted")
+	assert_true(deleted.is_cleared(A))
+	assert_false(deleted.is_cleared(B))
+
+
+func test_remove_with_a_missing_main_keeps_the_backup_as_the_deleted_copy() -> void:
+	SaveFile.write(PATH, _progress([A]))
+	SaveFile.write(PATH, _progress([A, B]))
+	DirAccess.remove_absolute(PATH)
+	SaveFile.remove(PATH)
+	assert_false(SaveFile.exists(PATH))
+	assert_true(SaveFile.read(SaveFile.sibling(PATH, "deleted"), "deleted").is_cleared(A))

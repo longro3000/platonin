@@ -25,10 +25,16 @@ static func write(path: String, progress: ChapterProgress) -> bool:
 		DirAccess.remove_absolute(tmp)
 		push_error("could not save progress to %s (error %d)" % [path, err])
 		return false
-	# A main file that can't be read is not worth keeping as the backup over an older good one.
-	if _config(path) != null:
-		_replace(path, sibling(path, "backup"))
-	return _replace(tmp, path)
+	# A main file that can't be read is set aside as the broken copy, so it never replaces an older good backup.
+	if FileAccess.file_exists(path):
+		var aside := "backup" if _config(path) != null else "broken"
+		if not _replace(path, sibling(path, aside)):
+			push_error("could not move %s aside as its %s copy; the new save stays at %s" % [path, aside, tmp])
+			return false
+	if not _replace(tmp, path):
+		push_error("could not move the new save from %s to %s" % [tmp, path])
+		return false
+	return true
 
 
 ## The progress saved at path. A missing file is empty progress without any message. An unreadable one is set aside as
@@ -55,11 +61,19 @@ static func exists(path: String) -> bool:
 	return FileAccess.file_exists(path) or FileAccess.file_exists(sibling(path, "backup"))
 
 
-## Deletes the save but keeps its latest state as the deleted copy, so the slot reads as empty yet can be recovered by hand.
+## Deletes the save but keeps its latest readable state as the deleted copy, so the slot reads as empty yet can be
+## recovered by hand. When the main file is unreadable or missing, the backup is that state and the unreadable main is
+## set aside as the broken copy.
 static func remove(path: String) -> void:
-	if FileAccess.file_exists(path):
+	var backup := sibling(path, "backup")
+	if _config(path) != null:
 		_replace(path, sibling(path, "deleted"))
-	DirAccess.remove_absolute(sibling(path, "backup"))
+		DirAccess.remove_absolute(backup)
+		return
+	if FileAccess.file_exists(path):
+		_replace(path, sibling(path, "broken"))
+	if FileAccess.file_exists(backup):
+		_replace(backup, sibling(path, "deleted"))
 
 
 ## The progress in the file at path, or null when it is missing or unreadable (empty progress instead when or_empty is set).
