@@ -238,6 +238,13 @@ func hook_caught_from() -> Vector2:
 	return _hook_caught_from
 
 
+## The see-through ledge he stood on as the current swing or pull started (he passes through it until that ends), or
+## null when it started off the ground or from anything else. A foe like the Super Guard reads it as the Hook strikes,
+## to tell a Hook thrown from a ledge.
+func hook_through() -> PhysicsBody2D:
+	return _hook_through
+
+
 ## The pose his movement alone shows (idle, run, jump, fall, dash or wall_slide), leaving out attacks and hurt.
 func motion_pose() -> StringName:
 	return PlayerAnimation.pick(velocity, is_on_floor(), &"", is_dashing(), _motion.is_wall_sliding())

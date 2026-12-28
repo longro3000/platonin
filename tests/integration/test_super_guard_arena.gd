@@ -21,6 +21,14 @@ const PAD_FRAMES := [1, 10, 19]
 const KEY_FRAMES := [0, 10, 19]
 ## Frames a catch may take after Up + Hook.
 const CATCH_FRAMES := 20
+## The aims a Hook from the top of a jump is tried with: none (the way he faces), from the side (holding toward the
+## guard) and Down.
+const JUMP_HOOK_AIMS: Array[StringName] = [&"", &"side", &"move_down"]
+const JUMP_HOOK_AIM_NAMES := {&"": "the Hook with no aim", &"side": "a side Hook", &"move_down": "Down + Hook"}
+## How far out from where Hopmaru jumps the guard stands for a Down + Hook from the jump's top, and for a Hook aimed
+## the way he faces: each in the Hook's reach and cone from there.
+const DOWN_HOOK_GAP := 60.0
+const SIDE_HOOK_GAP := 160.0
 ## Frames a swing or a jump may take before it has failed.
 const MOVE_FRAMES := 240
 ## How far out from a plinth's face a jump from the floor beside it starts.
@@ -440,6 +448,102 @@ func test_every_ledge_is_within_down_hook_reach_of_the_floor_below() -> void:
 			elif not over_lower:
 				fail_test("%s: Down + Hook from %s misses the guard below" % [ledge.name, spot])
 		assert_gte(strikes, 2, "%s has room to strike from" % ledge.name)
+
+
+# --- only a Hook thrown from a ledge strikes him ---
+
+func test_a_real_down_hook_from_every_ledge_standing_spot_strikes_him() -> void:
+	# From every standing spot on every ledge whose Down + Hook catches the guard below it (in reach, in the cone and in
+	# sight through the ledge underfoot), a real Down + Hook strikes him for the Hook strike's 2.
+	level.player.learn_skill(&"hook")
+	await _hold_still_for_strikes()
+	var reach := _guard_floor()
+	for ledge in _ledges():
+		var strikes := 0
+		for spot in _standing_spots(ledge):
+			var x := clampf(spot.x, reach.x, reach.y)
+			if _striking_spot_on(ledge, spot, _guard_at(x)):
+				var hp := _guard().health.hp
+				assert_true(await _real_strike({"x": x, "from": spot}), "Down + Hook from %s on %s strikes him at x=%d" % [
+					spot, ledge.name, x])
+				assert_eq(hp - _guard().health.hp, level.player.combat.hook_strike_damage, "for the Hook strike's damage")
+				strikes += 1
+		assert_gte(strikes, 2, "%s has room to strike from" % ledge.name)
+
+
+func test_a_hook_from_the_top_of_a_jump_off_the_floor_or_a_plinth_is_blocked() -> void:
+	# Only a Hook thrown from a ledge strikes him. A full jump from the floor or from either plinth, then the Hook at the
+	# jump's top, with no aim, aimed at him from the side, or aimed Down, pulls Hopmaru onto him and is blocked: his
+	# health stays, and his guard flashes.
+	level.player.learn_skill(&"hook")
+	await _hold_still_for_strikes()
+	var middle := _floor().world_rect().get_center().x
+	var froms := {
+		"the floor": Vector2(middle - 100.0, _floor_top() - STANDING_HEIGHT),
+	}
+	for side in [-1, 1]:
+		var plinth := _plinth(side).world_rect()
+		var edge := plinth.end.x - PLAYER_HALF_WIDTH if side < 0 else plinth.position.x + PLAYER_HALF_WIDTH
+		froms[String(_plinth(side).name)] = Vector2(edge, plinth.position.y - STANDING_HEIGHT)
+	for label in froms:
+		var from: Vector2 = froms[label]
+		var toward := signf(middle - from.x)
+		for aim in JUMP_HOOK_AIMS:
+			var gap := DOWN_HOOK_GAP if aim == &"move_down" else SIDE_HOOK_GAP
+			var result := await _jump_hook(from, from.x + toward * gap, toward, aim)
+			var how := "a jump from %s, then %s at its top" % [label, JUMP_HOOK_AIM_NAMES[aim]]
+			assert_true(result["hooked"], "%s: the Hook catches him" % how)
+			assert_eq(result["damage"], 0, "%s: no damage" % how)
+			assert_gt(result["flash"], 0.0, "%s: his guard flashes" % how)
+
+
+## Whether Down + Hook from spot, standing on ledge, catches the guard standing at guard: in reach and in the cone
+## ahead of every ring, and in sight past everything but ledge.
+func _striking_spot_on(ledge: CrackingLedge, spot: Vector2, guard: Vector2) -> bool:
+	var targets: Array[Vector2] = [guard]
+	for ring in _rings():
+		targets.append(ring.anchor())
+	var picked := HookAim.pick(spot, Vector2.DOWN, targets, _tuning().hook_reach, _tuning().hook_cone_degrees)
+	return picked == 0 and not _blocked(spot, guard, ledge)
+
+
+## Stands Hopmaru at from facing toward (-1 left, 1 right), the guard at guard_x, and jumps full height; at the jump's
+## top he presses the Hook aimed with aim (see JUMP_HOOK_AIMS). Returns {"hooked": the Hook caught him, "damage": the
+## hearts he lost, "flash": his guard's brightest block flash}.
+func _jump_hook(from: Vector2, guard_x: float, toward: float, aim: StringName) -> Dictionary:
+	_release_all()
+	var player := level.player
+	_guard().global_position = _guard_at(guard_x)
+	player.respawn_at(from)
+	await wait_physics_frames(6)
+	var toward_action := &"move_left" if toward < 0.0 else &"move_right"
+	_send(toward_action, true)
+	await wait_physics_frames(1)
+	_send(toward_action, false)
+	await _wait_until(func() -> bool: return player.is_on_floor() and _aura().flash_amount() == 0.0, 1.0)
+	var hp := _guard().health.hp
+	var hooks := [0]
+	var count := func() -> void: hooks[0] += 1
+	player.hooked.connect(count)
+	_send(&"jump", true)
+	await wait_physics_frames(2)
+	await _wait_until(func() -> bool: return player.velocity.y >= 0.0, 1.0)
+	if aim == &"side":
+		_send(toward_action, true)
+	elif aim != &"":
+		_send(aim, true)
+	_send(&"hook", true)
+	var flash := 0.0
+	for frame in CATCH_FRAMES + 40:
+		await wait_physics_frames(1)
+		flash = maxf(flash, _aura().flash_amount())
+	player.hooked.disconnect(count)
+	_release_all()
+	return {"hooked": hooks[0] == 1, "damage": hp - _guard().health.hp, "flash": flash}
+
+
+func _aura() -> GuardAura:
+	return _guard().get_node("GuardAura") as GuardAura
 
 
 func test_every_real_strike_leaves_him_out_from_under_the_ledges_with_a_ring_in_reach() -> void:

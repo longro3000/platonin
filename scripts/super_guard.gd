@@ -59,7 +59,7 @@ func is_defeated() -> bool:
 	return brain.state == SuperGuardBrain.State.DEFEATED
 
 
-## The global y of his helmet's top: a Hook caught from higher than this strikes him from above.
+## The global y of his helmet's top: a Hook thrown from a ledge higher than this strikes him from above.
 func helmet_top() -> float:
 	return global_position.y - HELMET_TOP
 
@@ -99,9 +99,9 @@ func take_hit(damage: int, from_direction: float = 0.0) -> void:
 	take_strike(damage, from_direction, &"shuriken")
 
 
-## Called by his SuperGuardHurtbox with the kind of attack and whether a Hook caught him from above his helmet. His
-## armor (SuperGuardRules) blocks what it can with a flash of his guard; a shuriken chips shuriken_damage; a Hook from
-## above lands in full and staggers him.
+## Called by his SuperGuardHurtbox with the kind of attack and whether a Hook thrown from a ledge above his helmet
+## caught him. His armor (SuperGuardRules) blocks what it can with a flash of his guard; a shuriken chips
+## shuriken_damage; a Hook from above lands in full and staggers him.
 func take_strike(damage: int, from_direction: float, kind: StringName, hook_from_above: bool = false) -> void:
 	if is_defeated():
 		return
