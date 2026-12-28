@@ -9,7 +9,7 @@ godot --path .            # run the game
 godot -e --path .         # open in the editor
 ```
 
-The game opens on the **chapter map** (see below). Pick a level there to play it.
+The game opens on the **slot screen** (see Save slots), then the **chapter map** (see below). Pick a level there to play it.
 
 Controls: Arrows or A/D to move, Space/W/Up to jump (hold for higher; press it against a wall to wall jump),
 Z/L to dash. C/J swings the katana, X/K throws a shuriken. Both attack in the direction Hopmaru faces. Once the
@@ -214,9 +214,31 @@ replay. The road is lit gold up to the furthest cleared level and dashed beyond 
 - Reaching a level's torii gate shows "Level complete!" (or "Chapter complete!" on 1-6), saves the level as
   cleared, and after a short pause (`advance_delay`, 1.5s) returns to the map. There the newly opened stretch of
   road lights up and Hopmaru walks on to the next level.
-- Progress (cleared levels, found secret hearts and learned skills) is saved to `user://progress.cfg` the moment it
-  changes (`scripts/progress_store.gd`, the
-  `Progress` autoload). Tests use their own save files, never this one.
+- Progress (cleared levels, found secret hearts and learned skills) is saved the moment it changes, into the slot
+  being played (see Save slots; `scripts/progress_store.gd`, the `Progress` autoload).
+- The map key (M, Esc or pad Start) goes back to the slot screen.
+
+## Save slots
+
+The game starts on a slot screen (`scenes/title.tscn`) with three slots, so a friend can start their own run
+while yours stays as it is. Up/Down moves the cursor, Space, Enter or pad A plays the slot (a click works too).
+An empty slot starts a new game; a used one continues it on its current chapter. Each used slot's line shows its
+chapter, levels cleared, skills and secret hearts. The cursor starts on the slot played last.
+
+- **Deleting:** hold reset (R, or pad View) on a used slot for 2 seconds; letting go early cancels. The save is not
+  destroyed: it is kept as `slot_N.deleted.cfg`.
+- **Where saves live:** in the `saves/` folder under Godot's user folder for the game (on macOS,
+  `~/Library/Application Support/Godot/app_userdata/Cube Hopper/`). Each slot has `slot_N.cfg`, plus
+  `slot_N.backup.cfg` (the version before the last save), `slot_N.deleted.cfg` (the latest delete) and
+  `slot_N.broken.cfg` (a save that could not be read, set aside). `slots.cfg` remembers the slot played last.
+- **Safe writes:** a save is written to a temporary file, read back to check it, and only then swapped in, so a crash
+  mid-save leaves a readable save. A save that can't be read falls back to the slot's backup.
+- **Restoring by hand:** quit the game, then in `saves/` rename `slot_N.deleted.cfg` back to `slot_N.cfg` to undo a
+  delete (or `slot_N.backup.cfg` to `slot_N.cfg` if the main file is broken).
+- **Older save:** the first time the game runs with slots, a `progress.cfg` from before them moves into Slot 1. The
+  original is kept as `progress.migrated.cfg`.
+- **Tests never touch your saves:** any run started with a script (`godot -s ...`, GUT, every e2e test) or on one of
+  GUT's own scenes (its editor panel) keeps its slots under `test_saves/` instead of `saves/`.
 
 ## Chapter 1: Dusk Over the Village
 
@@ -628,6 +650,11 @@ screen shake, and a fade-out on defeat.
   wall-jump climb, a breakable wall and a guard pack, and waits at a gate only while its lever is pulled
 - `tests/e2e/dive_strike.gd` — Down + C in the air must spin before the skill is learned; once learned, S + C in the
   air must plunge straight down at full speed onto the training dummy and land
+- `tests/e2e/save_slots.gd` — boots the slot screen with Slot 1 seeded, starts a new game in empty Slot 2 with real
+  input, clears 1-1 with RouteBot, goes back with the map key; Slot 2 must read 1 cleared, Slot 3 empty, and Slot 1's
+  file must be byte-identical
+- `tests/e2e/script_run_saves.gd` — a `-s` run that never redirects `Progress` must save under `user://test_saves/` and
+  must not create `user://saves/`
 - `tests/e2e/reset_level.gd` — the bot defeats the archer, presses R, then clicks the HUD reset button; each reset must bring back a fresh level
 
 ## Art
