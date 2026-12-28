@@ -31,9 +31,19 @@ var _held_moves: Dictionary = {}
 
 
 func _ready() -> void:
-	selected = Progress.slots.last_played()
+	selected = _store().slots.last_played()
 	_deaf_left = input_grace
 	_refresh()
+
+
+## The Progress autoload, looked up by path so a headless `-s` script can compile this one.
+func _store() -> ProgressStore:
+	return ProgressStore.of(self)
+
+
+## The Controls autoload, looked up by path for the same reason.
+func _controls() -> ControlPrompts:
+	return get_node("/root/Controls")
 
 
 func _process(delta: float) -> void:
@@ -41,7 +51,7 @@ func _process(delta: float) -> void:
 	if _held_for > 0.0:
 		_held_for += delta
 		if _held_for >= DELETE_HOLD:
-			Progress.slots.delete(selected)
+			_store().slots.delete(selected)
 			_held_for = -1.0
 		_refresh()
 
@@ -52,10 +62,10 @@ func slot_lines() -> Array[String]:
 	var lines: Array[String] = []
 	for slot in range(1, SaveSlots.COUNT + 1):
 		if slot == selected and _held_for > 0.0:
-			lines.append(Controls.fill("Hold {reset} to delete Slot %d" % slot))
+			lines.append(_controls().fill("Hold {reset} to delete Slot %d" % slot))
 			continue
 		var marker := "> " if slot == selected else "  "
-		lines.append("%sSlot %d   %s" % [marker, slot, Progress.slots.summary(slot, campaign)])
+		lines.append("%sSlot %d   %s" % [marker, slot, _store().slots.summary(slot, campaign)])
 	return lines
 
 
@@ -104,7 +114,7 @@ func _move_to(slot: int) -> void:
 
 ## Starts the delete hold, on a used slot only.
 func _start_hold() -> void:
-	if _held_for == 0.0 and Progress.slots.is_used(selected):
+	if _held_for == 0.0 and _store().slots.is_used(selected):
 		_held_for = 0.001
 		_refresh()
 
@@ -134,9 +144,9 @@ func _play(slot: int) -> void:
 
 
 func _swap_in_map(slot: int) -> void:
-	Progress.use_slot(slot)
+	_store().use_slot(slot)
 	var map: ChapterMap = load(map_scene).instantiate()
 	map.campaign = campaign
-	map.chapter = Progress.progress.current_chapter(campaign)
+	map.chapter = _store().progress.current_chapter(campaign)
 	SceneSwap.replace(self, map)
 	slot_started.emit(map)
