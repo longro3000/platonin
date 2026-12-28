@@ -5,6 +5,7 @@ extends GutTest
 const PATH := "user://test_progress_store.cfg"
 const A := "res://scenes/a.tscn"
 const B := "res://scenes/b.tscn"
+const STORE_SLOTS := "user://test_store_slots/"
 
 
 func before_each() -> void:
@@ -16,6 +17,9 @@ func after_all() -> void:
 
 
 func _remove_files() -> void:
+	DirAccess.make_dir_recursive_absolute(STORE_SLOTS)
+	for file in DirAccess.get_files_at(STORE_SLOTS):
+		DirAccess.remove_absolute(STORE_SLOTS + file)
 	DirAccess.remove_absolute(PATH)
 	for tag in ["tmp", "backup", "broken", "deleted"]:
 		DirAccess.remove_absolute(SaveFile.sibling(PATH, tag))
@@ -72,7 +76,37 @@ func test_the_game_keeps_progress_in_the_progress_autoload() -> void:
 
 
 func test_tests_never_touch_the_players_save_file() -> void:
-	assert_ne(Progress.save_path, ProgressStore.PLAYER_SAVE)
+	assert_eq(Progress.slots.root, SaveSlots.SCRIPT_RUN_ROOT)
+	assert_false(Progress.save_path.begins_with(SaveSlots.PLAYER_ROOT))
+	assert_ne(Progress.save_path, SaveSlots.LEGACY_SAVE)
+
+
+func test_a_store_with_no_slot_played_saves_into_slot_1() -> void:
+	var store := ProgressStore.new()
+	store.slots = SaveSlots.new(STORE_SLOTS)
+	store.use_slot(store.slots.last_played())
+	add_child_autofree(store)
+	store.mark_cleared(A)
+	assert_true(FileAccess.file_exists(STORE_SLOTS + "slot_1.cfg"))
+	assert_eq(store.active_slot(), 1)
+
+
+func test_use_slot_switches_progress_and_remembers_it() -> void:
+	var store := ProgressStore.new()
+	store.slots = SaveSlots.new(STORE_SLOTS)
+	add_child_autofree(store)
+	store.use_slot(2)
+	store.mark_cleared(A)
+	store.use_slot(3)
+	assert_false(store.progress.is_cleared(A))
+	assert_eq(store.slots.last_played(), 3)
+	assert_eq(store.active_slot(), 3)
+	store.use_slot(2)
+	assert_true(store.progress.is_cleared(A))
+
+
+func test_use_file_leaves_no_slot_active() -> void:
+	assert_eq(_store().active_slot(), 0)
 
 
 func test_a_found_secret_heart_is_saved_right_away() -> void:

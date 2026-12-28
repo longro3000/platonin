@@ -1,14 +1,16 @@
-# ABOUTME: Keeps the player's cleared levels, secret hearts and learned skills in a save file (user://progress.cfg),
+# ABOUTME: Keeps the player's cleared levels, secret hearts and learned skills in the active save slot's file,
 # ABOUTME: saving after every change through SaveFile's backups, and the extra foes lost runs add while retrying a level (kept in memory only).
-# Runs as the Progress autoload (found with ProgressStore.of); tests point it at their own file with use_file().
+# Runs as the Progress autoload (found with ProgressStore.of). A script run (every test and probe) keeps its slots apart from the
+# player's (see SaveSlots.is_script_run); tests can also point it at their own file with use_file().
 class_name ProgressStore
 extends Node
 
-const PLAYER_SAVE := "user://progress.cfg"
 const AUTOLOAD_PATH := "/root/Progress"
 
-var save_path: String = PLAYER_SAVE
+var save_path: String = ""
+var slots: SaveSlots
 var progress := ChapterProgress.new()
+var _slot := 0
 
 
 ## The game's Progress autoload. Game scripts look it up by path instead of by its global name, because a
@@ -17,12 +19,32 @@ static func of(node: Node) -> ProgressStore:
 	return node.get_node(AUTOLOAD_PATH)
 
 
+## Starts on the slot played last (Slot 1 when none was), so a level launched directly saves where the player left off.
+## A save made before slots existed moves into Slot 1 first, but never in a script run.
 func _init() -> void:
-	_load()
+	var script_run := SaveSlots.is_script_run()
+	slots = SaveSlots.new(SaveSlots.SCRIPT_RUN_ROOT if script_run else SaveSlots.PLAYER_ROOT)
+	if not script_run:
+		slots.migrate_from(SaveSlots.LEGACY_SAVE)
+	use_slot(slots.last_played())
+
+
+## Switches to a save slot (1 to SaveSlots.COUNT), loads it and remembers it as the slot played last.
+func use_slot(slot: int) -> void:
+	_slot = slot
+	save_path = slots.slot_path(slot)
+	progress = slots.load_slot(slot)
+	slots.set_last_played(slot)
+
+
+## The slot in use, or 0 after use_file.
+func active_slot() -> int:
+	return _slot
 
 
 ## Switches to another save file and loads it, or starts it empty when fresh is set.
 func use_file(path: String, fresh: bool = false) -> void:
+	_slot = 0
 	save_path = path
 	if fresh:
 		clear()
