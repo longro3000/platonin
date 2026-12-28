@@ -292,8 +292,8 @@ Hook). A spec may also carry `hints`: `(col, row, template)` control-text labels
 ### The Super Guard (4-8 The Jailer's Pit)
 
 A semi-boss in a tall, lit pit with five ledges (four breakable; the highest never breaks), a spear charge and the
-monk's block. His helmet blocks the Dive Strike, so Hopmaru hurts him with the Hook from above: only a Down + Hook
-thrown standing on a ledge strikes him, and a Hook thrown from the floor, a plinth or the top of a jump is blocked.
+monk's block. His helmet blocks the Dive Strike, so Hopmaru hurts him with the Hook from above: only a Hook thrown
+standing on a ledge strikes him (Down + Hook is the usual one), and a Hook thrown from the floor, a plinth or the top of a jump is blocked.
 He gets back up by Up + Hook in the strike's bounce, or from the floor by jumping and then pressing Up + Hook. He has
 16 HP, a second phase at half health, and about a 1s stagger per Hook strike. **He wakes from every stagger into a charge** at the wall of Hopmaru's ledge (or at
 Hopmaru on the floor), so a quick Hook loop cannot stun-lock him; a strike during the wake-up still does damage but
