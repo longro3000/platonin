@@ -156,18 +156,18 @@ func _swing_out(catch_floor: Platform, ring: HookRing, low_step: Platform) -> Di
 ## the flight), or {} when the Hook didn't catch.
 func _swing_from(spot: Vector2, ring: HookRing, toward: float, release: float) -> Dictionary:
 	await _stand_at(spot, false)
-	_send(&"move_up", true)
-	_send(&"hook", true)
+	RealInput.send(&"move_up", true)
+	RealInput.send(&"hook", true)
 	await physics_frame
-	_send(&"hook", false)
+	RealInput.send(&"hook", false)
 	await physics_frame
 	if not _player.is_swinging():
 		_release_all()
 		for i in HOOK_BUFFER_FRAMES:
 			await physics_frame
 		return {}
-	_send(&"move_up", false)
-	_send(&"move_left" if toward < 0.0 else &"move_right", true)
+	RealInput.send(&"move_up", false)
+	RealInput.send(&"move_left" if toward < 0.0 else &"move_right", true)
 	var released := false
 	var top := INF
 	for frame in 300:
@@ -175,7 +175,7 @@ func _swing_from(spot: Vector2, ring: HookRing, toward: float, release: float) -
 		if _player.is_swinging():
 			var offset := _player.global_position - ring.anchor()
 			if not released and rad_to_deg(atan2(offset.x * toward, offset.y)) >= release and _player.velocity.x * toward > 0.0:
-				_send(&"jump", true)
+				RealInput.send(&"jump", true)
 				released = true
 		elif released:
 			top = minf(top, _player.global_position.y)
@@ -207,27 +207,27 @@ func _kick_off_wall(foot: Vector2, toward: float, on_guard: bool) -> bool:
 func _kick_chain(foot: Vector2, toward: float, on_guard: bool, kicks: int, kick: int, delay: int, steer: float) -> bool:
 	await _stand_at(foot, on_guard)
 	_hold(toward)
-	_send(&"jump", true)
+	RealInput.send(&"jump", true)
 	var done := 0
 	var dash_at := -1
 	var waiting := false
 	for frame in range(1, CHAIN_FRAMES):
 		var touching := _player.wall_side() != 0.0 and not _player.is_on_floor()
 		if frame == kick - 1:
-			_send(&"jump", false)
+			RealInput.send(&"jump", false)
 		if frame == kick or (waiting and touching):
-			_send(&"jump", true)
+			RealInput.send(&"jump", true)
 			done += 1
 			waiting = false
 			dash_at = frame + delay
 			if done == kicks:
 				_hold(steer)
 		elif frame == dash_at - 1:
-			_send(&"jump", false)
+			RealInput.send(&"jump", false)
 		elif frame == dash_at:
-			_send(&"dash", true)
+			RealInput.send(&"dash", true)
 		elif frame == dash_at + 1:
-			_send(&"dash", false)
+			RealInput.send(&"dash", false)
 			waiting = done < kicks
 		await physics_frame
 		if _escaped():
@@ -242,8 +242,8 @@ func _kick_chain(foot: Vector2, toward: float, on_guard: bool, kicks: int, kick:
 
 ## Holds the move key the given way (and lets go of the other).
 func _hold(way: float) -> void:
-	_send(&"move_left", way < 0.0)
-	_send(&"move_right", way > 0.0)
+	RealInput.send(&"move_left", way < 0.0)
+	RealInput.send(&"move_right", way > 0.0)
 
 
 ## At the spot (on a guard's head there, when on_guard), dashes outward, jumps (a dash jump) and air dashes on, for every
@@ -253,19 +253,19 @@ func _leap(spot: Vector2, toward: float, on_guard: bool) -> bool:
 		for dash in LEAP_DASH_FRAMES:
 			await _stand_at(spot, on_guard)
 			var move := &"move_left" if toward < 0.0 else &"move_right"
-			_send(move, true)
-			_send(&"dash", true)
+			RealInput.send(move, true)
+			RealInput.send(&"dash", true)
 			for frame in range(1, dash + FOLLOW_FRAMES):
 				if frame == 1:
-					_send(&"dash", false)
+					RealInput.send(&"dash", false)
 				if frame == jump:
-					_send(&"jump", true)
+					RealInput.send(&"jump", true)
 				elif frame == dash - 1:
-					_send(&"jump", false)
+					RealInput.send(&"jump", false)
 				elif frame == dash:
-					_send(&"dash", true)
+					RealInput.send(&"dash", true)
 				elif frame == dash + 1:
-					_send(&"dash", false)
+					RealInput.send(&"dash", false)
 				await physics_frame
 				if _escaped():
 					return _fail("leapt from x %.0f (guard %s, jump frame %d, air dash frame %d) and stood on %s" % [
@@ -330,16 +330,8 @@ func _wall_x(from: Vector2, way: float) -> float:
 	return hit.position.x
 
 
-func _send(action: StringName, pressed: bool) -> void:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = pressed
-	Input.parse_input_event(event)
-
-
 func _release_all() -> void:
-	for action in [&"move_left", &"move_right", &"move_up", &"jump", &"dash", &"hook"]:
-		_send(action, false)
+	RealInput.release([&"move_left", &"move_right", &"move_up", &"jump", &"dash", &"hook"])
 
 
 func _fail(message: String) -> bool:

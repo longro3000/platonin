@@ -50,7 +50,7 @@ func _initialize() -> void:
 		return
 	for earlier in campaign.chapters.slice(0, campaign.chapters.find(chapter)):
 		if earlier.boss_level != "":
-			_progress.learn_skill(_boss_skill(earlier.boss_level))
+			_progress.learn_skill(BossLevels.skill(earlier.boss_level))
 	for i in RAGE:
 		_progress.add_extra_foe(_boss_path, 10)
 	_skills_known_before = _progress.progress.skills().size()
@@ -165,16 +165,6 @@ func _friend_checks() -> Dictionary:
 		"Kasumi follows Hopmaru": kasumi.is_following(),
 		"Kasumi followed him to the goal (within %.0f px of it)" % KASUMI_NEAR: near <= KASUMI_NEAR,
 	}
-
-
-## The skill the boss of a boss level teaches: the level is instantiated (not added to the tree) to read its boss's tuning.
-func _boss_skill(boss_level: String) -> StringName:
-	var level: Node = load(boss_level).instantiate()
-	var skill := &""
-	for boss: Boss in level.find_children("*", "Boss", true, false):
-		skill = boss.tuning.skill
-	level.free()
-	return skill
 
 
 func _boss_hp() -> String:

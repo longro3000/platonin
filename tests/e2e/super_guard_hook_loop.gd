@@ -242,8 +242,8 @@ func _strike(spot: Vector2, gx: float) -> bool:
 	_player.respawn_at(spot)
 	await _frames(6)
 	var hp := _guard.health.hp
-	_send(&"move_down", true)
-	_send(&"hook", true)
+	RealInput.send(&"move_down", true)
+	RealInput.send(&"hook", true)
 	for f in STRIKE_FRAMES:
 		await _frames(1)
 		if _guard.health.hp < hp:
@@ -261,8 +261,8 @@ func _bounce_swing(spot: Vector2, gx: float, delay: int, release: float) -> Stri
 	await _frames(delay)
 	if _player.is_on_floor():
 		return "landed before the press"
-	_send(&"move_up", true)
-	_send(&"hook", true)
+	RealInput.send(&"move_up", true)
+	RealInput.send(&"hook", true)
 	return await _swing(release)
 
 
@@ -271,12 +271,12 @@ func _bounce_swing(spot: Vector2, gx: float, delay: int, release: float) -> Stri
 func _landed_swing(spot: Vector2, gx: float, k: int, keyboard: bool, release: float) -> String:
 	if (await _landing_after_strike(spot, gx)).is_empty():
 		return "no landing"
-	_send(&"jump", true)
+	RealInput.send(&"jump", true)
 	if keyboard:
-		_send(&"move_up", true)
+		RealInput.send(&"move_up", true)
 	await _frames(k)
-	_send(&"move_up", true)
-	_send(&"hook", true)
+	RealInput.send(&"move_up", true)
+	RealInput.send(&"hook", true)
 	return await _swing(release)
 
 
@@ -290,16 +290,16 @@ func _swing(release: float) -> String:
 		if _player.is_swinging():
 			caught = true
 			break
-	_send(&"hook", false)
-	_send(&"jump", false)
+	RealInput.send(&"hook", false)
+	RealInput.send(&"jump", false)
 	if not caught:
 		_release_all()
 		await _frames(30)
 		return "no catch"
 	var ring := _player.hooked_ring()
 	var toward := -1.0 if ring.anchor().x < _floor().world_rect().get_center().x else 1.0
-	_send(&"move_up", false)
-	_send(&"move_left" if toward < 0.0 else &"move_right", true)
+	RealInput.send(&"move_up", false)
+	RealInput.send(&"move_left" if toward < 0.0 else &"move_right", true)
 	var released := false
 	var flight: Array[Vector2] = []
 	for f in SWING_FRAMES:
@@ -310,7 +310,7 @@ func _swing(release: float) -> String:
 			var offset := _player.global_position - ring.anchor()
 			var angle := rad_to_deg(atan2(offset.x * toward, offset.y))
 			if not released and angle >= release and _player.velocity.x * toward > 0.0:
-				_send(&"jump", true)
+				RealInput.send(&"jump", true)
 				released = true
 		elif _player.is_on_floor():
 			_release_all()
@@ -403,16 +403,8 @@ func _frames(count: int) -> void:
 		await physics_frame
 
 
-func _send(action: StringName, pressed: bool) -> void:
-	var event := InputEventAction.new()
-	event.action = action
-	event.pressed = pressed
-	Input.parse_input_event(event)
-
-
 func _release_all() -> void:
-	for action in ACTIONS:
-		_send(action, false)
+	RealInput.release(ACTIONS)
 
 
 ## Reports a failure. Returns true when the run should stop (always, unless surveying).

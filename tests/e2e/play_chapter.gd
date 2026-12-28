@@ -52,7 +52,7 @@ func _initialize() -> void:
 			for path in chapter.levels:
 				_progress.mark_cleared(path)
 			if chapter.boss_level != "":
-				var skill := _boss_skill(chapter.boss_level)
+				var skill := BossLevels.skill(chapter.boss_level)
 				if skill == &"":
 					_fail("no boss skill found in %s" % chapter.boss_level)
 					return
@@ -65,16 +65,6 @@ func _initialize() -> void:
 	current_scene = _map
 	# The map picks its chapter when it is ready (after this frame); until the bot walks on, it is the one before.
 	_chapter = earlier if earlier else _target
-
-
-## The skill the boss of a boss level teaches: the level is instantiated (not added to the tree) to read its boss's tuning.
-func _boss_skill(boss_level: String) -> StringName:
-	var level: Node = load(boss_level).instantiate()
-	var skill := &""
-	for boss: Boss in level.find_children("*", "Boss", true, false):
-		skill = boss.tuning.skill
-	level.free()
-	return skill
 
 
 func _show_map(map: ChapterMap) -> void:
