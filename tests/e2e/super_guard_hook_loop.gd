@@ -21,13 +21,16 @@ const LAST_FRAME := 20
 const MIN_WINDOW := 10
 ## Landing spots closer together than this share one timing sweep (the one nearest each step and both ends are kept).
 const LANDING_STEP := 4.0
+## Every standing ledge must land at least this many real strikes in a sweep (the fewest, LedgeLeftLow's, is 10), so
+## one wall's strikes can't quietly stop.
+const MIN_STRIKES_PER_LEDGE := 8
 ## Frames a strike, a fall, a catch and a swing may each take before they have failed.
 const STRIKE_FRAMES := 60
 const FALL_FRAMES := 120
 const CATCH_FRAMES := 20
 const SWING_FRAMES := 300
-## Every attempt together takes far fewer frames than this.
-const MAX_FRAMES := 6000000
+## A hang guard: every attempt together takes about 1,045,000 frames.
+const MAX_FRAMES := 1500000
 ## Hopmaru's feet are this far below his middle, and his body reaches this far either side of it.
 const STANDING := 16.0
 const HALF_WIDTH := 16.0
@@ -98,7 +101,8 @@ func _run() -> void:
 	if _problems > 0:
 		_fail("%d problems (survey)" % _problems)
 		return
-	print("E2E PASS: 4-8's Hook loop holds from every real strike (%d attempts)" % _trials)
+	print("E2E PASS: 4-8's Hook loop holds from every real strike (%d attempts in %d frames)" % [
+		_trials, Engine.get_physics_frames()])
 	quit(0)
 
 
@@ -115,11 +119,14 @@ func _sweep(label: String, last_ledge: bool) -> void:
 	_early_landings = 0
 	var strikes: Array[Dictionary] = []
 	for ledge in standing:
+		var from_ledge := 0
 		for spot in _standing_spots(ledge):
 			for gx in _guard_xs():
+				# Not every spot reaches every guard x: those strikes miss, and the count per ledge below is checked.
 				var landing := await _landing_after_strike(spot, gx)
 				if landing.is_empty():
 					continue
+				from_ledge += 1
 				landing["spot"] = spot
 				landing["gx"] = gx
 				strikes.append(landing)
@@ -129,6 +136,10 @@ func _sweep(label: String, last_ledge: bool) -> void:
 						if not _lands(result, top) and _problem("%s: strike from %s onto the guard at x=%d, Up + Hook %d frames into the bounce, let go at %.0f deg: %s" % [
 								label, spot, gx, delay, release, result]):
 							return
+		print("E2E %s: %d real strikes from %s" % [label, from_ledge, ledge.name])
+		if from_ledge < MIN_STRIKES_PER_LEDGE and _problem("%s: only %d real strikes landed from %s (at least %d must)" % [
+				label, from_ledge, ledge.name, MIN_STRIKES_PER_LEDGE]):
+			return
 	if strikes.is_empty():
 		_fail("%s: no strike landed" % label)
 		return
@@ -195,7 +206,8 @@ func _lands(result: String, top: CrackingLedge) -> bool:
 func _landing_samples(strikes: Array[Dictionary]) -> Array[Dictionary]:
 	var picked: Array[Dictionary] = []
 	for side in [-1, 1]:
-		var group := strikes.filter(func(s): return signf(s["at"].x - 1120.0) == side)
+		var middle := _floor().world_rect().get_center().x
+		var group := strikes.filter(func(s): return signf(s["at"].x - middle) == side)
 		if group.is_empty():
 			continue
 		group.sort_custom(func(a, b): return a["at"].x < b["at"].x)
