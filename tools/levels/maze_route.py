@@ -108,20 +108,28 @@ def _jumpable(maze, col, row) -> bool:
         return True
     if len(below) == 2 and below[1] in STANDS_ON:
         return True
-    # A narrow walled shaft under it: wall jumps climb to the slab.
+    # A narrow walled shaft under it, or under one open row beneath it: wall jumps climb to the slab.
+    if _shaft_rows(maze, col, row + 1) >= SHAFT_ROWS:
+        return True
+    return bool(below) and below[0] not in KICKS_OFF and _shaft_rows(maze, col, row + 2) >= SHAFT_ROWS
+
+
+def _shaft_rows(maze, col, top) -> int:
+    """How many rows straight down from (col, top) are open and narrow, walled on both sides (see _narrow)."""
+    _cols, rows = maze.size
     walled = 0
-    y = row + 1
+    y = top
     while y < rows and maze.at(col, y) not in STANDS_ON + KICKS_OFF and _narrow(maze, col, y):
         walled += 1
         y += 1
-    return walled >= SHAFT_ROWS
+    return walled
 
 
 def jumpable_ledges(maze) -> list:
     """The one-way ledge cells Hopmaru reaches from below, so he jumps up through what looks like a floor: those with a
     floor under their cell, or one open cell and then a floor (his jump of about 105px), and those over a shaft at most
-    SHAFT_WIDTH cells wide, walled on both sides for at least SHAFT_ROWS rows straight down from under the ledge (wall
-    jumps). In reading order."""
+    SHAFT_WIDTH cells wide, walled on both sides for at least SHAFT_ROWS rows straight down from under the ledge or from
+    one open row under it (wall jumps). In reading order."""
     return [cell for cell in maze.cells(LEDGE) if _jumpable(maze, *cell)]
 
 

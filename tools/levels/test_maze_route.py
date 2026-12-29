@@ -165,6 +165,25 @@ class JumpableLedgeTest(unittest.TestCase):
                        "########"])
         self.assertEqual(maze_route.jumpable_ledges(shaft), [(3, 2), (4, 2)])
 
+    def test_a_narrow_shaft_walled_from_a_row_under_the_ledge_reaches_it(self):
+        # The shaft's walls start one row under the ledge, with a wider open row between: wall jumps up the shaft carry
+        # him into that row and on up to the slab.
+        widening = parse(["#########", "#.......#", "##.--..##", "##.....##", "###..####", "###..####", "###..####",
+                          "#S......#", "#########"])
+        self.assertEqual(maze_route.jumpable_ledges(widening), [(3, 2), (4, 2)])
+
+    def test_a_one_wide_shaft_under_a_ledge_reaches_it(self):
+        # A shaft a single cell wide, walled from a row under the ledge: wall jumps climb it as they do a wider one.
+        one_wide = parse(["#######", "#.....#", "#.-...#", "#.....#", "##.####", "##.####", "##.####", "#S....#",
+                          "#######"])
+        self.assertEqual(maze_route.jumpable_ledges(one_wide), [(2, 2)])
+
+    def test_a_shaft_whose_walls_start_two_rows_under_the_ledge_is_no_climb(self):
+        # Two wide open rows between the slab and the shaft's walls: past the walls' top there is nothing left to kick.
+        gap = parse(["#########", "#.......#", "##.--..##", "##.....##", "##.....##", "###..####", "###..####",
+                     "###..####", "#S......#", "#########"])
+        self.assertEqual(maze_route.jumpable_ledges(gap), [])
+
     def test_a_ledge_high_over_an_open_floor_cannot_be_reached(self):
         # Two open cells under the ledge and no shaft walls: no jump reaches the slab and no wall is there to kick off.
         high = parse(["#########", "#.......#", "#..---..#", "#.......#", "#.......#", "#S......#", "#########"])
