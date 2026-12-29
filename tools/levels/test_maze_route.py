@@ -1,5 +1,5 @@
 # ABOUTME: Unit tests for maze_route (reachability, shortest paths, the full route through the levers, reversals,
-# ABOUTME: off-path levers, the Hook down through a ledge) and the deep-maze rules every "deep" chapter 4 spec obeys.
+# ABOUTME: off-path levers, the Hook down a ledge, ledges jumped up through) and the rules chapter 4's grid levels obey.
 import os
 import re
 import unittest
@@ -48,6 +48,14 @@ class ReachableTest(unittest.TestCase):
         start = IN_ORDER.cells("S")[0]
         self.assertTrue(reachable(IN_ORDER, start, IN_ORDER.cells("L")[0], gates_shut=True))
         self.assertFalse(reachable(IN_ORDER, start, IN_ORDER.cells("L")[1], gates_shut=True))
+
+    def test_the_gates_of_pulled_levers_stand_open_while_the_rest_stay_shut(self):
+        # One corridor through both gates: the goal is reached only with both open.
+        corridor = parse(["#########", "#SLIL.IG#", "#########"])
+        start, goal = corridor.cells("S")[0], corridor.cells("G")[0]
+        self.assertTrue(reachable(corridor, start, goal, gates_shut=True, opened=[0, 1]))
+        self.assertFalse(reachable(corridor, start, goal, gates_shut=True, opened=[0]))
+        self.assertFalse(reachable(corridor, start, goal, gates_shut=True, opened=[1]))
 
 
 class PathTest(unittest.TestCase):
@@ -137,6 +145,43 @@ class HookThroughLedgeTest(unittest.TestCase):
             self.assertEqual(float(shipped.group(1)), value, name)
 
 
+class JumpableLedgeTest(unittest.TestCase):
+    """A one-way ledge Hopmaru can reach from below: he would jump up through what looks like a floor."""
+
+    def test_a_ledge_one_cell_over_a_floor_can_be_jumped_through(self):
+        # One open cell under the ledge, then rock: a jump from the rock passes up through the slab.
+        over_a_floor = parse(["#######", "#.....#", "#.---.#", "#S....#", "#######"])
+        self.assertEqual(maze_route.jumpable_ledges(over_a_floor), [(2, 2), (3, 2), (4, 2)])
+
+    def test_a_ledge_straight_over_rock_can_be_jumped_through(self):
+        # Rock right under the ledge's cell: he stands just under the slab.
+        on_rock = parse(["#######", "#.....#", "#.--..#", "#.##S.#", "#######"])
+        self.assertEqual(maze_route.jumpable_ledges(on_rock), [(2, 2), (3, 2)])
+
+    def test_a_ledge_over_a_narrow_walled_shaft_can_be_reached_by_wall_jumps(self):
+        # A shaft two cells wide, walled on both sides all the way down: wall jumps climb to the slab. A breakable wall
+        # in a side is as solid as rock until it breaks.
+        shaft = parse(["########", "#......#", "###--###", "###..###", "###..B.#", "###....#", "#S.....#",
+                       "########"])
+        self.assertEqual(maze_route.jumpable_ledges(shaft), [(3, 2), (4, 2)])
+
+    def test_a_ledge_high_over_an_open_floor_cannot_be_reached(self):
+        # Two open cells under the ledge and no shaft walls: no jump reaches the slab and no wall is there to kick off.
+        high = parse(["#########", "#.......#", "#..---..#", "#.......#", "#.......#", "#S......#", "#########"])
+        self.assertEqual(maze_route.jumpable_ledges(high), [])
+
+    def test_a_shaft_one_row_deep_under_a_ledge_is_no_climb(self):
+        # Walled for a single row, then open: the walls end before he could kick his way up them.
+        short = parse(["#########", "#.......#", "###--####", "###..####", "#.......#", "#.......#", "#S......#",
+                       "#########"])
+        self.assertEqual(maze_route.jumpable_ledges(short), [])
+
+    def test_a_solid_floor_with_a_hole_has_no_jumpable_ledge(self):
+        # A climb topped by an open hole in solid rock: nothing to jump up through.
+        holed = parse(["########", "#......#", "###..###", "###..###", "###..###", "#S.....#", "########"])
+        self.assertEqual(maze_route.jumpable_ledges(holed), [])
+
+
 class StrandedTest(unittest.TestCase):
     def test_a_room_up_a_ledge_with_no_way_back_down_strands_him(self):
         # The goal room is up the ledge; its gate is shut until the lever, which is back down past the ledge.
@@ -210,6 +255,10 @@ class OffPathLeverTest(unittest.TestCase):
 
 
 DEEP = [(name, spec) for name, spec in make_chapter4.LEVELS.items() if spec.get("deep")]
+GRID = [(name, spec) for name, spec in make_chapter4.LEVELS.items() if "grid" in spec]
+# The grid levels whose climbs and stair still top out in one-way ledges Hopmaru jumps up through, left out of the
+# no-jumpable-ledge rule until those are drawn solid.
+LEDGES_STILL_JUMPABLE = {"level_4_7.tscn"}
 # A lantern lights a cell of the full route within this many cells (in rows or columns).
 LANTERN_LIGHT = 2
 
@@ -247,6 +296,26 @@ class DeepMazeTest(unittest.TestCase):
         for name, spec in DEEP:
             maze = parse(spec["grid"])
             self.assertFalse(reachable(maze, maze.cells("S")[0], maze.cells("G")[0], gates_shut=True), name)
+
+    def test_no_ledge_can_be_jumped_up_through(self):
+        # A one-way ledge looks like solid floor, so no grid level lets Hopmaru reach one from below: climbs end under
+        # solid rock or in open holes, and the ledges left are those only the Hook takes him down through.
+        for name, spec in GRID:
+            if name in LEDGES_STILL_JUMPABLE:
+                continue
+            self.assertEqual(maze_route.jumpable_ledges(parse(spec["grid"])), [], name)
+
+    def test_each_lever_waits_on_the_gate_of_the_lever_before_it(self):
+        # No drop, hole or side way leads Hopmaru past a gate he hasn't opened: while the gate of the lever before it is
+        # shut (those of the levers before that standing open), a lever is out of reach, so they are pulled in order.
+        for name, spec in DEEP:
+            maze = parse(spec["grid"])
+            start, levers = maze.cells("S")[0], maze.cells("L")
+            order = spec["lever_order"]
+            for k in range(1, len(order)):
+                early = reachable(maze, start, levers[order[k]], gates_shut=True, opened=order[:k - 1])
+                self.assertFalse(early, "%s: lever %d is reached before lever %d's gate opens" % (
+                    name, order[k], order[k - 1]))
 
     def test_a_needed_lever_is_off_the_lantern_path(self):
         for name, spec in DEEP:

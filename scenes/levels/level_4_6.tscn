@@ -25,79 +25,84 @@ kill_y = 2312.0
 chapter = ExtResource("8_chapter")
 level_title = "The Deep Cells"
 darkness = 0.75
-maze_rows = PackedStringArray("############################################################", "#...........################################################", "#...........################################################", "#........#..################################################", "#.Go.s.m.#..#I................................##############", "##########..#I................................##############", "##########...I..o...S.o.s......o...n.....o....##############", "###############--###########--##############..##############", "###############..###########..##############..##############", "###############..###########..#.........................####", "###############..###########..#.........................####", "###############..###########..#.......R.................####", "###############..#.........I............-----------.....####", "###############..#.........I............................####", "###############..#....a....I..........PPP...........o...####", "###############..#..#####..#--########################..####", "###############..#..#####..#..########################..####", "###############..#..#......#..B...........................##", "###############..#..#......#..B...........................##", "###############..B....Lmo..#..B.....a.......s......o......##", "############################..##################..##########", "############################..##################..##########", "############################..##################..##########", "############################..B....................#########", "############################..B....................#########", "############################..B.........n...o.s....#########", "############################..###..#########################", "############################..###..#########################", "############################..#...........................##", "############################..#...........................##", "############################...o......o......m......s.o.L.##", "############################################################", "############################################################")
+maze_rows = PackedStringArray("############################################################", "#...........################################################", "#...........################################################", "#........#..################################################", "#.Go.s.m.#..######............................##############", "##########..######............................##############", "##########..######..S.o.s......o...n.....o....##############", "##########..################################..##############", "##########...I...###########################..##############", "##########o..I...##############.........................####", "###############..##############.........................####", "###############..##############.......R.................####", "###############..#.........I..#.........-----------.....####", "###############..#.........I..#.........................####", "###############..#....a....I..#.......PPP...........o...####", "###############..#..#####..#..########################..####", "###############..#..#####..#..########################..####", "###############..#..#...#..#..B...........................##", "###############..#..#......#..B...........................##", "###############.....B.Lmo..#..B.....a.......s......o......##", "############################..##################..##########", "############################..##################..##########", "############################..##################..##########", "############################..B....................#########", "############################..B....................#########", "############################..B.........n...o.s....#########", "############################..###..#########################", "############################..###..#########################", "############################..#...........................##", "############################..#...........................##", "############################...o......o......m......s.o.L.##", "############################################################", "############################################################")
 
 [node name="Backdrop" parent="." instance=ExtResource("26_prison_backdrop")]
 
 [node name="SpawnPoint" type="Marker2D" parent="."]
 position = Vector2(1312, 432)
 
-[node name="Rock27" parent="." instance=ExtResource("3_platform")]
+[node name="Rock29" parent="." instance=ExtResource("3_platform")]
 position = Vector2(1920, 2048)
 size = Vector2(3840, 128)
 style = 7
 
-[node name="Rock25" parent="." instance=ExtResource("3_platform")]
+[node name="Rock27" parent="." instance=ExtResource("3_platform")]
 position = Vector2(1952, 1840)
 size = Vector2(64, 160)
 style = 7
 
-[node name="Rock26" parent="." instance=ExtResource("3_platform")]
+[node name="Rock28" parent="." instance=ExtResource("3_platform")]
 position = Vector2(3776, 1888)
 size = Vector2(128, 256)
 style = 7
 
-[node name="Rock23" parent="." instance=ExtResource("3_platform")]
+[node name="Rock25" parent="." instance=ExtResource("3_platform")]
 position = Vector2(2016, 1728)
 size = Vector2(192, 128)
 style = 7
 
-[node name="Rock24" parent="." instance=ExtResource("3_platform")]
+[node name="Rock26" parent="." instance=ExtResource("3_platform")]
 position = Vector2(3040, 1728)
 size = Vector2(1600, 128)
 style = 7
 
-[node name="Rock22" parent="." instance=ExtResource("3_platform")]
+[node name="Rock24" parent="." instance=ExtResource("3_platform")]
 position = Vector2(3552, 1568)
 size = Vector2(576, 256)
 style = 7
 
-[node name="Rock19" parent="." instance=ExtResource("3_platform")]
+[node name="Rock21" parent="." instance=ExtResource("3_platform")]
 position = Vector2(896, 1648)
 size = Vector2(1792, 736)
 style = 7
 
-[node name="Rock20" parent="." instance=ExtResource("3_platform")]
+[node name="Rock22" parent="." instance=ExtResource("3_platform")]
 position = Vector2(2496, 1376)
 size = Vector2(1152, 192)
 style = 7
 
-[node name="Rock21" parent="." instance=ExtResource("3_platform")]
+[node name="Rock23" parent="." instance=ExtResource("3_platform")]
 position = Vector2(3520, 1376)
 size = Vector2(640, 192)
 style = 7
 
-[node name="Rock17" parent="." instance=ExtResource("3_platform")]
+[node name="Rock18" parent="." instance=ExtResource("3_platform")]
 position = Vector2(1312, 1136)
 size = Vector2(64, 160)
 style = 7
 
-[node name="Rock18" parent="." instance=ExtResource("3_platform")]
+[node name="Rock19" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1568, 1104)
+size = Vector2(64, 96)
+style = 7
+
+[node name="Rock20" parent="." instance=ExtResource("3_platform")]
 position = Vector2(3776, 1184)
 size = Vector2(128, 256)
 style = 7
 
-[node name="Rock14" parent="." instance=ExtResource("3_platform")]
+[node name="Rock15" parent="." instance=ExtResource("3_platform")]
 position = Vector2(1440, 1024)
 size = Vector2(320, 128)
 style = 7
 
-[node name="Rock15" parent="." instance=ExtResource("3_platform")]
+[node name="Rock16" parent="." instance=ExtResource("3_platform")]
 position = Vector2(1760, 1136)
 size = Vector2(64, 352)
 style = 7
 
-[node name="Rock16" parent="." instance=ExtResource("3_platform")]
+[node name="Rock17" parent="." instance=ExtResource("3_platform")]
 position = Vector2(2688, 1024)
 size = Vector2(1536, 128)
 style = 7
@@ -107,39 +112,44 @@ position = Vector2(1120, 976)
 size = Vector2(64, 480)
 style = 7
 
-[node name="Rock11" parent="." instance=ExtResource("3_platform")]
-position = Vector2(1952, 656)
-size = Vector2(64, 224)
+[node name="Rock14" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1952, 864)
+size = Vector2(64, 256)
 style = 7
 
 [node name="Rock12" parent="." instance=ExtResource("3_platform")]
+position = Vector2(480, 976)
+size = Vector2(960, 672)
+style = 7
+
+[node name="Rock10" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1536, 656)
+size = Vector2(896, 224)
+style = 7
+
+[node name="Rock11" parent="." instance=ExtResource("3_platform")]
 position = Vector2(3712, 816)
 size = Vector2(256, 544)
 style = 7
 
-[node name="Rock8" parent="." instance=ExtResource("3_platform")]
-position = Vector2(480, 880)
-size = Vector2(960, 864)
-style = 7
-
 [node name="Rock9" parent="." instance=ExtResource("3_platform")]
-position = Vector2(1440, 608)
-size = Vector2(704, 320)
+position = Vector2(1952, 528)
+size = Vector2(1728, 96)
 style = 7
 
-[node name="Rock10" parent="." instance=ExtResource("3_platform")]
-position = Vector2(2368, 512)
-size = Vector2(896, 128)
+[node name="Rock8" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1792, 480)
+size = Vector2(2048, 64)
 style = 7
 
 [node name="Rock7" parent="." instance=ExtResource("3_platform")]
-position = Vector2(320, 400)
-size = Vector2(640, 160)
+position = Vector2(320, 496)
+size = Vector2(640, 352)
 style = 7
 
 [node name="Rock5" parent="." instance=ExtResource("3_platform")]
-position = Vector2(800, 304)
-size = Vector2(64, 160)
+position = Vector2(960, 352)
+size = Vector2(384, 256)
 style = 7
 
 [node name="Rock6" parent="." instance=ExtResource("3_platform")]
@@ -168,26 +178,8 @@ size = Vector2(3840, 64)
 style = 7
 
 [node name="Ledge1" parent="." groups=["hook_see_through"] instance=ExtResource("3_platform")]
-position = Vector2(1024, 456)
-size = Vector2(128, 16)
-style = 7
-one_way = true
-
-[node name="Ledge2" parent="." groups=["hook_see_through"] instance=ExtResource("3_platform")]
-position = Vector2(1856, 456)
-size = Vector2(128, 16)
-style = 7
-one_way = true
-
-[node name="Ledge3" parent="." groups=["hook_see_through"] instance=ExtResource("3_platform")]
 position = Vector2(2912, 776)
 size = Vector2(704, 16)
-style = 7
-one_way = true
-
-[node name="Ledge4" parent="." groups=["hook_see_through"] instance=ExtResource("3_platform")]
-position = Vector2(1856, 968)
-size = Vector2(128, 16)
 style = 7
 one_way = true
 
@@ -197,8 +189,8 @@ size = Vector2(32, 152)
 style = 7
 
 [node name="Gate1" parent="." instance=ExtResource("28_iron_gate")]
-position = Vector2(864, 352)
-height = 192.0
+position = Vector2(864, 576)
+height = 128.0
 mark = 0
 
 [node name="Gate2" parent="." instance=ExtResource("28_iron_gate")]
@@ -213,7 +205,7 @@ style = 7
 hides = &"shortcut"
 
 [node name="Wall2" parent="." instance=ExtResource("21_breakable_wall")]
-position = Vector2(1120, 1248)
+position = Vector2(1312, 1248)
 size = Vector2(64, 64)
 style = 7
 hides = &"shortcut"
@@ -228,16 +220,16 @@ hides = &"shortcut"
 position = Vector2(224, 320)
 
 [node name="Lantern2" parent="." instance=ExtResource("5_lantern")]
-position = Vector2(1056, 448)
-
-[node name="Lantern3" parent="." instance=ExtResource("5_lantern")]
 position = Vector2(1440, 448)
 
-[node name="Lantern4" parent="." instance=ExtResource("5_lantern")]
+[node name="Lantern3" parent="." instance=ExtResource("5_lantern")]
 position = Vector2(2016, 448)
 
-[node name="Lantern5" parent="." instance=ExtResource("5_lantern")]
+[node name="Lantern4" parent="." instance=ExtResource("5_lantern")]
 position = Vector2(2656, 448)
+
+[node name="Lantern5" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(672, 640)
 
 [node name="Lantern6" parent="." instance=ExtResource("5_lantern")]
 position = Vector2(3360, 960)

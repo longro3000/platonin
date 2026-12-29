@@ -245,21 +245,20 @@ const ROUTES := {
 		"off_route": ["Ninja2", "Samurai2", "Monk1", "Ninja3", "Samurai3"],
 	},
 	"res://scenes/levels/level_4_6.tscn": {
-		# Right along the top band (Rock9, then Rock10) and down the hole at its end onto the hall's ledge (Ledge3); right off
-		# it along the hall's floor (Rock16) and down the east drop into the upper block (Rock21); left and down its hole into
-		# the middle block (Rock24), left and down its hole into the bottom block (Rock27); right to the first lever at its
-		# far end (the camera pans to its gate), then left under the crawl to the long climb's foot and up it through the
-		# grate; left through the risen gate and down the hole beside it into the vault (Rock19), left to the second lever
-		# (the camera pans to the goal's gate), through the cracked wall and up the climb behind it through the ledge onto
-		# the top band (Rock8 at its west end); left through that gate, under the crawl, up the goal climb and down into the
-		# goal cell. The ledge's drop-and-swing is optional: the pack keeps the hall's west end, behind the bot walking off
-		# the ledge's east end. The cell row's archer past the first gate, and the upper block's archer and samurai past its
-		# hole, wait off the lit way.
-		"turns": [{"on": "Rock21", "x": 3500.0, "dir": -1}, {"on": "Rock27", "x": 2240.0, "dir": 1},
-			{"on": "Rock27", "x": 3580.0, "dir": -1}],
-		"climbs": [{"on": "Rock27", "x": 1880.0, "first": -1, "heading": -1},
-			{"on": "Rock19", "x": 1040.0, "first": -1, "heading": -1},
-			{"on": "Rock8", "x": 720.0, "first": -1, "heading": -1}],
+		# Right along the top band (Rock8) and down the hole at its end onto the hall's ledge (Ledge1); right off it along the
+		# hall's floor (Rock17) and down the east drop into the upper block (Rock23); left and down its hole into the middle
+		# block (Rock26), left and down its hole into the bottom block (Rock29); right to the first lever at its far end (the
+		# camera pans to its gate), then left under the crawl to the long climb's foot and up it, out of its top through the
+		# risen gate and down the hole beside it into the vault (Rock21); left to the second lever (the camera pans to the
+		# goal's gate), through the cracked wall and up the climb behind it, out of its top through that gate onto the goal
+		# climb's foot (Rock12), and up the goal climb and down into the goal cell. The ledge's drop-and-swing is optional:
+		# the pack keeps the hall's west end, behind the bot walking off the ledge's east end. The cell row's archer past the
+		# first gate, and the upper block's archer and samurai past its hole, wait off the lit way.
+		"turns": [{"on": "Rock23", "x": 3500.0, "dir": -1}, {"on": "Rock29", "x": 2240.0, "dir": 1},
+			{"on": "Rock29", "x": 3580.0, "dir": -1}],
+		"climbs": [{"on": "Rock29", "x": 1880.0, "first": -1, "heading": -1},
+			{"on": "Rock21", "x": 1040.0, "first": -1, "heading": -1},
+			{"on": "Rock12", "x": 720.0, "first": -1, "heading": -1}],
 		"off_route": ["Pack1Guard1", "Pack1Guard2", "Pack1Guard3", "Archer1", "Archer2", "Samurai3"],
 	},
 	"res://scenes/levels/level_4_7.tscn": {

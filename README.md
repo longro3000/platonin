@@ -306,9 +306,17 @@ ridges at y 260, reached by a bamboo standing on a walkway).
 Specs marked `"deep": True` in `tools/levels/make_chapter4.py` are held to `tools/levels/maze_route.py`: the gates block
 the goal while shut; a needed lever sits off the lantern path; the full route (levers pulled in `lever_order`) changes
 vertical direction at least 3 times and horizontal at least 2; there is a true loop; and with the gates shut no
-reachable cell strands Hopmaru (he can always get back to the start or reach a lever). The route model stands on a
-one-way ledge's slab and follows the Hook down through a see-through ledge (grid `-` ledges are see-through to the
-Hook). A spec may also carry `hints`: `(col, row, template)` control-text labels standing on that cell's floor.
+reachable cell strands Hopmaru (he can always get back to the start or reach a lever); and no lever in `lever_order`
+can be reached while the gate of the lever before it is shut, so no hole or drop leads past a shut gate. The
+route model stands on a one-way ledge's slab and follows the Hook down through a see-through ledge (grid `-` ledges are
+see-through to the Hook). A spec may also carry `hints`: `(col, row, template)` control-text labels standing on that
+cell's floor.
+
+A `-` ledge is drawn like solid floor, so no grid level lets Hopmaru reach one from below (`maze_route.jumpable_ledges`):
+not with a floor right under its cell or one open cell and then a floor (a jump reaches it), nor over a shaft at most two
+cells wide, walled on both sides for two rows or more (wall jumps reach it). Climbs end under solid rock or in open
+holes, and the only ledges are those the Hook takes him down through. 4-6's two long climbs are left through an iron
+gate in their side. 4-7, whose climb and stair tops are still ledges, is left out of this rule until they are solid.
 4-7's oubliette is left only by Up + Hook; `tests/e2e/pit_escape.gd` proves it.
 
 ### The Super Guard (4-8 The Jailer's Pit)

@@ -1,5 +1,5 @@
 # ABOUTME: Route rules over a parsed prison maze (maze_grid.Maze): reachability with the iron gates shut or open, shortest
-# ABOUTME: paths, the full route through the levers in order, how often a route turns back, and levers off the lantern path.
+# ABOUTME: paths, the full route through the levers in order, reversals, off-path levers and ledges jumped up through.
 from __future__ import annotations
 
 import math
@@ -25,6 +25,14 @@ RING = "R"
 FOES = "Psamn"
 # Along the Hook's line, sight is checked this often (pixels).
 SIGHT_STEP = 4.0
+# What Hopmaru stands on (rock, a ledge's slab, an unbroken breakable wall or floor block), and what he kicks off in a
+# shaft (rock, an unbroken breakable wall or block, a shut iron gate).
+STANDS_ON = "#-Bb"
+KICKS_OFF = "#BbI"
+# A shaft this many cells wide or less, walled on both sides, is climbed by wall jumps, if its walls stand at least
+# SHAFT_ROWS rows tall.
+SHAFT_WIDTH = 2
+SHAFT_ROWS = 2
 
 
 def _hook_point(maze, cell):
@@ -77,6 +85,44 @@ def hook_carries_down(maze, ledge) -> bool:
             if lowest > top and math.dist(eye, point) <= HOOK_REACH and _in_sight(maze, eye, point, standing_on):
                 return True
     return False
+
+
+def _narrow(maze, col, row) -> bool:
+    """True when the open run along a row through (col, row) is at most SHAFT_WIDTH cells wide between walls he kicks
+    off."""
+    cols, _rows = maze.size
+    left = right = col
+    while left - 1 >= 0 and maze.at(left - 1, row) not in KICKS_OFF:
+        left -= 1
+    while right + 1 < cols and maze.at(right + 1, row) not in KICKS_OFF:
+        right += 1
+    return right - left + 1 <= SHAFT_WIDTH
+
+
+def _jumpable(maze, col, row) -> bool:
+    """True when Hopmaru reaches the slab of the ledge cell from below (see jumpable_ledges)."""
+    _cols, rows = maze.size
+    below = [maze.at(col, y) for y in range(row + 1, min(row + 3, rows))]
+    # A floor right under the ledge's cell, or one open cell and then a floor: a jump reaches the slab.
+    if below and below[0] in STANDS_ON:
+        return True
+    if len(below) == 2 and below[1] in STANDS_ON:
+        return True
+    # A narrow walled shaft under it: wall jumps climb to the slab.
+    walled = 0
+    y = row + 1
+    while y < rows and maze.at(col, y) not in STANDS_ON + KICKS_OFF and _narrow(maze, col, y):
+        walled += 1
+        y += 1
+    return walled >= SHAFT_ROWS
+
+
+def jumpable_ledges(maze) -> list:
+    """The one-way ledge cells Hopmaru reaches from below, so he jumps up through what looks like a floor: those with a
+    floor under their cell, or one open cell and then a floor (his jump of about 105px), and those over a shaft at most
+    SHAFT_WIDTH cells wide, walled on both sides for at least SHAFT_ROWS rows straight down from under the ledge (wall
+    jumps). In reading order."""
+    return [cell for cell in maze.cells(LEDGE) if _jumpable(maze, *cell)]
 
 
 def _steps(maze, cell, shut, carries):
@@ -146,9 +192,11 @@ def _gate_cells(gates):
     return {cell for gate in gates for cell in gate}
 
 
-def reachable(maze, start, goal, gates_shut: bool) -> bool:
-    """True when a walk leads from start to goal; with gates_shut, every iron gate is as solid as rock."""
-    shut = _gate_cells(maze.gates()) if gates_shut else set()
+def reachable(maze, start, goal, gates_shut: bool, opened=()) -> bool:
+    """True when a walk leads from start to goal; with gates_shut, every iron gate is as solid as rock but those of the
+    levers in opened (indices in reading order), which stand open."""
+    gates = [gate for index, gate in enumerate(maze.gates()) if index not in opened]
+    shut = _gate_cells(gates) if gates_shut else set()
     return _search(maze, start, goal, shut) is not None
 
 

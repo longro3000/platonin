@@ -741,39 +741,41 @@ LEVELS = {
     ],
   },
   # The deep cells, where the maze makes Hopmaru stop and work it out: two levers pulled in order, the way down to the
-  # first and back up forking at every block. The goal waits in a sunken cell at the top left, beside the start but
-  # behind the second lever's gate. The lit way: right along the top band and down the hole at its end onto the hall's
-  # one-way ledge, over the guard pack, whose backs are to it (Down + Hook onto a guard, Up + Hook to the ring by the
-  # ledge's west end and swing back up: the optional drop-and-swing); right off the ledge and down the hall's east drop
-  # into the upper cell block; left and down its hole into the middle block; left and down its hole into the bottom
-  # block; right, past its guards, to the first lever at the block's far end (the camera pans to its gate). Back left
-  # under the crawl into the foot of the long climb and up it through the grate into the cell row; left through the
-  # risen gate, down the hole beside it into the vault and left to the second lever (the camera pans to the goal's
-  # gate); through the cracked wall at the vault's west end and up the climb behind it, through the ledge onto the top
-  # band by the start: the loop. Left through the risen gate, under the crawl, up the goal climb and down into the goal
-  # cell. With both gates shut the goal can't be reached. The way goes down, up, down, up and down again, and right,
-  # left, right and left.
+  # first and back up forking at every block. The goal waits in a sunken cell at the top left, near the start but
+  # behind the second lever's gate, which only the climb out of the vault leads to. The lit way: right along the top
+  # band and down the hole at its end onto the hall's one-way ledge, over the guard pack, whose backs are to it (Down +
+  # Hook onto a guard, Up + Hook to the ring by the ledge's west end and swing back up: the optional drop-and-swing);
+  # right off the ledge and down the hall's east drop into the upper cell block; left and down its hole into the middle
+  # block; left and down its hole into the bottom block; right, past its guards, to the first lever at the block's far
+  # end (the camera pans to its gate). Back left under the crawl into the foot of the long climb and up it to its rock
+  # roof, out of its side through the risen gate and down the hole beside it into the vault, to the second lever (the
+  # camera pans to the goal's gate); west through the cracked wall beside it into the vault's west end, into the foot
+  # of the vault climb and up it to its rock roof, out of its side through the risen gate onto the foot of the goal
+  # climb, up the goal climb and down into the goal cell: the loop, back round to the top left. With both gates shut
+  # the goal can't be reached, and with the first lever's gate shut neither can the second lever. The way goes down, up,
+  # down, up and down again, and right, left, right and left.
   # Where the way forks, and what the wrong turn holds:
-  #   - the hall: left, through or over the pack, along the cell row to the first lever's gate, shut until it's pulled;
-  #     the climb beside it leads back up to the top band;
+  #   - the hall: left, through or over the pack, to its west end, walled off (the ring swings him back up onto the
+  #     ledge);
   #   - the upper block: on over its hole to the cracked wall at its west end, which opens into the long climb (up to
-  #     the cell row, or down to the bottom block): a shortcut;
+  #     the first lever's gate, or down to the bottom block): a shortcut;
   #   - the middle block: on over its hole to its own cracked wall, into the long climb lower down: a shortcut;
-  #   - the bottom block: left under the crawl and up the long climb before the lever, to the shut gate again (once the
-  #     lever is pulled, the way back up); right, the first lever.
-  # The vault is reached two ways past the first lever's gate: down the hole beside the gate, or on along the cell row
-  # and down the climb at its west end.
+  #   - the bottom block: left under the crawl and up the long climb before the lever, to the shut gate in its side at
+  #     the top (once the lever is pulled, the way on); right, the first lever.
+  # The vault's west end, at the vault climb's foot, is reached two ways: through the cracked wall beside the second
+  # lever, or up the climb from the vault's east end into the cell row and down the hole at the cell row's west end.
   # Dead ends, and what each holds:
   #   - the goal cell and its climb, behind the second lever's gate (gate-locked);
-  #   - the cell row past the first lever's gate, the vault under it and the climb between them (gate-locked): the
-  #     second lever, and the cracked wall at the foot of the climb up to the top band (the loop, one way: the ledge
-  #     at its top bears Hopmaru from above);
+  #   - the cell row past the first lever's gate, the vault under it and the vault climb (gate-locked): the second
+  #     lever, and the cracked wall between the vault and its west end (the loop's shortcut);
   #   - the bottom block's east end: the first lever;
   #   - the upper block's west end and the middle block's west end: a cracked wall each, into the long climb;
+  #   - the hall's west end, and the top band's west end, the two cells past the start: nothing;
   #   - the upper block's east end, the two cells past the drop into it, and the middle block's east end, the one cell
   #     past the hole into it: nothing.
-  # The long climb and the cell row's climb are one way up too: the grate over the long climb and the ledge over the
-  # cell row's climb bear Hopmaru from above.
+  # No floor here is jumped up through: the long climb and the vault climb each end under solid rock and are left
+  # through a gate in their side, so nothing above falls into them, and the hall's ledge, the one one-way ledge, hangs
+  # three cells over the hall's floor, out of a jump's reach, with no wall under it to kick up.
   "level_4_6.tscn": {
     "root": "DeepCells", "title": "The Deep Cells", "darkness": 0.75, "facings": [-1],
     "hides": ["shortcut", "shortcut", "shortcut"], "deep": True, "lever_order": [1, 0],
@@ -782,22 +784,22 @@ LEVELS = {
       "#...........################################################",
       "#...........################################################",
       "#........#..################################################",
-      "#.Go.s.m.#..#I................................##############",
-      "##########..#I................................##############",
-      "##########...I..o...S.o.s......o...n.....o....##############",
-      "###############--###########--##############..##############",
-      "###############..###########..##############..##############",
-      "###############..###########..#.........................####",
-      "###############..###########..#.........................####",
-      "###############..###########..#.......R.................####",
-      "###############..#.........I............-----------.....####",
-      "###############..#.........I............................####",
-      "###############..#....a....I..........PPP...........o...####",
-      "###############..#..#####..#--########################..####",
+      "#.Go.s.m.#..######............................##############",
+      "##########..######............................##############",
+      "##########..######..S.o.s......o...n.....o....##############",
+      "##########..################################..##############",
+      "##########...I...###########################..##############",
+      "##########o..I...##############.........................####",
+      "###############..##############.........................####",
+      "###############..##############.......R.................####",
+      "###############..#.........I..#.........-----------.....####",
+      "###############..#.........I..#.........................####",
+      "###############..#....a....I..#.......PPP...........o...####",
       "###############..#..#####..#..########################..####",
+      "###############..#..#####..#..########################..####",
+      "###############..#..#...#..#..B...........................##",
       "###############..#..#......#..B...........................##",
-      "###############..#..#......#..B...........................##",
-      "###############..B....Lmo..#..B.....a.......s......o......##",
+      "###############.....B.Lmo..#..B.....a.......s......o......##",
       "############################..##################..##########",
       "############################..##################..##########",
       "############################..##################..##########",
