@@ -63,6 +63,16 @@ Add `maze_route.jumpable_ledges(maze) -> list` (cells). A `-` cell counts as jum
 
 Every chapter 4 grid level must have none. This is checked alongside the existing per-level rule tests.
 
+## The stair (Nguyen Bui, 2026-12-29, "Out of reach")
+
+A solid low step can't work. The ring swing sets Hopmaru down 128 px over the catch floor, and a probe showed that a jump, a wall kick off the step's face and an air dash land on a solid step there without the Hook.
+
+The stair's two steps therefore stay one-way, with two changes:
+- The floor under them is dug one row deeper, so no one can touch them from below.
+- The high step is shifted aside, so Hopmaru hops onto it from the low step instead of jumping up through it.
+
+`jumpable_ledges` must flag neither step.
+
 ## Left to the builder
 
 - The exact redraw of each climb top and the stair.
