@@ -305,17 +305,19 @@ class DeepMazeTest(unittest.TestCase):
                 continue
             self.assertEqual(maze_route.jumpable_ledges(parse(spec["grid"])), [], name)
 
-    def test_each_lever_waits_on_the_gate_of_the_lever_before_it(self):
+    def test_each_lever_and_the_goal_wait_on_the_gate_of_the_lever_before_them(self):
         # No drop, hole or side way leads Hopmaru past a gate he hasn't opened: while the gate of the lever before it is
-        # shut (those of the levers before that standing open), a lever is out of reach, so they are pulled in order.
+        # shut (those of the levers before that standing open), a lever is out of reach, and so is the goal while the
+        # last lever's gate is shut, so every lever is pulled, in order.
         for name, spec in DEEP:
             maze = parse(spec["grid"])
             start, levers = maze.cells("S")[0], maze.cells("L")
             order = spec["lever_order"]
-            for k in range(1, len(order)):
-                early = reachable(maze, start, levers[order[k]], gates_shut=True, opened=order[:k - 1])
-                self.assertFalse(early, "%s: lever %d is reached before lever %d's gate opens" % (
-                    name, order[k], order[k - 1]))
+            for k in range(1, len(order) + 1):
+                target = levers[order[k]] if k < len(order) else maze.cells("G")[0]
+                what = "lever %d" % order[k] if k < len(order) else "the goal"
+                early = reachable(maze, start, target, gates_shut=True, opened=order[:k - 1])
+                self.assertFalse(early, "%s: %s is reached before lever %d's gate opens" % (name, what, order[k - 1]))
 
     def test_a_needed_lever_is_off_the_lantern_path(self):
         for name, spec in DEEP:
