@@ -320,8 +320,8 @@ reach it). Climbs end under solid rock or in open holes, and the only ledges are
 4-6's two long climbs are left through an iron gate in their side. 4-7's two climbs top out side by side in a landing
 under solid rock, sealed from the middle gallery above, and its goal shaft rises from the landing's west end. 4-7's
 oubliette stair stays one-way, so the ring swing can set Hopmaru down on its low step, but it hangs over a floor sunk a
-cell deeper, three and four cells up, where no one reaches it from below; a cell's gap between its steps lets him hop
-onto the high step rather than up through it.
+cell deeper, three and four cells up, where no one lands on it from below. Two cells' gap between its steps is too wide
+for a jump off the low step to still be rising under the high step; a dash jump carries him over onto its top.
 4-7's oubliette is left only by Up + Hook; `tests/e2e/pit_escape.gd` proves it.
 
 ### The Super Guard (4-8 The Jailer's Pit)

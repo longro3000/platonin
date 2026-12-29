@@ -268,7 +268,7 @@ const ROUTES := {
 		# drop: down through the middle gallery onto the oubliette's ledge (Ledge4). Down + Hook onto the pack below (it
 		# faces away, so the Hook's strike is a sneak attack), then left along the oubliette's floor (Rock31), over the
 		# notch to its lever (Rock30), and Up + Hook to the ring just past it, holding left (no pumping) until the swing
-		# lets him go onto the stair's low step (Ledge5); a running jump over the gap onto the high step (Ledge3) and up
+		# lets him go onto the stair's low step (Ledge5); a dash jump over the gap onto the high step (Ledge3) and up
 		# onto the rock rim (Rock26). Left through the risen gate, down into the bottom chamber and on under the crawls to
 		# the second lever; through the cracked wall and up the short climb, out of its top onto the landing's floor east of
 		# it (Rock22), a dash jump back west over the climb's top onto the step's foot (Rock21), up onto the step (Rock20)
@@ -278,8 +278,8 @@ const ROUTES := {
 		"heading": -1,
 		"turns": [{"on": "Rock7", "x": 400.0, "dir": 1}, {"on": "Rock31", "x": 3136.0, "dir": -1}],
 		"jumps": [{"x": 1005.0, "on": "Rock7"}, {"x": 1740.0, "on": "Ledge1"}, {"x": 2900.0, "on": "Ledge2"},
-			{"x": 3250.0, "on": "Rock31", "heading": -1}, {"x": 2595.0, "on": "Ledge5", "heading": -1},
-			{"x": 2580.0, "on": "Ledge3", "heading": -1}, {"x": 1060.0, "on": "Rock22", "dash": true, "heading": -1}],
+			{"x": 3250.0, "on": "Rock31", "heading": -1}, {"x": 2640.0, "on": "Ledge5", "dash": true, "heading": -1},
+			{"x": 2420.0, "on": "Ledge3", "heading": -1}, {"x": 1060.0, "on": "Rock22", "dash": true, "heading": -1}],
 		"hook_drops": [{"ledge": "Ledge4", "foe": "Pack3Guard1"}],
 		"hooks": [{"x": 2938.0, "on": "Rock30", "aim": &"up", "ring": "Ring3", "land": "Ledge5", "heading": -1}],
 		"climbs": [{"on": "Rock29", "x": 990.0, "first": -1, "heading": -1},

@@ -316,7 +316,7 @@ class DeepMazeTest(unittest.TestCase):
     def test_no_ledge_can_be_jumped_up_through(self):
         # A one-way ledge looks like solid floor, so no grid level lets Hopmaru reach one from below: climbs end under
         # solid rock or in open holes, and the ledges left are those only the Hook takes him down through and the
-        # steps a ring swing sets him down on, hung out of reach over the floor.
+        # steps a ring swing sets him down on, hung over the floor where no one lands on them from below.
         for name, spec in GRID:
             self.assertEqual(maze_route.jumpable_ledges(parse(spec["grid"])), [], name)
 
