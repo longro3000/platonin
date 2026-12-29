@@ -315,9 +315,12 @@ cell's floor.
 
 A `-` ledge is drawn like solid floor, so no grid level lets Hopmaru reach one from below (`maze_route.jumpable_ledges`):
 not with a floor right under its cell or one open cell and then a floor (a jump reaches it), nor over a shaft at most two
-cells wide, walled on both sides for two rows or more (wall jumps reach it). Climbs end under solid rock or in open
-holes, and the only ledges are those the Hook takes him down through. 4-6's two long climbs are left through an iron
-gate in their side. 4-7, whose climb and stair tops are still ledges, is left out of this rule until they are solid.
+cells wide, walled on both sides for two rows or more, straight under it or under one open row beneath it (wall jumps
+reach it). Climbs end under solid rock or in open holes, and the only ledges are those the Hook takes him down through.
+4-6's two long climbs are left through an iron gate in their side. 4-7's two climbs top out side by side in a landing
+under solid rock, sealed from the middle gallery above, and its goal shaft rises from the landing's west end. 4-7's
+oubliette stair is the one exception the rule still lists (`LEDGES_STILL_JUMPABLE` in
+`tools/levels/test_maze_route.py`): its low step hangs one open cell over the floor.
 4-7's oubliette is left only by Up + Hook; `tests/e2e/pit_escape.gd` proves it.
 
 ### The Super Guard (4-8 The Jailer's Pit)

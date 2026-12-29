@@ -94,7 +94,9 @@ func _run() -> void:
 		var end := hint_rect.position.x + HALF_WIDTH if way < 0.0 else hint_rect.end.x - HALF_WIDTH
 		if await _leap(Vector2(end, hint_rect.position.y), way, false):
 			return
-	var clearance := await _swing_out(_floor_under(lever.global_position), _level.get_node("Ring3"), _level.get_node("Ledge7"))
+	# The stair's low step hangs under the ring, so the swing's way out is the floor straight below it.
+	var ring: HookRing = _level.get_node("Ring3")
+	var clearance := await _swing_out(_floor_under(lever.global_position), ring, _floor_under(ring.anchor()))
 	if clearance.is_empty():
 		return
 	print("E2E PASS: the oubliette held through %d kick chain and dash leap attempts (on the floor and off a guard's head)" % _attempts)
