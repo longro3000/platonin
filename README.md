@@ -319,8 +319,9 @@ cells wide, walled on both sides for two rows or more, straight under it or unde
 reach it). Climbs end under solid rock or in open holes, and the only ledges are those the Hook takes him down through.
 4-6's two long climbs are left through an iron gate in their side. 4-7's two climbs top out side by side in a landing
 under solid rock, sealed from the middle gallery above, and its goal shaft rises from the landing's west end. 4-7's
-oubliette stair is the one exception the rule still lists (`LEDGES_STILL_JUMPABLE` in
-`tools/levels/test_maze_route.py`): its low step hangs one open cell over the floor.
+oubliette stair stays one-way, so the ring swing can set Hopmaru down on its low step, but it hangs over a floor sunk a
+cell deeper, three and four cells up, where no one reaches it from below; a cell's gap between its steps lets him hop
+onto the high step rather than up through it.
 4-7's oubliette is left only by Up + Hook; `tests/e2e/pit_escape.gd` proves it.
 
 ### The Super Guard (4-8 The Jailer's Pit)

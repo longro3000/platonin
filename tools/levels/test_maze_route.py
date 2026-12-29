@@ -275,9 +275,6 @@ class OffPathLeverTest(unittest.TestCase):
 
 DEEP = [(name, spec) for name, spec in make_chapter4.LEVELS.items() if spec.get("deep")]
 GRID = [(name, spec) for name, spec in make_chapter4.LEVELS.items() if "grid" in spec]
-# The ledges, by grid level, that Hopmaru still reaches from below: 4-7's oubliette stair, the one-way steps its ring
-# swing sets him down on. Every other ledge cell of every grid level is held to the no-jumpable-ledge rule.
-LEDGES_STILL_JUMPABLE = {"level_4_7.tscn": [(40, 28), (40, 29), (41, 29), (42, 29), (43, 29)]}
 # A lantern lights a cell of the full route within this many cells (in rows or columns).
 LANTERN_LIGHT = 2
 
@@ -318,9 +315,10 @@ class DeepMazeTest(unittest.TestCase):
 
     def test_no_ledge_can_be_jumped_up_through(self):
         # A one-way ledge looks like solid floor, so no grid level lets Hopmaru reach one from below: climbs end under
-        # solid rock or in open holes, and the ledges left are those only the Hook takes him down through.
+        # solid rock or in open holes, and the ledges left are those only the Hook takes him down through and the
+        # steps a ring swing sets him down on, hung out of reach over the floor.
         for name, spec in GRID:
-            self.assertEqual(maze_route.jumpable_ledges(parse(spec["grid"])), LEDGES_STILL_JUMPABLE.get(name, []), name)
+            self.assertEqual(maze_route.jumpable_ledges(parse(spec["grid"])), [], name)
 
     def test_each_lever_and_the_goal_wait_on_the_gate_of_the_lever_before_them(self):
         # No drop, hole or side way leads Hopmaru past a gate he hasn't opened: while the gate of the lever before it is

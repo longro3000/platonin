@@ -822,16 +822,19 @@ LEVELS = {
   # steps and over the second; down the hall's east drop, across the middle gallery's east end and down the hole under
   # it onto the oubliette's ledge, where the hint shows the two moves. Down + Hook onto the pack under it, which faces
   # east, away from the way west. The oubliette holds without the Hook. Kick, air dash, kick climbs any rock face as high
-  # as it goes, so its west rim is a lip of rock jutting five cells out over the floor: a climb up the wall under it
-  # stops at its underside, three cells up, too far in for a kick and an air dash to get round its end. The east wall
-  # rises to the oubliette's roof, far from any way out. The stair of two one-way ledges up to the rim (three and two
-  # cells over the floor) stands out in the open, too high to jump onto and far from any wall; the notch in the floor
-  # keeps the pack on the east side, too far off for a jump from a guard's head (or a leap off the hint's ledge) to
-  # reach it. West over the notch to the first lever east of the stair (the camera pans to its gate). Up + Hook to the
-  # ring there, hold the way west and let go onto the low step, then up the steps onto the rim. The ring hangs over the
-  # low step's east end, raised in its cell (ring_lift), and a one-way ledge hides a ring from the Hook below it, so he
-  # catches it only from the floor east of it, where a plain held swing (no pumping) clears the low step with room to
-  # spare whenever he lets go.
+  # as it goes, so its west rim is a lip of rock jutting four cells out over the floor: a climb up the wall under it
+  # stops at its underside, four cells over the sunken floor beneath it, too far in for a kick and an air dash to get
+  # round its end. The east wall rises to the oubliette's roof, far from any way out. West of the lever's floor the
+  # oubliette's floor sinks a cell deeper, under the lip and the stair. The stair of two one-way ledges up to the rim
+  # stands out in the open over that sunken floor, its low step three cells over it and its high step four, so no jump
+  # from under them reaches either slab, and far from any wall; a cell's gap between them lets him hop from the low step
+  # onto the high step's top rather than up through it. The notch in the floor keeps the pack on the east side, too far
+  # off for a jump from a guard's head (or a leap off the hint's ledge) to reach the stair. West over the notch to the
+  # first lever east of the stair (the camera pans to its gate). Up + Hook to the ring there, hold the way west and let
+  # go onto the low step, then a running jump over the gap onto the high step and up onto the rim. The ring hangs over
+  # the low step's east end, raised in its cell (ring_lift), and a one-way ledge hides a ring from the Hook below it, so
+  # he catches it only from the floor east of it, where a plain held swing (no pumping) clears the low step with room
+  # to spare whenever he lets go.
   # Left through the risen gate and down into the bottom chamber; left under the crawl, past the foot of the long climb
   # and under the second crawl, to the second lever at the corridor's end (the camera pans to the goal's gate, far up
   # in the goal cell). Through the cracked wall beside it and up the short climb behind it, out of its top into the
@@ -859,14 +862,15 @@ LEVELS = {
   #   - the rim, behind the first lever's gate (gate-locked): the stair's top;
   #   - the bottom corridor's west end: the second lever, and the cracked wall into the short climb (the loop);
   #   - the oubliette: the first lever, and its pack (the ring is the way out);
+  #   - the sunken floor under the lip and the stair: nothing (a hop back up onto the lever's floor);
   #   - the top gallery's east end, the cell past the start: nothing.
   # The short climb and the long climb top out in the landing under solid rock, sealed from the middle gallery above, so
   # nothing reached before the first lever falls into the bottom: the landing, the goal shaft and the goal cell are
   # reached only from below, through the first lever's gate. The oubliette's stair is one way up: its ledges bear
   # Hopmaru from above, nothing below them is in the Hook's reach to carry him down through them (maze_route's
-  # hook_carries_down), and its low step hangs one open cell over the floor, too high to jump onto (the one ledge
-  # maze_route's jumpable_ledges finds here). The other ledges, over the hall's packs and the oubliette's, are out of
-  # reach from below and let the Hook down where it leads nowhere the way doesn't.
+  # hook_carries_down), and both steps hang two open cells or more over the sunken floor, out of a jump's reach
+  # (maze_route's jumpable_ledges finds no ledge here). The other ledges, over the hall's packs and the oubliette's, are
+  # out of reach from below and let the Hook down where it leads nowhere the way doesn't.
   "level_4_7.tscn": {
     "root": "Oubliette", "title": "The Oubliette", "darkness": 0.9, "facings": [-1, -1, 1], "hides": ["shortcut"],
     "deep": True, "lever_order": [1, 0],
@@ -900,11 +904,11 @@ LEVELS = {
       "##############..########..#...I...........................####",
       "##############..########..#...I...........................####",
       "##############..########..#...I.o.........................####",
-      "##############..########..#...#########....R..............####",
-      "##############..B......#..#...####.....--..........-----..####",
+      "##############..########..#...########.....R..............####",
+      "##############..B......#..#...####....-............-----..####",
       "##############..B......#..#...####......----..............####",
       "##############..B.L.os........####............Lo....PPP...####",
-      "################################################..############",
+      "##################################..........####..############",
       "##############################################################",
     ],
   },
