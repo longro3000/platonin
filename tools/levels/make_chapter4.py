@@ -195,7 +195,10 @@ def level(spec):
 
 # One grid character is a CELL x CELL square; cell (col, row) spans x col*CELL..(col+1)*CELL, y row*CELL..(row+1)*CELL.
 CELL = 64
+# Platform.Style values: the prison's dressed stone, and the wooden planks every one-way ledge is drawn as, so a ledge
+# Hopmaru can drop or jump through never looks like the solid rock around it.
 PRISON = 7
+PLANK = 8
 # A rock rect under more rock reaches this far (one 16px tile at 2x) up into it, drawn first, so the rock drawn after it
 # hides its lit top lip: no lip shows inside solid rock. Likewise a rock rect standing on more rock (a wall column on a
 # floor) reaches this far down into it, drawn after it, over the lit lip of the floor's top.
@@ -279,11 +282,11 @@ def _needs_floor(maze, cell, what):
         raise ValueError("%s at col %d row %d has no floor under it" % (what, col, row))
 
 
-def _platform(name, left, top, right, bottom, extra=(), groups=()):
+def _platform(name, left, top, right, bottom, extra=(), groups=(), style=PRISON):
     joins = (' groups=[%s]' % ", ".join('"%s"' % group for group in groups)) if groups else ""
     lines = ['[node name="%s" parent="."%s instance=ExtResource("3_platform")]' % (name, joins),
              "position = %s" % vec((left + right) / 2, (top + bottom) / 2), "size = %s" % vec(right - left, bottom - top),
-             "style = %d" % PRISON]
+             "style = %d" % style]
     return "\n".join(lines + list(extra)) + "\n"
 
 
@@ -381,7 +384,7 @@ def grid_level(spec, out_path=None):
     for number, run in enumerate(maze.runs("-"), 1):
         (left_col, row), right_col = run[0], run[-1][0]
         body.append(_platform("Ledge%d" % number, left_col * CELL, row * CELL, (right_col + 1) * CELL, row * CELL + LEDGE,
-                              ["one_way = true"], [SEE_THROUGH_GROUP]))
+                              ["one_way = true"], [SEE_THROUGH_GROUP], PLANK))
     rings = []
     lifts = spec.get("ring_lift", {})
     for cell, lift in lifts.items():
@@ -775,7 +778,8 @@ LEVELS = {
   #     past the hole into it: nothing.
   # No floor here is jumped up through: the long climb and the vault climb each end under solid rock and are left
   # through a gate in their side, so nothing above falls into them, and the hall's ledge, the one one-way ledge, hangs
-  # three cells over the hall's floor, out of a jump's reach, with no wall under it to kick up.
+  # three cells over the hall's floor, out of a jump's reach, with no wall under it to kick up. It is drawn as wooden
+  # planks, as every one-way ledge is, so it never looks like the solid stone floors.
   "level_4_6.tscn": {
     "root": "DeepCells", "title": "The Deep Cells", "darkness": 0.75, "facings": [-1],
     "hides": ["shortcut", "shortcut", "shortcut"], "deep": True, "lever_order": [1, 0],
@@ -869,9 +873,13 @@ LEVELS = {
   # nothing reached before the first lever falls into the bottom: the landing, the goal shaft and the goal cell are
   # reached only from below, through the first lever's gate. The oubliette's stair is one way up: its ledges bear
   # Hopmaru from above, nothing below them is in the Hook's reach to carry him down through them (maze_route's
-  # hook_carries_down), and both steps hang two open cells or more over the sunken floor, where no one lands on them
-  # from below (maze_route's jumpable_ledges finds no ledge here). The other ledges, over the hall's packs and the
-  # oubliette's, are out of reach from below and let the Hook down where it leads nowhere the way doesn't.
+  # hook_carries_down), and both steps hang two open cells or more over the floors under them, where no one lands on
+  # them from below. The ring swing pins the low step about two cells over the lever's floor and right beside it, so a
+  # jump off that floor's west edge pokes his head up through the low step's east end, the one cell maze_route's
+  # jumpable_ledges finds here; he never gets his feet over its top (pit_escape proves it), so the Hook is still the
+  # way up. The other ledges, over the hall's packs and the oubliette's, are out of reach from below and let the Hook
+  # down where it leads nowhere the way doesn't. Every one of them is drawn as wooden planks, never like the solid
+  # stone, so a ledge he drops or pokes through reads as one.
   "level_4_7.tscn": {
     "root": "Oubliette", "title": "The Oubliette", "darkness": 0.9, "facings": [-1, -1, 1], "hides": ["shortcut"],
     "deep": True, "lever_order": [1, 0],

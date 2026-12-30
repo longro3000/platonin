@@ -184,6 +184,19 @@ class GridLevelTest(unittest.TestCase):
         self.assertEqual(vector(ledge["props"]["size"]), (6 * CELL, 16))
         self.assertEqual(vector(ledge["props"]["position"]), (11 * CELL, 6 * CELL + 8))
 
+    def test_a_ledge_is_drawn_as_planks_and_rock_as_prison_stone(self):
+        # A one-way ledge never looks like the solid floor: it is wooden planks, and the rock around it is stone.
+        self.assertEqual(self.named("Ledge1")["props"]["style"], str(make_chapter4.PLANK))
+        self.assertEqual({node["props"]["style"] for node in self.nodes if node["name"].startswith("Rock")},
+                         {str(make_chapter4.PRISON)})
+
+    def test_the_prison_styles_match_the_platform_enum(self):
+        with open(os.path.join(ROOT, "scripts", "platform.gd")) as script:
+            source = script.read()
+        styles = [name.strip() for name in re.search(r"enum Style \{([^}]*)\}", source).group(1).split(",")]
+        self.assertEqual(styles.index("PRISON"), make_chapter4.PRISON)
+        self.assertEqual(styles.index("PLANK"), make_chapter4.PLANK)
+
     def test_a_ledge_lets_the_hook_see_through_it(self):
         # Standing on a grid ledge, Down + Hook reaches a foe on the floor below: the ledge joins the Player's
         # see-through group, as a hook tree's canopy does.

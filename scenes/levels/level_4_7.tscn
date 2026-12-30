@@ -196,31 +196,31 @@ style = 7
 [node name="Ledge1" parent="." groups=["hook_see_through"] instance=ExtResource("3_platform")]
 position = Vector2(1568, 520)
 size = Vector2(448, 16)
-style = 7
+style = 8
 one_way = true
 
 [node name="Ledge2" parent="." groups=["hook_see_through"] instance=ExtResource("3_platform")]
 position = Vector2(2720, 520)
 size = Vector2(448, 16)
-style = 7
+style = 8
 one_way = true
 
 [node name="Ledge3" parent="." groups=["hook_see_through"] instance=ExtResource("3_platform")]
 position = Vector2(2400, 1800)
 size = Vector2(64, 16)
-style = 7
+style = 8
 one_way = true
 
 [node name="Ledge4" parent="." groups=["hook_see_through"] instance=ExtResource("3_platform")]
 position = Vector2(3424, 1800)
 size = Vector2(320, 16)
-style = 7
+style = 8
 one_way = true
 
 [node name="Ledge5" parent="." groups=["hook_see_through"] instance=ExtResource("3_platform")]
 position = Vector2(2688, 1864)
 size = Vector2(256, 16)
-style = 7
+style = 8
 one_way = true
 
 [node name="Bolt1" parent="." instance=ExtResource("3_platform")]

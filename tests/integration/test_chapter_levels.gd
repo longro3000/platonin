@@ -971,10 +971,10 @@ func test_hook_points_are_spaced_for_a_swing() -> void:
 			assert_lte(points[-1].distance_to(landing), reach, label + ": the last point is in reach of the far side")
 
 
-func test_chapter_four_floors_are_temple_stone_or_cave_and_the_prison_s_prison_stone() -> void:
+func test_chapter_four_floors_are_temple_stone_or_cave_and_the_prison_s_prison_stone_or_planks() -> void:
 	var allowed := [Platform.Style.TEMPLE, Platform.Style.STONE, Platform.Style.CAVE]
 	for path in _chapter_four().levels:
-		var styles := [Platform.Style.PRISON] if _under_the_temple(path) else allowed
+		var styles := [Platform.Style.PRISON, Platform.Style.PLANK] if _under_the_temple(path) else allowed
 		for platform in _platforms(_open(path)):
 			assert_has(styles, platform.style, "%s: %s" % [path, platform.name])
 
@@ -1319,6 +1319,19 @@ func test_prison_levels_are_drawn_as_grids_under_the_prison_backdrop() -> void:
 	for path in _chapter_four().levels:
 		if not PRISON_LEVELS.has(path):
 			assert_true(_open(path).maze_rows.is_empty(), "%s is a temple level, laid out left to right" % path)
+
+
+func test_prison_ledges_are_planks_and_nothing_solid_is() -> void:
+	# A one-way ledge never looks like the solid floor: every one is drawn as wooden planks, and no rock is.
+	var ledges := 0
+	for path in PRISON_LEVELS:
+		for platform in _platforms(_open(path)):
+			if platform.one_way:
+				ledges += 1
+				assert_eq(platform.style, Platform.Style.PLANK, "%s: %s is a one-way ledge" % [path, platform.name])
+			else:
+				assert_ne(platform.style, Platform.Style.PLANK, "%s: %s is solid" % [path, platform.name])
+	assert_gt(ledges, 0, "the prison mazes have one-way ledges")
 
 
 func test_prison_levels_are_enclosed_in_prison_rock() -> void:
