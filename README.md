@@ -313,14 +313,20 @@ route model stands on a one-way ledge's slab and follows the Hook down through a
 see-through to the Hook). A spec may also carry `hints`: `(col, row, template)` control-text labels standing on that
 cell's floor.
 
-A `-` ledge is drawn like solid floor, so no grid level lets Hopmaru reach one from below (`maze_route.jumpable_ledges`):
-not with a floor right under its cell or one open cell and then a floor (a jump reaches it), nor over a shaft at most two
-cells wide, walled on both sides for two rows or more, straight under it or under one open row beneath it (wall jumps
-reach it). Climbs end under solid rock or in open holes, and the only ledges are those the Hook takes him down through
-and 4-7's oubliette stair. 4-6's two long climbs are left through an iron gate in their side. 4-7's two climbs top out side by side in a landing
+A `-` ledge is drawn as wooden planks (`Platform.Style.PLANK`: damp boards with gaps where their ends meet), never like
+the solid prison stone, so a ledge reads as one he can drop or poke through. `maze_route.jumpable_ledges` flags every
+ledge cell Hopmaru reaches from below, and it flags none in any grid level but the one end of 4-7's stair told below: a
+cell with a floor right under it or one open cell and then a floor (a jump reaches it), the same in the open cell past
+either end of a ledge's run (his body overhangs the slab's end as he jumps), and a cell over a shaft at most two cells
+wide, walled on both sides for two rows or more, straight under it or under one open row beneath it (wall jumps reach
+it). Climbs end under solid rock or in open holes, and the only ledges are
+those the Hook takes him down through and 4-7's oubliette stair. 4-6's two long climbs are left through an iron gate in their side. 4-7's two climbs top out side by side in a landing
 under solid rock, sealed from the middle gallery above, and its goal shaft rises from the landing's west end. 4-7's
 oubliette stair stays one-way, so the ring swing can set Hopmaru down on its low step, but it hangs over a floor sunk a
-cell deeper, three and four cells up, where no one lands on it from below. Two cells' gap between its steps is too wide
+cell deeper, three and four cells up, where no one lands on it from below. The swing pins the low step about two cells
+over the lever's floor and right beside it, so a jump off that floor's west edge pokes his head up through the low step's
+east end: the one ledge cell `jumpable_ledges` may find, and it finds no other. He never gets his feet over its top, so
+the Hook is still the way up. Two cells' gap between its steps is too wide
 for a jump off the low step to still be rising under the high step; a dash jump carries him over onto its top.
 4-7's oubliette is left only by Up + Hook; `tests/e2e/pit_escape.gd` proves it.
 
@@ -439,7 +445,7 @@ mazes**: a level that bends left, right, down and up, with a lit way to follow a
 
   | Cell | Meaning | Cell | Meaning |
   |---|---|---|---|
-  | `#` | rock | `-` | one-way ledge (`Platform.one_way`) |
+  | `#` | rock | `-` | one-way ledge (`Platform.one_way`, drawn as planks) |
   | `.` | open | `B` | breakable wall (upright) |
   | `b` | breakable floor block | `^` | spikes |
   | `I` | iron gate (a vertical run is one gate) | `L` | lever |
