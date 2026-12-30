@@ -73,6 +73,17 @@ The stair's two steps therefore stay one-way, with two changes:
 
 `jumpable_ledges` must flag neither step.
 
+## One-way ledges look like planks (Nguyen Bui, 2026-12-30, "Plank look")
+
+No layout keeps the low step's east end out of reach.
+- The ring swing sets Hopmaru down on that step, which pins it about 2 cells over the lever floor and right beside it.
+- So a jump from the lever floor's west edge lifts his head about 10 px up through the step's end. He can't land there, and the Hook is still required.
+
+The root confusion is that one-way ledges are drawn in the same stone as solid floor. So:
+- Every one-way ledge in chapter 4's mazes (`-` cells: the stair steps and the Hook-down ledges) is drawn as wooden planks in the prison palette, not stone. Going down or up through one then reads as intended. 4-8's cracking ledges keep their own look.
+- For the stair, "no one can touch them from below" becomes "no one lands on them from below". Only the low step's east end, poked from the lever floor, is accepted.
+- The rule `jumpable_ledges` also checks the column beside a ledge run's end. The only cell it may flag is that accepted end at 4-7 col 43 row 29; any other flagged cell fails.
+
 ## Left to the builder
 
 - The exact redraw of each climb top and the stair.
