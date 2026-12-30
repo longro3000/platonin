@@ -195,6 +195,27 @@ class JumpableLedgeTest(unittest.TestCase):
                        "#########"])
         self.assertEqual(maze_route.jumpable_ledges(short), [])
 
+    def test_a_ledge_ending_over_a_floor_a_cell_lower_beside_it_can_be_poked_through(self):
+        # Open under the ledge, but past its east end one open cell and then a floor: a jump from that floor with his
+        # body over the slab's end pokes his head up through it.
+        beside = parse(["#########", "#.......#", "#..---..#", "#.......#", "#.....###", "#S......#", "#########"])
+        self.assertEqual(maze_route.jumpable_ledges(beside), [(5, 2)])
+
+    def test_a_ledge_ending_beside_a_floor_right_under_its_row_can_be_poked_through(self):
+        # Past its west end the floor is right under the ledge's row: he stands beside the slab's end, just under it.
+        beside = parse(["#########", "#.......#", "#..---..#", "#.#.....#", "#.......#", "#S......#", "#########"])
+        self.assertEqual(maze_route.jumpable_ledges(beside), [(3, 2)])
+
+    def test_a_ledge_ending_against_a_wall_is_not_reached_past_its_end(self):
+        # Rock at the ledge's own row past its end, floor or not under it: no jump comes up beside the slab there.
+        walled = parse(["#########", "#.......#", "#..---###", "#.....###", "#.......#", "#S......#", "#########"])
+        self.assertEqual(maze_route.jumpable_ledges(walled), [])
+
+    def test_a_ledge_ending_high_over_the_floor_beside_it_is_not_reached(self):
+        # Two open cells past its end before the floor: out of a jump's reach there too.
+        high = parse(["#########", "#.......#", "#..---..#", "#.......#", "#.......#", "#S....###", "#########"])
+        self.assertEqual(maze_route.jumpable_ledges(high), [])
+
     def test_a_solid_floor_with_a_hole_has_no_jumpable_ledge(self):
         # A climb topped by an open hole in solid rock: nothing to jump up through.
         holed = parse(["########", "#......#", "###..###", "###..###", "###..###", "#S.....#", "########"])
@@ -277,6 +298,12 @@ DEEP = [(name, spec) for name, spec in make_chapter4.LEVELS.items() if spec.get(
 GRID = [(name, spec) for name, spec in make_chapter4.LEVELS.items() if "grid" in spec]
 # A lantern lights a cell of the full route within this many cells (in rows or columns).
 LANTERN_LIGHT = 2
+# The only ledge cells a grid level may let Hopmaru reach from below, by level. 4-7's oubliette stair: the ring swing
+# sets him down on its low step, which pins that step about 2 cells over the lever floor and right beside it, so a jump
+# from the lever floor's west edge pokes his head about 10px up through the step's east end. He can't land there, so
+# the Hook is still required, and the step is drawn as planks, so a one-way ledge never looks like solid floor. See
+# docs/decisions/2026-12-30-cube-hopper-no-jump-through-floors.md.
+ACCEPTED_POKES = {"level_4_7.tscn": [(43, 29)]}
 
 
 def _near(cell, cells, within):
@@ -314,11 +341,11 @@ class DeepMazeTest(unittest.TestCase):
             self.assertFalse(reachable(maze, maze.cells("S")[0], maze.cells("G")[0], gates_shut=True), name)
 
     def test_no_ledge_can_be_jumped_up_through(self):
-        # A one-way ledge looks like solid floor, so no grid level lets Hopmaru reach one from below: climbs end under
-        # solid rock or in open holes, and the ledges left are those only the Hook takes him down through and the
-        # steps a ring swing sets him down on, hung over the floor where no one lands on them from below.
+        # No grid level lets Hopmaru reach a one-way ledge from below: climbs end under solid rock or in open holes, and
+        # the ledges left are those only the Hook takes him down through and the steps a ring swing sets him down on,
+        # hung over the floor where no one lands on them from below. The one end accepted is in ACCEPTED_POKES.
         for name, spec in GRID:
-            self.assertEqual(maze_route.jumpable_ledges(parse(spec["grid"])), [], name)
+            self.assertEqual(maze_route.jumpable_ledges(parse(spec["grid"])), ACCEPTED_POKES.get(name, []), name)
 
     def test_each_lever_and_the_goal_wait_on_the_gate_of_the_lever_before_them(self):
         # No drop, hole or side way leads Hopmaru past a gate he hasn't opened: while the gate of the lever before it is

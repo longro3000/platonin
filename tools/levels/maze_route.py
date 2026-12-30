@@ -104,14 +104,28 @@ def _jumpable(maze, col, row) -> bool:
     _cols, rows = maze.size
     below = [maze.at(col, y) for y in range(row + 1, min(row + 3, rows))]
     # A floor right under the ledge's cell, or one open cell and then a floor: a jump reaches the slab.
-    if below and below[0] in STANDS_ON:
+    if _floor_in_reach(maze, col, row):
         return True
-    if len(below) == 2 and below[1] in STANDS_ON:
-        return True
+    # The same past an end of the ledge's run, beside an open cell: a jump from there, his body over the slab's end,
+    # pokes up through it.
+    for side in (-1, 1):
+        beside = col + side
+        if 0 <= beside < maze.size[0] and maze.at(beside, row) not in STANDS_ON + KICKS_OFF and \
+                _floor_in_reach(maze, beside, row):
+            return True
     # A narrow walled shaft under it, or under one open row beneath it: wall jumps climb to the slab.
     if _shaft_rows(maze, col, row + 1) >= SHAFT_ROWS:
         return True
     return bool(below) and below[0] not in KICKS_OFF and _shaft_rows(maze, col, row + 2) >= SHAFT_ROWS
+
+
+def _floor_in_reach(maze, col, row) -> bool:
+    """True when a floor stands right under (col, row), or one open cell under it: a jump from it reaches that row's top."""
+    _cols, rows = maze.size
+    below = [maze.at(col, y) for y in range(row + 1, min(row + 3, rows))]
+    if below and below[0] in STANDS_ON:
+        return True
+    return len(below) == 2 and below[1] in STANDS_ON
 
 
 def _shaft_rows(maze, col, top) -> int:
@@ -127,7 +141,8 @@ def _shaft_rows(maze, col, top) -> int:
 
 def jumpable_ledges(maze) -> list:
     """The one-way ledge cells Hopmaru reaches from below, so he jumps up through what looks like a floor: those with a
-    floor under their cell, or one open cell and then a floor (his jump of about 105px), and those over a shaft at most
+    floor under their cell, or one open cell and then a floor (his jump of about 105px), the same in an open cell beside
+    a run's end (his body overhangs the slab's end as he jumps), and those over a shaft at most
     SHAFT_WIDTH cells wide, walled on both sides for at least SHAFT_ROWS rows straight down from under the ledge or from
     one open row under it (wall jumps). In reading order."""
     return [cell for cell in maze.cells(LEDGE) if _jumpable(maze, *cell)]
