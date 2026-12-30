@@ -4,9 +4,10 @@
 class_name Platform
 extends AnimatableBody2D
 
-## MOSS (forest floor) and BAMBOO (lashed pole walkways) are the bamboo forest's; PRISON (damp dressed stone) is the
+## MOSS (forest floor) and BAMBOO (lashed pole walkways) are the bamboo forest's; PRISON (damp dressed stone) and PLANK
+## (damp wooden boards with gaps, for the prison mazes' one-way ledges, so they never look like solid floor) are the
 ## prison under the temple's. The enum only ever grows, because level scenes store these numbers.
-enum Style { GROUND, WOOD, STONE, MOSS, BAMBOO, CAVE, TEMPLE, PRISON }
+enum Style { GROUND, WOOD, STONE, MOSS, BAMBOO, CAVE, TEMPLE, PRISON, PLANK }
 
 ## Tiles are 16px art drawn at this scale, matching the player sprite.
 const PIXEL_SCALE := 2.0
@@ -21,6 +22,7 @@ const TILES := {
 	Style.CAVE: [preload("res://assets/tiles/cave_top.png"), preload("res://assets/tiles/cave_fill.png")],
 	Style.TEMPLE: [preload("res://assets/tiles/temple_top.png"), preload("res://assets/tiles/temple_fill.png")],
 	Style.PRISON: [preload("res://assets/tiles/prison_top.png"), preload("res://assets/tiles/prison_fill.png")],
+	Style.PLANK: [preload("res://assets/tiles/prison_plank_top.png"), preload("res://assets/tiles/prison_plank_fill.png")],
 }
 
 @export var size: Vector2 = Vector2(200, 40):

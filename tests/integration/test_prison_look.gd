@@ -1,5 +1,5 @@
-# ABOUTME: Integration tests for the prison look: the PRISON platform style, the sky-less prison backdrop and the
-# ABOUTME: level darkness, a CanvasModulate that dims the level while the HUD and lit lanterns keep their light.
+# ABOUTME: Integration tests for the prison look: the PRISON stone and PLANK ledge platform styles, the sky-less prison
+# ABOUTME: backdrop and the level darkness, a CanvasModulate that dims the level while the HUD and lit lanterns keep their light.
 extends GutTest
 
 const PlatformScene := preload("res://scenes/platform.tscn")
@@ -7,6 +7,10 @@ const MainScene := preload("res://scenes/main.tscn")
 const LanternScene := preload("res://scenes/stone_lantern.tscn")
 const PRISON_BACKDROP := "res://scenes/prison_backdrop.tscn"
 const DARK_TINT := Color(0.42, 0.4, 0.48)
+## A grid maze's one-way ledge is this many px tall (make_chapter4.LEDGE): only the top of its top tile shows.
+const LEDGE_HEIGHT := 16.0
+## A board's face between its edges is at least this many art px tall.
+const BOARD_FACE := 2
 
 
 ## Every CanvasModulate directly under the level.
@@ -28,6 +32,59 @@ func test_prison_is_style_seven_and_has_tiles() -> void:
 	for tile: Texture2D in tiles:
 		assert_not_null(tile)
 		assert_eq(tile.get_size(), Vector2(16, 16))
+
+
+func test_plank_is_style_eight_and_has_its_own_tiles() -> void:
+	assert_eq(Platform.Style.PLANK, 8)
+	var platform: Platform = PlatformScene.instantiate()
+	platform.style = Platform.Style.PLANK
+	add_child_autofree(platform)
+	var tiles: Array = platform.tile_textures()
+	assert_eq(tiles.size(), 2)
+	for tile: Texture2D in tiles:
+		assert_not_null(tile)
+		assert_eq(tile.get_size(), Vector2(16, 16))
+		assert_false(Platform.TILES[Platform.Style.PRISON].has(tile), "planks are not drawn with the prison stone's tiles")
+
+
+## The rows of a style's top tile that show on a one-way ledge, LEDGE_HEIGHT px tall at Platform.PIXEL_SCALE.
+func _ledge_rows(style: Platform.Style) -> Image:
+	var image: Image = (Platform.TILES[style][0] as Texture2D).get_image()
+	image.convert(Image.FORMAT_RGBA8)
+	return image.get_region(Rect2i(0, 0, int(Platform.TILE_PX), int(LEDGE_HEIGHT / Platform.PIXEL_SCALE)))
+
+
+## The mean colour of the image's opaque pixels.
+func _mean_colour(image: Image) -> Color:
+	var sum := Color(0, 0, 0, 0)
+	var count := 0
+	for y in image.get_height():
+		for x in image.get_width():
+			var pixel := image.get_pixel(x, y)
+			if pixel.a > 0.5:
+				sum += pixel
+				count += 1
+	return sum / maxf(count, 1)
+
+
+func test_a_plank_ledge_shows_warm_wood_against_the_cool_stone() -> void:
+	var wood := _mean_colour(_ledge_rows(Platform.Style.PLANK))
+	var stone := _mean_colour(_ledge_rows(Platform.Style.PRISON))
+	assert_gt(wood.r, wood.b + 0.1, "the planks are brown wood: %s" % wood)
+	assert_gt(stone.b, stone.r, "the prison stone is cool grey-blue: %s" % stone)
+
+
+func test_a_plank_ledge_has_gaps_between_its_boards() -> void:
+	# A gap is a column of see-through pixels across a board's whole face, where one board's end meets the next.
+	var rows := _ledge_rows(Platform.Style.PLANK)
+	var gaps := 0
+	for x in rows.get_width():
+		var run := 0
+		for y in rows.get_height():
+			run = run + 1 if rows.get_pixel(x, y).a < 0.5 else 0
+			if run == BOARD_FACE:
+				gaps += 1
+	assert_gte(gaps, 2, "the boards on a ledge show gaps where they meet")
 
 
 func test_the_prison_backdrop_has_no_sky() -> void:

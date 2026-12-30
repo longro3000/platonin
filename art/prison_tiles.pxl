@@ -1,5 +1,7 @@
 # Prison platform tiles, 16x16, drawn at 2x: damp dressed stone blocks in staggered courses, darker than the temple's
-# stone, with a worn lit lip and moss on top and wet streaks running down the faces.
+# stone, with a worn lit lip and moss on top and wet streaks running down the faces; and the prison's wooden planks,
+# old damp boards laid in courses four pixels deep, nailed with iron, with see-through gaps where their ends meet.
+# A one-way ledge is 16px tall, so it shows only the plank top's first two boards (eight rows).
 # Each frame is built to its own PNG in assets/tiles/ so it can repeat.
 
 size 16 16
@@ -21,6 +23,18 @@ color S 32374a
 color d 2a2e3e
 # wet streak
 color w 33424a
+# plank: lit top edge of a board
+color P a8835a
+# plank: board face
+color p 7d5c3d
+# plank: grain in the face
+color q 664a30
+# plank: shadowed bottom edge of a board
+color Q 4d3624
+# plank: dark underside and board ends
+color e 2b1e15
+# plank: iron nail head
+color i 8e94a3
 
 frame prison_top
 llmllllllllllmll
@@ -57,3 +71,39 @@ KhsssssssssssssS
 KhssssssSssssssS
 KSSSSSSSSSSSSSSS
 KKKKKKKKKKKKKKKK
+
+frame prison_plank_top
+PPPPPPPPPPe.ePPP
+ppippqqppie.eipp
+pqqpppppqqe.eppq
+QQQQQQQQQQe.eQQQ
+PPe.ePPPPPPPPPPP
+pie.eippqqpppppp
+ppe.epppppppqqpp
+eee.eeeeeeeeeeee
+PPPPPPe.ePPPPPPP
+pqqppie.eippqqpp
+ppppppe.epppppqp
+QQQQQQe.eQQQQQQQ
+PPPPPPPPPPPPPe.e
+ppqqpppppppppe.e
+pppppqqpppppie.e
+eeeeeeeeeeeeee.e
+
+frame prison_plank_fill
+PPPPPPPPPPe.ePPP
+ppippqqppie.eipp
+pqqpppppqqe.eppq
+QQQQQQQQQQe.eQQQ
+PPe.ePPPPPPPPPPP
+pie.eippqqpppppp
+ppe.epppppppqqpp
+QQe.eQQQQQQQQQQQ
+PPPPPPe.ePPPPPPP
+pqqppie.eippqqpp
+ppppppe.epppppqp
+QQQQQQe.eQQQQQQQ
+PPPPPPPPPPPPPe.e
+ppqqpppppppppe.e
+pppppqqpppppie.e
+QQQQQQQQQQQQQe.e
