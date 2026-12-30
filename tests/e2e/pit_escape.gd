@@ -17,6 +17,7 @@ const LEAP_DASH_FRAMES := [8, 12, 16, 20, 24, 28]
 const FOLLOW_FRAMES := 70
 ## A guard stands this tall: Hopmaru on his head stands this much higher.
 const GUARD_HEIGHT := 32.0
+## Hopmaru stands this far in from a wall or a floor's end (a little under his body's half width).
 const HALF_WIDTH := 14.0
 const STANDING := 16.0
 ## Every attempt together takes far fewer frames than this.
@@ -36,8 +37,9 @@ const BODY_HALF := 16.0
 const CELL := 64.0
 ## Jumps off the stair's low step take off from spots this far apart along it.
 const STAIR_STEP := 8.0
-## Frames after running off the low step's edge a coyote jump is tried at (coyote time is 0.1 s).
-const COYOTE_FRAMES := [0, 1, 2, 3, 4, 5, 6]
+## Frames after he is first seen off an edge that a coyote jump is tried at: every frame its press still fires a jump
+## in (coyote time is 0.1 s, less the frames it takes to see him off the edge and for the press to land).
+const COYOTE_FRAMES := [0, 1, 2, 3, 4]
 ## Running toward the high step, he dashes from this far short of the low step's edge, so the dash carries him off it.
 const DASH_SHORT := 40.0
 ## Frames a jump off the low step may run before it is over.
@@ -285,6 +287,9 @@ func _stair_jumps(low_step: Platform) -> int:
 					RealInput.send(&"jump", true))
 			if flight.is_empty():
 				return -1
+			if left_at[0] < 0 or not flight.rose:
+				_fail("off the stair's low step, %s never happened (%s)" % [what, "he never left the step" if left_at[0] < 0 else "no jump fired"])
+				return -1
 			tried += 1
 	return tried
 
@@ -319,13 +324,16 @@ func _one_way_steps(low: Rect2) -> Array:
 
 ## Stands Hopmaru at the spot and runs the presses each frame until he lands again. Fails the test, naming the jump by
 ## what, if, rising, his body pokes up through any of the slabs from under it (his feet still below its underside, his
-## head above it). Returns {landed} (the floor he lands on), or {} once it has failed the test.
+## head above it). Returns {landed, rose} (the floor he lands on, and whether he moved up in the air at all), or {} once
+## it has failed the test.
 func _stair_jump(spot: Vector2, what: String, slabs: Array, press: Callable) -> Dictionary:
 	await _stand_at(spot, false)
 	var airborne := false
+	var rose := false
 	for frame in STAIR_JUMP_FRAMES:
 		press.call(frame)
 		await physics_frame
+		rose = rose or (not _player.is_on_floor() and _player.velocity.y < 0.0)
 		var body := Rect2(_player.global_position - Vector2(BODY_HALF, BODY_HALF), Vector2(BODY_HALF, BODY_HALF) * 2.0)
 		for slab: Platform in slabs:
 			var rect := slab.world_rect()
@@ -340,7 +348,7 @@ func _stair_jump(spot: Vector2, what: String, slabs: Array, press: Callable) -> 
 		elif airborne:
 			break
 	_release_all()
-	return {"landed": _player.standing_on()}
+	return {"landed": _player.standing_on(), "rose": rose}
 
 
 ## Stands Hopmaru at the wall's foot (on a guard's head there, when on_guard), then climbs it by kick chains: jump into
