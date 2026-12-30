@@ -77,7 +77,7 @@ The stair's two steps therefore stay one-way, with two changes:
 
 No layout keeps the low step's east end out of reach.
 - The ring swing sets Hopmaru down on that step, which pins it about 2 cells over the lever floor and right beside it.
-- So a jump from the lever floor's west edge lifts his head about 10 px up through the step's end. He can't land there, and the Hook is still required.
+- So a jump from the lever floor's west edge lifts his head up through the step's end, up to about 15 px over its top (31 px past its underside), while his feet stay about 17 px under it. He can't land there, and the Hook is still required.
 
 The root confusion is that one-way ledges are drawn in the same stone as solid floor. So:
 - Every one-way ledge in chapter 4's mazes (`-` cells: the stair steps and the Hook-down ledges) is drawn as wooden planks in the prison palette, not stone. Going down or up through one then reads as intended. 4-8's cracking ledges keep their own look.
