@@ -316,8 +316,8 @@ cell's floor.
 A `-` ledge is drawn like solid floor, so no grid level lets Hopmaru reach one from below (`maze_route.jumpable_ledges`):
 not with a floor right under its cell or one open cell and then a floor (a jump reaches it), nor over a shaft at most two
 cells wide, walled on both sides for two rows or more, straight under it or under one open row beneath it (wall jumps
-reach it). Climbs end under solid rock or in open holes, and the only ledges are those the Hook takes him down through.
-4-6's two long climbs are left through an iron gate in their side. 4-7's two climbs top out side by side in a landing
+reach it). Climbs end under solid rock or in open holes, and the only ledges are those the Hook takes him down through
+and 4-7's oubliette stair. 4-6's two long climbs are left through an iron gate in their side. 4-7's two climbs top out side by side in a landing
 under solid rock, sealed from the middle gallery above, and its goal shaft rises from the landing's west end. 4-7's
 oubliette stair stays one-way, so the ring swing can set Hopmaru down on its low step, but it hangs over a floor sunk a
 cell deeper, three and four cells up, where no one lands on it from below. Two cells' gap between its steps is too wide

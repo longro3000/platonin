@@ -841,12 +841,12 @@ LEVELS = {
   # in the goal cell). Through the cracked wall beside it and up the short climb behind it, out of its top into the
   # landing under solid rock, up the step at the landing's west end and up the goal shaft above it into the goal cell:
   # the loop. The long climb, back east under the crawl, tops out in the landing's east end, under the landing's roof,
-  # and a jump over the short climb's top leads on west to the step. The goal shaft is two cells wide, climbed by wall
-  # jumps and fallen back down, so the goal cell never traps him before its gate opens. Left through the risen gate to
-  # the goal. With both gates shut the goal can't be reached; the lantern path (along the oubliette's upper reaches to
-  # the rim and on through both gates) passes the second lever but not the first, down on the oubliette's floor. The way
-  # goes down, up out of the oubliette, down to the bottom and up the short climb and the goal shaft; left, right and
-  # left again.
+  # and a dash jump over the short climb's top (two cells, past a plain jump's reach) leads on west to the step. The
+  # goal shaft is two cells wide, climbed by wall jumps and fallen back down, so the goal cell never traps him before
+  # its gate opens. Left through the risen gate to the goal. With both gates shut the goal can't be reached; the
+  # lantern path (along the oubliette's upper reaches to the rim and on through both gates) passes the second lever but
+  # not the first, down on the oubliette's floor. The way goes down, up out of the oubliette, down to the bottom and up
+  # the short climb and the goal shaft; left, right and left again.
   # Where the way forks, and what the wrong turn holds:
   #   - the hall's west shelf: the hole down to the middle gallery, the dark way round both packs (it leads east along
   #     the gallery, past its archer and monk, to the hole over the oubliette), or on east over the ledges;
