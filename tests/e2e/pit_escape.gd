@@ -1,5 +1,5 @@
 # ABOUTME: End-to-end test of 4-7's oubliette with real key presses: kick chains up each wall (on the floor and off a guard's
-# ABOUTME: head) never get out, a held Up + Hook swing lands on the stair, and no jump off its low step rises up through a step.
+# ABOUTME: head) never get out, a held Up + Hook swing lands on the stair, and no jump rises up through or onto a step from below.
 extends SceneTree
 
 const LEVEL_PATH := "res://scenes/levels/level_4_7.tscn"
@@ -44,6 +44,8 @@ const COYOTE_FRAMES := [0, 1, 2, 3, 4]
 const DASH_SHORT := 40.0
 ## Frames a jump off the low step may run before it is over.
 const STAIR_JUMP_FRAMES := 200
+## Jumps toward the stair off the catch floor take off within this far of its edge.
+const CATCH_RUN_UP := 160.0
 
 var _level: Level
 var _player: Player
@@ -112,10 +114,14 @@ func _run() -> void:
 	var stair_jumps := await _stair_jumps(_floor_under(ring.anchor()))
 	if stair_jumps < 0:
 		return
+	var catch_jumps := await _catch_floor_jumps(_floor_under(lever.global_position), _floor_under(ring.anchor()))
+	if catch_jumps.is_empty():
+		return
 	var clearance := await _swing_out(_floor_under(lever.global_position), ring, _floor_under(ring.anchor()))
 	if clearance.is_empty():
 		return
 	print("E2E PASS: the oubliette held through %d kick chain and dash leap attempts (on the floor and off a guard's head)" % _attempts)
+	print("E2E PASS: %d jumps off the catch floor toward the stair (standing, overhanging, running, dash, coyote) never landed on its low step (head at most %.0fpx up into its end, feet %.0fpx under its top at the closest) and rose up through no other one-way step" % [catch_jumps.tried, catch_jumps.head_in, catch_jumps.feet_under])
 	print("E2E PASS: %d jumps off the stair's low step (standing, dash, running, coyote) rose up through no one-way step, and one lands on the high step" % stair_jumps)
 	print("E2E PASS: a plain held swing from every catch spot lands on the stair; worst clearance over its low step by release angle: %s" % ", ".join(
 		RELEASE_DEGREES.map(func(degrees: float) -> String: return "%.0f deg %.0fpx" % [degrees, clearance[degrees]])))
@@ -234,7 +240,7 @@ func _stair_jumps(low_step: Platform) -> int:
 	for spot in spots:
 		for drift_at in [0, 12]:
 			# A standing jump holding toward the high step (drift_at 0), or straight up and then drifting that way.
-			var what := "a standing jump from x %.0f%s" % [spot,
+			var what := "off the stair's low step, a standing jump from x %.0f%s" % [spot,
 				"" if drift_at == 0 else ", drifting from frame %d" % drift_at]
 			var flight := await _stair_jump(Vector2(spot, stand), what, slabs, func(frame: int) -> void:
 				if frame == 0:
@@ -246,7 +252,7 @@ func _stair_jumps(low_step: Platform) -> int:
 			tried += 1
 			reached += int(flight.landed == high_step)
 		# A dash toward the high step from the spot, and a jump straight after it (a dash jump, carrying dash speed).
-		var dash_jump := await _stair_jump(Vector2(spot, stand), "a dash jump from x %.0f" % spot, slabs,
+		var dash_jump := await _stair_jump(Vector2(spot, stand), "off the stair's low step, a dash jump from x %.0f" % spot, slabs,
 			func(frame: int) -> void:
 				_hold(toward)
 				RealInput.send(&"dash", frame == 0)
@@ -258,7 +264,8 @@ func _stair_jumps(low_step: Platform) -> int:
 		reached += int(dash_jump.landed == high_step)
 		# Running from the far end, a jump on passing the spot.
 		if (spot - run_from.x) * toward > 0.0:
-			var running := await _stair_jump(run_from, "a running jump at x %.0f" % spot, slabs, func(_frame: int) -> void:
+			var what := "off the stair's low step, a running jump at x %.0f" % spot
+			var running := await _stair_jump(run_from, what, slabs, func(_frame: int) -> void:
 				_hold(toward)
 				if (_player.global_position.x - spot) * toward >= 0.0:
 					RealInput.send(&"jump", true))
@@ -274,7 +281,8 @@ func _stair_jumps(low_step: Platform) -> int:
 		for dashed in [false, true]:
 			# Running (or air dashing just short of the edge) off the low step's edge, then a jump late frames after.
 			var left_at := [-1]
-			var what := "a jump %d frames after %s off its edge" % [late, "dashing" if dashed else "running"]
+			var what := "off the stair's low step, a jump %d frames after %s off its edge" % [late,
+				"dashing" if dashed else "running"]
 			var flight := await _stair_jump(run_from, what, slabs, func(frame: int) -> void:
 				_hold(toward)
 				if dashed and frame > 0 and _player.is_on_floor() and (near - _player.global_position.x) * toward <= DASH_SHORT:
@@ -288,10 +296,89 @@ func _stair_jumps(low_step: Platform) -> int:
 			if flight.is_empty():
 				return -1
 			if left_at[0] < 0 or not flight.rose:
-				_fail("off the stair's low step, %s never happened (%s)" % [what, "he never left the step" if left_at[0] < 0 else "no jump fired"])
+				_fail("%s never happened (%s)" % [what, "he never left the step" if left_at[0] < 0 else "no jump fired"])
 				return -1
 			tried += 1
 	return tried
+
+
+## Off the catch floor's edge toward the stair's low step, which hangs past it: a jump from standing at every spot
+## near the edge (his body overhanging it, or not; straight up, or holding toward the step), a running jump at every
+## take-off spot, a dash jump from every spot, and a jump in coyote time after running or dashing off the edge. None
+## may bring his feet over the low step's top, so none lands on it from below and the Hook stays the way up. His head
+## may poke up into the low step's end: the ring swing pins it right beside the catch floor, and no layout keeps that
+## end out of a jump's reach. None may rise up through any other stair step that is still a one-way ledge. Returns
+## {tried, head_in, feet_under} (how many jumps it tried, how far up past the low step's underside his head came, and
+## how close his feet came under its top, while over it), or {} once it has failed the test.
+func _catch_floor_jumps(catch_floor: Platform, low_step: Platform) -> Dictionary:
+	var floor_rect := catch_floor.world_rect()
+	var low := low_step.world_rect()
+	var toward := signf(low.get_center().x - floor_rect.get_center().x)
+	var edge := floor_rect.position.x if toward < 0.0 else floor_rect.end.x
+	var slabs := _one_way_steps(low).filter(func(step: Platform) -> bool: return step != low_step)
+	var stand := floor_rect.position.y - STANDING
+	var run_from := Vector2(edge - toward * CATCH_RUN_UP, stand)
+	var tried := 0
+	var head_in := 0.0
+	var feet_under := INF
+	# In from the edge by this much (less than nothing: his body overhangs it).
+	var inset := -(BODY_HALF - 2.0)
+	while inset <= CATCH_RUN_UP - STAIR_STEP:
+		var spot := edge - toward * inset
+		var at := "off the catch floor, %s from x %.0f"
+		var cases := [
+			[at % ["a straight jump", spot], func(frame: int) -> void:
+				RealInput.send(&"jump", frame == 0 or _player.velocity.y < 0.0)],
+			[at % ["a jump toward the stair", spot], func(frame: int) -> void:
+				_hold(toward)
+				RealInput.send(&"jump", true)],
+			[at % ["a dash jump toward the stair", spot], func(frame: int) -> void:
+				_hold(toward)
+				RealInput.send(&"dash", frame == 0)
+				if frame == 2:
+					RealInput.send(&"jump", true)],
+		]
+		for case in cases:
+			var flight := await _stair_jump(Vector2(spot, stand), case[0], slabs, case[1], low_step)
+			if flight.is_empty():
+				return {}
+			tried += 1
+			head_in = maxf(head_in, flight.head_in)
+			feet_under = minf(feet_under, flight.feet_under)
+		if (spot - run_from.x) * toward > 0.0:
+			var running := await _stair_jump(run_from, "off the catch floor, a running jump at x %.0f" % spot, slabs,
+				func(_frame: int) -> void:
+					_hold(toward)
+					if (_player.global_position.x - spot) * toward >= 0.0:
+						RealInput.send(&"jump", true), low_step)
+			if running.is_empty():
+				return {}
+			tried += 1
+			head_in = maxf(head_in, running.head_in)
+			feet_under = minf(feet_under, running.feet_under)
+		inset += STAIR_STEP
+	for late in COYOTE_FRAMES:
+		for dashed in [false, true]:
+			var left_at := [-1]
+			var what := "off the catch floor, a jump %d frames after %s off its edge" % [late,
+				"dashing" if dashed else "running"]
+			var flight := await _stair_jump(run_from, what, slabs, func(frame: int) -> void:
+				_hold(toward)
+				RealInput.send(&"dash", dashed and frame > 0 and _player.is_on_floor() and
+					(edge - _player.global_position.x) * toward <= DASH_SHORT)
+				if left_at[0] < 0 and frame > 2 and not _player.is_on_floor():
+					left_at[0] = frame
+				if left_at[0] >= 0 and frame >= left_at[0] + late:
+					RealInput.send(&"jump", true), low_step)
+			if flight.is_empty():
+				return {}
+			if left_at[0] < 0 or not flight.rose:
+				_fail("%s never happened (%s)" % [what, "he never left the floor" if left_at[0] < 0 else "no jump fired"])
+				return {}
+			tried += 1
+			head_in = maxf(head_in, flight.head_in)
+			feet_under = minf(feet_under, flight.feet_under)
+	return {"tried": tried, "head_in": head_in, "feet_under": feet_under}
 
 
 ## The stair's high step: the first floor whose top is a cell over the low step's, beside either end of it (nearest
@@ -324,31 +411,46 @@ func _one_way_steps(low: Rect2) -> Array:
 
 ## Stands Hopmaru at the spot and runs the presses each frame until he lands again. Fails the test, naming the jump by
 ## what, if, rising, his body pokes up through any of the slabs from under it (his feet still below its underside, his
-## head above it). Returns {landed, rose} (the floor he lands on, and whether he moved up in the air at all), or {} once
-## it has failed the test.
-func _stair_jump(spot: Vector2, what: String, slabs: Array, press: Callable) -> Dictionary:
+## head above it), or if his feet ever come over the top of out_of_reach (a ledge he starts under) while he is over it,
+## so he would land on it from below. Returns {landed, rose, head_in, feet_under} (the floor he lands on, whether he moved
+## up in the air at all, and how far up past out_of_reach's underside his head came and how close his feet came under its
+## top, while over it), or {} once it has failed the test.
+func _stair_jump(spot: Vector2, what: String, slabs: Array, press: Callable, out_of_reach: Platform = null) -> Dictionary:
 	await _stand_at(spot, false)
 	var airborne := false
 	var rose := false
+	var head_in := 0.0
+	var feet_under := INF
 	for frame in STAIR_JUMP_FRAMES:
 		press.call(frame)
 		await physics_frame
 		rose = rose or (not _player.is_on_floor() and _player.velocity.y < 0.0)
 		var body := Rect2(_player.global_position - Vector2(BODY_HALF, BODY_HALF), Vector2(BODY_HALF, BODY_HALF) * 2.0)
+		if out_of_reach != null:
+			var reach := out_of_reach.world_rect()
+			var across := minf(reach.end.x, body.end.x) - maxf(reach.position.x, body.position.x)
+			if across > 0.5:
+				head_in = maxf(head_in, reach.end.y - body.position.y)
+				feet_under = minf(feet_under, body.end.y - reach.position.y)
+				if body.end.y <= reach.position.y or _player.standing_on() == out_of_reach:
+					_release_all()
+					_fail("%s landed on %s from below (feet %.0fpx over its top, over %.0fpx of it)" % [what,
+						out_of_reach.name, reach.position.y - body.end.y, across])
+					return {}
 		for slab: Platform in slabs:
 			var rect := slab.world_rect()
 			var over := minf(rect.end.x, body.end.x) - maxf(rect.position.x, body.position.x)
 			if _player.velocity.y < 0.0 and over > 0.5 and body.end.y > rect.end.y and body.position.y < rect.end.y:
 				_release_all()
-				_fail("off the stair's low step, %s rose up through %s (head %.0fpx into it, over %.0fpx of it)" % [what,
-					slab.name, rect.end.y - body.position.y, over])
+				_fail("%s rose up through %s (head %.0fpx into it, over %.0fpx of it)" % [what, slab.name,
+					rect.end.y - body.position.y, over])
 				return {}
 		if not _player.is_on_floor():
 			airborne = true
 		elif airborne:
 			break
 	_release_all()
-	return {"landed": _player.standing_on(), "rose": rose}
+	return {"landed": _player.standing_on(), "rose": rose, "head_in": head_in, "feet_under": feet_under}
 
 
 ## Stands Hopmaru at the wall's foot (on a guard's head there, when on_guard), then climbs it by kick chains: jump into
