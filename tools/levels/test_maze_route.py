@@ -300,9 +300,9 @@ GRID = [(name, spec) for name, spec in make_chapter4.LEVELS.items() if "grid" in
 LANTERN_LIGHT = 2
 # The only ledge cells a grid level may let Hopmaru reach from below, by level. 4-7's oubliette stair: the ring swing
 # sets him down on its low step, which pins that step about 2 cells over the lever floor and right beside it, so a jump
-# from the lever floor's west edge pokes his head up through the step's east end (up to about 15px over its top). He can't land there, so
-# the Hook is still required, and the step is drawn as planks, so a one-way ledge never looks like solid floor. See
-# docs/decisions/2026-12-30-cube-hopper-no-jump-through-floors.md.
+# from the lever floor's west edge pokes his head up through the step's east end (up to about 15px over its top). He
+# can't land there, so the Hook is still required, and the step is drawn as planks, so a one-way ledge never looks like
+# solid floor. See docs/decisions/2026-12-30-cube-hopper-no-jump-through-floors.md.
 ACCEPTED_POKES = {"level_4_7.tscn": [(43, 29)]}
 
 
