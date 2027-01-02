@@ -1,0 +1,17 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/mist.gd" id="1_mist"]
+[ext_resource type="Shader" path="res://shaders/mist.gdshader" id="2_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mist"]
+shader = ExtResource("2_shader")
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_eyes"]
+light_mode = 1
+
+[node name="Mist" type="Node2D"]
+material = SubResource("ShaderMaterial_mist")
+script = ExtResource("1_mist")
+
+[node name="Eyes" type="Node2D" parent="."]
+material = SubResource("CanvasItemMaterial_eyes")

@@ -53,11 +53,6 @@ func take_strike(damage: int, from_direction: float, kind: StringName) -> void:
 	take_melee_hit(damage, from_direction)
 
 
-## 1.0 when facing right, -1.0 when facing left.
-func facing() -> float:
-	return _facing
-
-
 ## Like any foe he stops at a ledge or wall; he also stops short of any guard just ahead of him on his floor, whatever
 ## his pack. Taking turns to strike stays within a pack (packmates).
 func _path_blocked(dir: float) -> bool:

@@ -1049,6 +1049,20 @@ FIXTURES = {
       "#####################################",
     ],
   },
+  # Mist over the middle of a dark hall: Hopmaru starts and the goal stands outside it. In the mist, a lit lantern with a
+  # samurai inside its circle, a monk past every light, then an unlit lantern with a second monk inside the circle it
+  # clears once lit.
+  "tests/fixtures/mist_maze.tscn": {
+    "root": "MistMaze", "title": "Mist Maze", "darkness": 0.3, "facings": [], "hides": [],
+    "mist": [(3, 1, 24, 3)],
+    "grid": [
+      "##############################",
+      "#............................#",
+      "#............................#",
+      "#S...o..s...m....u..m.......G#",
+      "##############################",
+    ],
+  },
   # The route bot's maze course: from the top right it heads left past a lever (its gate far off in the middle band,
   # so the level holds for the pan), a crate and a rope ninja, drops down the shaft to the bottom band, runs right to
   # pull the lever beside its gate, climbs the wall-jump shaft to the middle band, heads left through the breakable

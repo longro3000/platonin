@@ -1,0 +1,82 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/stone_lantern.tscn" id="5_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Resource" path="res://resources/chapter_4.tres" id="8_chapter"]
+[ext_resource type="PackedScene" path="res://scenes/samurai.tscn" id="11_samurai"]
+[ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
+[ext_resource type="PackedScene" path="res://scenes/temple_monk.tscn" id="16_monk"]
+[ext_resource type="PackedScene" path="res://scenes/prison_backdrop.tscn" id="26_prison_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/mist.tscn" id="33_mist"]
+
+[node name="MistMaze" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 520.0
+chapter = ExtResource("8_chapter")
+level_title = "Mist Maze"
+darkness = 0.3
+maze_rows = PackedStringArray("##############################", "#............................#", "#............................#", "#S...o..s...m....u..m.......G#", "##############################")
+
+[node name="Backdrop" parent="." instance=ExtResource("26_prison_backdrop")]
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(96, 240)
+
+[node name="Rock4" parent="." instance=ExtResource("3_platform")]
+position = Vector2(960, 288)
+size = Vector2(1920, 64)
+style = 7
+
+[node name="Rock2" parent="." instance=ExtResource("3_platform")]
+position = Vector2(32, 160)
+size = Vector2(64, 256)
+style = 7
+
+[node name="Rock3" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1888, 160)
+size = Vector2(64, 256)
+style = 7
+
+[node name="Rock1" parent="." instance=ExtResource("3_platform")]
+position = Vector2(960, 32)
+size = Vector2(1920, 64)
+style = 7
+
+[node name="Lantern1" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(352, 256)
+
+[node name="Lantern2" parent="." instance=ExtResource("5_lantern")]
+position = Vector2(1120, 256)
+lit = false
+
+[node name="Samurai1" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(544, 240)
+
+[node name="Monk1" parent="." instance=ExtResource("16_monk")]
+position = Vector2(800, 240)
+
+[node name="Monk2" parent="." instance=ExtResource("16_monk")]
+position = Vector2(1312, 240)
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(1824, 200)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+zoom = Vector2(1.5, 1.5)
+limit_left = 0
+limit_top = 0
+limit_right = 1920
+limit_bottom = 320
+position_smoothing_enabled = true
+script = ExtResource("13_camera")
+
+[node name="Mist" parent="." instance=ExtResource("33_mist")]
+rects = Array[Rect2]([Rect2(192, 64, 1536, 192)])
+
+[node name="HUD" parent="." instance=ExtResource("7_hud")]

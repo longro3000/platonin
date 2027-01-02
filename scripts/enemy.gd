@@ -85,6 +85,16 @@ func set_pace(pace: float) -> void:
 	brain.tuning = tuning
 
 
+## 1.0 when facing right, -1.0 when facing left.
+func facing() -> float:
+	return _facing
+
+
+## The top middle of its body, in global coordinates: where the mist shows a hidden foe's eyes.
+func head() -> Vector2:
+	return global_position + Vector2(0.0, -_half_size.y)
+
+
 ## True while it hasn't noticed Hopmaru (see EnemyBrain.observe): his melee hits land as sneak attacks.
 func is_unaware() -> bool:
 	return not brain.aware
