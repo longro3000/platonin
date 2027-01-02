@@ -62,6 +62,12 @@ func test_cave_style_uses_root_cave_tiles() -> void:
 	assert_eq(tiles[1].resource_path, "res://assets/tiles/cave_fill.png")
 
 
+func test_hall_style_uses_the_temple_hall_tiles() -> void:
+	var tiles := _make(Platform.Style.HALL, Vector2(64, 64)).tile_textures()
+	assert_eq(tiles[0].resource_path, "res://assets/tiles/hall_top.png")
+	assert_eq(tiles[1].resource_path, "res://assets/tiles/hall_fill.png")
+
+
 func test_tiles_repeat_across_platform() -> void:
 	var platform := _make(Platform.Style.WOOD, Vector2(140, 32))
 	assert_eq(platform.texture_repeat, CanvasItem.TEXTURE_REPEAT_ENABLED)

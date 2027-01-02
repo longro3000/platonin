@@ -1,0 +1,66 @@
+# Temple hall platform tiles, 32x16, drawn at 2x: dark polished floorboards with a lit lip on top, over a dark floor
+# beam, and a wall face of dark wooden panels crossed by a tie beam, with a red lacquered pillar at each tile's left, so
+# a wall of rock reads as the halls' posts and panels. A tile is 32 wide, one grid cell at 2x, so a pillar stands at the
+# left of every cell and never crowds into a fence. All dark and warm, well under the pale mist.
+# Each frame is built to its own PNG in assets/tiles/ so it can repeat.
+
+size 32 16
+
+color . transparent
+# joints and the darkest shadow
+color K 160c09
+# polished lip of the floorboards
+color l 8a5c3a
+# floorboard face, lit and plain
+color w 5c3826
+color W 4a2c1e
+# wood grain
+color g 34201a
+# under-edge shadow
+color D 24150f
+# beam: lit top edge and face
+color e 62402a
+color b 4a2d1f
+# panel and its shadowed frame
+color p 3a2219
+color q 2a1812
+# red pillar: lit edge, face, shadow
+color r 9a4034
+color R 7a2629
+color S 561820
+
+frame hall_top
+llllllllllllllllllllllllllllllll
+wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+WWWWWWWWWWWKWWWWWWWWWWWWWWWKWWWW
+WgWWWWWWWWWKWWWWWgWWWWWWWWWKWWgW
+DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+bbbgbbbbbbbbbbgbbbbbbbbbbgbbbbbb
+DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+rRRSKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+rRRSqpppgpppppppppppppgppppppppp
+rRRSqpppppppppppgpppppppppppppgp
+rRRSqppgpppppppppppppppppgpppppp
+rRRSqpppppppppppppgppppppppppppp
+rRRSqpppppgppppppppppppppppgpppp
+
+frame hall_fill
+rRRSqpppgpppppppppppppgppppppppp
+rRRSqpppppppppppgpppppppppppppgp
+rRRSqppgpppppppppppppppppgpppppp
+rRRSqpppppppppppppgppppppppppppp
+rRRSqpppppgppppppppppppppppgpppp
+rRRSKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+rRRSeeeeeeeeeeeeeeeeeeeeeeeeeeee
+rRRSbbbbbgbbbbbbbbbbbbbbgbbbbbbb
+rRRSDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+rRRSqpppgpppppppppppppgppppppppp
+rRRSqpppppppppppgpppppppppppppgp
+rRRSqppgpppppppppppppppppgpppppp
+rRRSqpppppppppppppgppppppppppppp
+rRRSqpppppgppppppppppppppppgpppp
+rRRSqpppgpppppppppppppgppppppppp
+rRRSqpppppppppppgpppppppppppppgp

@@ -6,10 +6,12 @@ extends AnimatableBody2D
 
 ## MOSS (forest floor) and BAMBOO (lashed pole walkways) are the bamboo forest's; PRISON (damp dressed stone) and PLANK
 ## (damp wooden boards with gaps, for the prison mazes' one-way ledges, so they never look like solid floor) are the
-## prison under the temple's. The enum only ever grows, because level scenes store these numbers.
-enum Style { GROUND, WOOD, STONE, MOSS, BAMBOO, CAVE, TEMPLE, PRISON, PLANK }
+## prison under the temple's; HALL (dark polished wood over red pillars) is the temple halls' above it. The enum only
+## ever grows, because level scenes store these numbers.
+enum Style { GROUND, WOOD, STONE, MOSS, BAMBOO, CAVE, TEMPLE, PRISON, PLANK, HALL }
 
-## Tiles are 16px art drawn at this scale, matching the player sprite.
+## Tiles are 16px art (the halls' are 32px wide, one grid cell, so each cell shows one pillar) drawn at this scale,
+## matching the player sprite.
 const PIXEL_SCALE := 2.0
 const TILE_PX := 16.0
 ## Style -> [top row tile, fill tile].
@@ -23,6 +25,7 @@ const TILES := {
 	Style.TEMPLE: [preload("res://assets/tiles/temple_top.png"), preload("res://assets/tiles/temple_fill.png")],
 	Style.PRISON: [preload("res://assets/tiles/prison_top.png"), preload("res://assets/tiles/prison_fill.png")],
 	Style.PLANK: [preload("res://assets/tiles/prison_plank_top.png"), preload("res://assets/tiles/prison_plank_fill.png")],
+	Style.HALL: [preload("res://assets/tiles/hall_top.png"), preload("res://assets/tiles/hall_fill.png")],
 }
 
 @export var size: Vector2 = Vector2(200, 40):

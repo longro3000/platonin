@@ -61,6 +61,9 @@ const SPLITS := {
 	"res://art/prison_tiles.pxl": "res://assets/tiles",
 	"res://art/prison_far.pxl": "res://assets/background",
 	"res://art/prison_mid.pxl": "res://assets/background",
+	"res://art/temple_hall_tiles.pxl": "res://assets/tiles",
+	"res://art/temple_hall_far.pxl": "res://assets/background",
+	"res://art/temple_hall_mid.pxl": "res://assets/background",
 }
 
 

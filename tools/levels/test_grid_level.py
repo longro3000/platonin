@@ -197,6 +197,13 @@ class GridLevelTest(unittest.TestCase):
         self.assertEqual(styles.index("PRISON"), make_chapter4.PRISON)
         self.assertEqual(styles.index("PLANK"), make_chapter4.PLANK)
 
+    def test_the_hall_style_matches_the_platform_enum(self):
+        with open(os.path.join(ROOT, "scripts", "platform.gd")) as script:
+            source = script.read()
+        styles = [name.strip() for name in re.search(r"enum Style \{([^}]*)\}", source).group(1).split(",")]
+        self.assertEqual(styles.index("HALL"), make_chapter4.HALL)
+        self.assertEqual(make_chapter4.HALL, 9)
+
     def test_a_ledge_lets_the_hook_see_through_it(self):
         # Standing on a grid ledge, Down + Hook reaches a foe on the floor below: the ledge joins the Player's
         # see-through group, as a hook tree's canopy does.

@@ -196,9 +196,11 @@ def level(spec):
 # One grid character is a CELL x CELL square; cell (col, row) spans x col*CELL..(col+1)*CELL, y row*CELL..(row+1)*CELL.
 CELL = 64
 # Platform.Style values: the prison's dressed stone, and the wooden planks every one-way ledge is drawn as, so a ledge
-# Hopmaru can drop or jump through never looks like the solid rock around it.
+# Hopmaru can drop or jump through never looks like the solid rock around it; and the temple halls' dark wood and red
+# pillars, for the rock of the climb above the prison (its ledges stay planks).
 PRISON = 7
 PLANK = 8
+HALL = 9
 # A rock rect under more rock reaches this far (one 16px tile at 2x) up into it, drawn first, so the rock drawn after it
 # hides its lit top lip: no lip shows inside solid rock. Likewise a rock rect standing on more rock (a wall column on a
 # floor) reaches this far down into it, drawn after it, over the lit lip of the floor's top.
@@ -1074,6 +1076,22 @@ FIXTURES = {
       "#..........D............D..#",
       "#......S...D..........s.D.G#",
       "############################",
+    ],
+  },
+  # A small temple hall drawn in the hall style under the hall backdrop: a lantern, a monk and a guard pack on the
+  # floor, and a one-way ledge (still planks) jutting from a block of rock high above, out of a jump's reach.
+  "tests/fixtures/hall_maze.tscn": {
+    "root": "HallMaze", "title": "Hall Maze", "darkness": 0.2, "facings": [-1], "hides": [],
+    "style": HALL, "backdrop": "35_hall_backdrop",
+    "grid": [
+      "##########################",
+      "#........................#",
+      "#........................#",
+      "#........------###.......#",
+      "#..............###.......#",
+      "#........................#",
+      "#S...o....m.......PPP...G#",
+      "##########################",
     ],
   },
   # The route bot's maze course: from the top right it heads left past a lever (its gate far off in the middle band,
