@@ -69,6 +69,12 @@ func test_hopmaru_always_stands_in_a_clear_circle() -> void:
 	assert_false(mist.hides(at), "the mist never hides him")
 	assert_false(mist.hides(at + Vector2(80, 0)), "nor what stands right beside him")
 	assert_true(mist.hides(at + Vector2(120, 0)), "but it hides what stands past his circle")
+	for wisp in [Mist.WISP_MIN, Mist.WISP_MAX]:
+		var edge: float = Mist.FEATHER * wisp
+		assert_eq(mist.cover(at + Vector2(80, 0), edge), 0.0, "no mist at all is drawn 80px beside him")
+		assert_eq(mist.cover(at + Vector2(MistRules.PLAYER_CLEAR - 1.0, 0), edge), 0.0, "nor out to his circle's edge")
+		assert_almost_eq(mist.cover(at + Vector2(MistRules.PLAYER_CLEAR + edge, 0), edge), 1.0, 0.001,
+			"whole mist a feather past it")
 
 
 func test_a_lit_lantern_clears_its_circle() -> void:
@@ -79,6 +85,10 @@ func test_a_lit_lantern_clears_its_circle() -> void:
 	assert_true(MistRules.in_mist(beside, mist.rects), "the spot beside it lies in the mist's rect")
 	assert_false(mist.hides(beside), "but in the lantern's circle")
 	assert_true(mist.hides(lantern.global_position + Vector2(300, -16)), "the mist closes past its circle")
+	for wisp in [Mist.WISP_MIN, Mist.WISP_MAX]:
+		var edge: float = Mist.FEATHER * wisp
+		var inside := lantern.global_position + Vector2(MistRules.LANTERN_CLEAR - 1.0, 0)
+		assert_eq(mist.cover(inside, edge), 0.0, "no mist at all is drawn out to the lantern circle's edge")
 
 
 func test_lighting_a_lantern_opens_a_hole_there() -> void:

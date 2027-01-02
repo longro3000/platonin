@@ -9,8 +9,11 @@ const MAX_HOLES := 64
 ## Over its rects the mist is fully opaque, so nothing it hides shows through; its swirls drift between these colours.
 const MIST_COLOR := Color(0.68, 0.66, 0.76, 1.0)
 const SWIRL_COLOR := Color(0.82, 0.8, 0.9, 1.0)
-## How far, in pixels, the mist fades out past its rects' edges, and fades in over a clear circle's edge.
+## How far, in pixels, the mist fades out past its rects' edges, and back in past a clear circle's radius: from
+## WISP_MIN to WISP_MAX times FEATHER, as its swirls change.
 const FEATHER := 32.0
+const WISP_MIN := 0.6
+const WISP_MAX := 1.4
 ## How fast its swirls drift, in pixels a second, and how big one is.
 const DRIFT_SPEED := 9.0
 const SWIRL_SIZE := 160.0
@@ -47,6 +50,8 @@ func _ready() -> void:
 	shader.set_shader_parameter(&"mist_color", MIST_COLOR)
 	shader.set_shader_parameter(&"swirl_color", SWIRL_COLOR)
 	shader.set_shader_parameter(&"feather", FEATHER)
+	shader.set_shader_parameter(&"wisp_min", WISP_MIN)
+	shader.set_shader_parameter(&"wisp_max", WISP_MAX)
 	shader.set_shader_parameter(&"drift_speed", DRIFT_SPEED)
 	shader.set_shader_parameter(&"swirl_size", SWIRL_SIZE)
 	var packed := PackedVector4Array()
@@ -82,6 +87,12 @@ func hides(point: Vector2) -> bool:
 	return MistRules.hidden(to_local(point), rects, holes())
 
 
+## How much mist is drawn over the (global) point, 0 to 1, where the wisping edges fade over edge px (see
+## MistRules.cover).
+func cover(point: Vector2, edge: float = FEATHER) -> float:
+	return MistRules.cover(to_local(point), rects, holes(), edge)
+
+
 ## The spots where a pair of eyes is drawn, in the level's coordinates: one per foe the mist hides.
 func eyes() -> Array[Vector2]:
 	return _eye_spots
@@ -114,7 +125,7 @@ func _update() -> void:
 	_eyes.queue_redraw()
 
 
-## One rect over every rect of the mist and its feathered edges (their wisps reach at most 1.4 FEATHER out): the
+## One rect over every rect of the mist and its feathered edges (their wisps reach at most WISP_MAX FEATHER out): the
 ## shader shapes the mist inside it.
 func _draw() -> void:
 	if rects.is_empty():
@@ -122,7 +133,7 @@ func _draw() -> void:
 	var bounds := rects[0]
 	for rect in rects:
 		bounds = bounds.merge(rect)
-	draw_rect(bounds.grow(FEATHER * 1.5), Color.WHITE)
+	draw_rect(bounds.grow(FEATHER * (WISP_MAX + 0.1)), Color.WHITE)
 
 
 func _draw_eyes() -> void:

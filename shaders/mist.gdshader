@@ -15,8 +15,11 @@ uniform int hole_count = 0;
 // Set by the Mist node from its constants.
 uniform vec4 mist_color : source_color;
 uniform vec4 swirl_color : source_color;
-// How far the mist fades out past a rect's edge, and over how much of a hole's edge it fades in.
+// How far the mist fades out past a rect's edge, and back in past a hole's radius.
 uniform float feather;
+// How wide the wisping edges fade, from wisp_min to wisp_max times the feather as the swirls change.
+uniform float wisp_min;
+uniform float wisp_max;
 // How fast the swirls drift, in pixels a second, and how big one is, in pixels.
 uniform float drift_speed;
 uniform float swirl_size = 1.0;
@@ -50,9 +53,9 @@ float swirls(vec2 p, float time) {
 
 void fragment() {
 	float n = swirls(spot / swirl_size, TIME);
-	// The edges wisp: how far they fade changes with the swirls, but the mist stays whole over its rects and out of
-	// each hole's radius.
-	float edge = feather * (0.6 + 0.8 * n);
+	// The edges wisp: how far they fade changes with the swirls, but the mist stays whole over its rects and wholly
+	// clear out to each hole's radius. The same formulas as MistRules.cover and MistRules.hole_cover.
+	float edge = feather * mix(wisp_min, wisp_max, n);
 	float cover = 0.0;
 	for (int i = 0; i < rect_count; i++) {
 		vec4 rect = rects[i];
@@ -62,7 +65,7 @@ void fragment() {
 	float left = 1.0;
 	for (int i = 0; i < hole_count; i++) {
 		vec3 hole = holes[i];
-		left = min(left, smoothstep(hole.z - edge, hole.z, distance(spot, hole.xy)));
+		left = min(left, smoothstep(hole.z, hole.z + edge, distance(spot, hole.xy)));
 	}
 	COLOR = vec4(mix(mist_color.rgb, swirl_color.rgb, n), mist_color.a * cover * left);
 }

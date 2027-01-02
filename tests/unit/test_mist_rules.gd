@@ -45,3 +45,32 @@ func test_a_hidden_foe_s_eyes_sit_at_its_head_toward_its_facing() -> void:
 	assert_eq(right.y, left.y, "at the same height either way")
 	assert_gt(right.y, head.y, "a little below the top of its head")
 	assert_lt(right.y - head.y, 16.0, "in its upper half")
+
+
+func test_a_hole_is_wholly_clear_out_to_its_radius() -> void:
+	for edge in [0.6 * 32.0, 32.0, 1.4 * 32.0]:
+		for radius in [MistRules.PLAYER_CLEAR, MistRules.LANTERN_CLEAR]:
+			assert_eq(MistRules.hole_cover(0.0, radius, edge), 0.0, "clear at the middle")
+			assert_eq(MistRules.hole_cover(radius - 1.0, radius, edge), 0.0, "clear just inside the radius")
+			assert_eq(MistRules.hole_cover(radius, radius, edge), 0.0, "clear at the radius itself")
+
+
+func test_a_hole_s_edge_fades_back_to_mist_past_its_radius() -> void:
+	var edge := 32.0
+	var radius := MistRules.PLAYER_CLEAR
+	var halfway := MistRules.hole_cover(radius + edge / 2.0, radius, edge)
+	assert_gt(halfway, 0.0, "half mist halfway through the feather")
+	assert_lt(halfway, 1.0, "but not whole mist yet")
+	assert_eq(MistRules.hole_cover(radius + edge, radius, edge), 1.0, "whole mist at the feather's far side")
+	assert_eq(MistRules.hole_cover(radius + edge + 50.0, radius, edge), 1.0, "and beyond it")
+
+
+func test_the_mist_covers_its_rects_wholly_and_fades_past_them() -> void:
+	var edge := 32.0
+	var holes := [Vector3(20, 50, 96)]
+	assert_eq(MistRules.cover(Vector2(180, 50), RECTS, holes, edge), 1.0, "whole inside a rect, past the hole")
+	assert_eq(MistRules.cover(Vector2(110, 50), RECTS, holes, edge), 0.0, "none inside the hole")
+	var past_edge := MistRules.cover(Vector2(216, 50), RECTS, holes, edge)
+	assert_gt(past_edge, 0.0, "the mist fades out just past a rect's edge")
+	assert_lt(past_edge, 1.0, "softly")
+	assert_eq(MistRules.cover(Vector2(300, 50), RECTS, holes, edge), 0.0, "and is gone a feather past it")

@@ -30,3 +30,22 @@ static func hidden(point: Vector2, rects: Array, holes: Array) -> bool:
 ## Where a hidden foe's pair of eyes is drawn, from the top middle of its head and the way it faces (1 right, -1 left).
 static func eye_spot(head: Vector2, facing: float) -> Vector2:
 	return head + Vector2(signf(facing) * EYE_LEAD, EYE_DROP)
+
+
+## How much mist a hole leaves at distance from its middle, 0 (clear) to 1 (whole mist): none at all out to its radius,
+## the edge of what it clears, then fading back in over a feather edge px wide past it. shaders/mist.gdshader draws with
+## the same formula.
+static func hole_cover(distance: float, radius: float, edge: float) -> float:
+	return smoothstep(radius, radius + edge, distance)
+
+
+## How much mist lies over the point, 0 to 1: whole over its rects, fading out over edge px past them, and cut by the
+## holes. shaders/mist.gdshader draws with the same formula.
+static func cover(point: Vector2, rects: Array, holes: Array, edge: float) -> float:
+	var over := 0.0
+	for rect: Rect2 in rects:
+		var outside := (rect.position - point).max(point - rect.end).max(Vector2.ZERO)
+		over = maxf(over, 1.0 - smoothstep(0.0, edge, outside.length()))
+	for hole: Vector3 in holes:
+		over = minf(over, hole_cover(point.distance_to(Vector2(hole.x, hole.y)), hole.z, edge))
+	return over
