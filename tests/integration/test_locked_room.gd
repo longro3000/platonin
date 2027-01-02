@@ -1,9 +1,14 @@
 # ABOUTME: Integration tests for locked fight rooms on the locked room fixture: walking in slides both doors shut, a shut
-# ABOUTME: door stops everything, beating the pack opens them, a pit fall comes back outside, and Kasumi trips nothing.
+# ABOUTME: door stops everything, beating the pack opens them, a pit fall comes back outside, Kasumi trips nothing, and
+# ABOUTME: on the room maze fixture a lost run's extra packs stand in the biggest rooms and keep them shut.
 extends GutTest
 
 const FixtureScene := preload("res://tests/fixtures/locked_room.tscn")
 const SamuraiScene := preload("res://scenes/samurai.tscn")
+const ROOM_MAZE := "res://tests/fixtures/room_maze.tscn"
+const RoomMazeScene := preload("res://tests/fixtures/room_maze.tscn")
+## Where Hopmaru stands inside the room maze's big room (Room2), clear of its extra pack's line.
+const IN_THE_BIG_ROOM := Vector2(1760, 176)
 const ACTIONS := ["move_left", "move_right", "move_up", "move_down", "jump", "dash", "throw", "hook"]
 ## The fixture's one room span: from just past the left door to just short of the right one, roof to floor.
 const SPAN := Rect2(464, 444, 1136, 256)
@@ -79,8 +84,8 @@ func _walk_in() -> void:
 	await wait_physics_frames(20)
 
 
-func _beat(guard: PrisonGuard) -> void:
-	guard.take_hit(guard.health.hp, 1.0)
+func _beat(foe: Enemy) -> void:
+	foe.take_hit(foe.health.hp, 1.0)
 
 
 func _wait_for_the_slide() -> void:
@@ -320,3 +325,130 @@ func test_safe_ground_is_never_recorded_inside_a_shut_room() -> void:
 	await wait_physics_frames(10)
 	await _drop_into_the_pit_below()
 	assert_almost_eq(level.player.global_position.x, 700.0, 2.0, "a cleared room's floor is safe ground")
+
+
+## Opens the room maze after lost_runs lost runs there. Extra packs are placed as the level readies, so a test can read
+## where they stand before any guard takes a step.
+func _open_room_maze(lost_runs: int, without_spot: String = "") -> void:
+	for i in lost_runs:
+		Progress.add_extra_foe(ROOM_MAZE, Level.MAX_EXTRA_PACKS)
+	level = RoomMazeScene.instantiate()
+	if without_spot != "":
+		level.get_node(without_spot).free()
+	add_child(level)
+
+
+## The guards of the room maze's pack, in tree order (which is their line's order).
+func _pack_of(pack: StringName) -> Array[PrisonGuard]:
+	var found: Array[PrisonGuard] = []
+	for child in level.get_children():
+		if child is PrisonGuard and child.pack == pack:
+			found.append(child)
+	return found
+
+
+func _body_of(guard: PrisonGuard) -> Rect2:
+	var shape_node := guard.get_node("CollisionShape2D") as CollisionShape2D
+	var rect := shape_node.shape.get_rect()
+	return Rect2(guard.global_position + shape_node.position + rect.position, rect.size)
+
+
+## Whether the guard's whole body lies inside one of the room's spans.
+func _stands_in(guard: PrisonGuard, in_room: LockedRoom) -> bool:
+	return in_room.spans.any(func(span: Rect2) -> bool: return span.encloses(_body_of(guard)))
+
+
+## Checks that extra pack k stands in a line from its spot, on the spot's floor, facing as the first pack faces, wholly
+## inside the spot's room.
+func _assert_pack_at_spot(k: int, spot_name: String, room_name: String) -> void:
+	var pack := _pack_of(StringName("pack1+%d" % k))
+	var first := _pack_of(&"pack1")
+	var spot := level.get_node(spot_name) as Marker2D
+	var in_room := level.get_node(room_name) as LockedRoom
+	assert_eq(spot.get_meta("room"), NodePath("../%s" % room_name), "%s belongs to %s" % [spot_name, room_name])
+	assert_eq(pack.size(), first.size(), "extra pack %d is a copy of the first pack" % k)
+	for i in pack.size():
+		var guard := pack[i]
+		assert_almost_eq(guard.global_position.x, spot.global_position.x + i * PrisonGuard.GUARD_SPACING, 0.01,
+			"%s stands in a line from %s" % [guard.name, spot_name])
+		assert_almost_eq(_body_of(guard).end.y, spot.global_position.y, 0.01, "%s stands on the spot's floor" % guard.name)
+		assert_eq(guard.start_facing, first[0].start_facing, "%s faces as the first pack faces" % guard.name)
+		assert_true(_stands_in(guard, in_room), "%s stands wholly inside %s" % [guard.name, room_name])
+
+
+func test_a_lost_run_s_extra_pack_stands_in_the_biggest_room() -> void:
+	_open_room_maze(1)
+	_assert_pack_at_spot(1, "ExtraPackSpot1", "Room2")
+	assert_eq(_pack_of(&"pack1+2"), [], "one lost run brings one pack")
+	assert_eq(_pack_of(&"pack1").size(), 3, "the first pack stays as it was")
+	for guard: PrisonGuard in _pack_of(&"pack1"):
+		assert_false(_stands_in(guard, level.get_node("Room1")) or _stands_in(guard, level.get_node("Room2")),
+			"the first pack stands outside every room")
+	assert_eq(level.foes_label.text, "Extra packs: 1 / 2")
+
+
+func test_two_lost_runs_fill_the_two_biggest_rooms() -> void:
+	_open_room_maze(2)
+	_assert_pack_at_spot(1, "ExtraPackSpot1", "Room2")
+	_assert_pack_at_spot(2, "ExtraPackSpot2", "Room1")
+	assert_eq(level.foes_label.text, "Extra packs: 2 / 2")
+
+
+func test_no_more_packs_come_than_the_level_has_spots() -> void:
+	_open_room_maze(2, "ExtraPackSpot2")
+	_assert_pack_at_spot(1, "ExtraPackSpot1", "Room2")
+	assert_eq(_pack_of(&"pack1+2"), [], "a second pack has no spot to stand on")
+	assert_eq(level.foes_label.text, "Extra packs: 1 / 2")
+
+
+func test_extra_packs_in_a_room_keep_it_shut_until_they_fall() -> void:
+	_open_room_maze(1)
+	var big := level.get_node("Room2") as LockedRoom
+	level.player.unhurtable = true
+	await wait_physics_frames(2)
+	assert_eq(big.rules().state, RoomRules.State.WAITING, "the big room waits for Hopmaru")
+	level.player.respawn_at(IN_THE_BIG_ROOM)
+	for i in MAX_FRAMES:
+		if big.rules().state == RoomRules.State.SHUT:
+			break
+		await wait_physics_frames(1)
+	assert_eq(big.rules().state, RoomRules.State.SHUT, "standing in the big room shuts it")
+	_beat(level.get_node("Samurai1"))
+	await wait_physics_frames(2)
+	assert_eq(big.rules().state, RoomRules.State.SHUT, "the extra pack still stands")
+	for guard: PrisonGuard in _pack_of(&"pack1+1"):
+		_beat(guard)
+	await wait_physics_frames(2)
+	assert_eq(big.rules().state, RoomRules.State.CLEARED, "the room opens once its extra pack falls too")
+
+
+func test_a_run_lost_in_a_shut_room_starts_fresh_with_the_extra_pack_in_the_biggest_room() -> void:
+	_open_room_maze(0)
+	var fresh: Array[Level] = []
+	level.restarted.connect(func(next: Level) -> void: fresh.append(next))
+	await wait_physics_frames(2)
+	level.player.respawn_at(IN_THE_BIG_ROOM)
+	for i in MAX_FRAMES:
+		if (level.get_node("Room2") as LockedRoom).rules().state == RoomRules.State.SHUT:
+			break
+		await wait_physics_frames(1)
+	assert_eq((level.get_node("Room2") as LockedRoom).rules().state, RoomRules.State.SHUT, "he is shut in")
+	level.player.take_hit(level.player.health.max_hp, 1.0)
+	for i in MAX_FRAMES:
+		if not fresh.is_empty():
+			break
+		await wait_physics_frames(1)
+	assert_eq(fresh.size(), 1, "losing the run restarts the level")
+	if fresh.is_empty():
+		return
+	level = fresh[0]
+	await wait_physics_frames(2)
+	for room_name in ["Room1", "Room2"]:
+		var fresh_room := level.get_node(room_name) as LockedRoom
+		assert_eq(fresh_room.rules().state, RoomRules.State.WAITING, "%s waits again" % room_name)
+		for path in fresh_room.doors:
+			assert_false((fresh_room.get_node(path) as SlidingDoor).is_shut(), "%s's doors start open" % room_name)
+	var pack := _pack_of(&"pack1+1")
+	assert_eq(pack.size(), 3, "the lost run brought a pack")
+	for guard in pack:
+		assert_true(_stands_in(guard, level.get_node("Room2")), "%s stands in the biggest room" % guard.name)

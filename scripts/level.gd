@@ -284,21 +284,50 @@ func _bring_extra_foes() -> void:
 	foes_label.text = "Extra foes: %d / %d" % [extra, _original_foes]
 
 
-## Guard levels: each lost run duplicates the first pack's guards one PACK_STRIDE further behind the one before, as a
-## pack of their own (so it takes its own turns), up to MAX_EXTRA_PACKS.
+## Guard levels: each lost run duplicates the first pack's guards as a pack of their own (so it takes its own turns),
+## up to MAX_EXTRA_PACKS. In a level with extra pack spots, pack k stands in a line from spot k at GUARD_SPACING and
+## joins that spot's locked room (so no more packs come than there are spots); in a level without them, each pack
+## stands one PACK_STRIDE further behind the one before.
 func _bring_extra_packs() -> void:
+	var spots := _extra_pack_spots()
 	var extra := mini(ProgressStore.of(self).progress.extra_foes(scene_file_path), MAX_EXTRA_PACKS)
+	if not spots.is_empty():
+		extra = mini(extra, spots.size())
 	var first_pack := _guards()[0].pack
 	var originals := _guards().filter(func(guard: PrisonGuard) -> bool: return guard.pack == first_pack)
 	for k in range(1, extra + 1):
-		for original: PrisonGuard in originals:
+		var spot: Marker2D = spots[k - 1] if not spots.is_empty() else null
+		for i in originals.size():
+			var original: PrisonGuard = originals[i]
 			var copy: PrisonGuard = original.duplicate()
 			copy.name = "%sPack%d" % [original.name, k]
 			copy.pack = StringName("%s+%d" % [first_pack, k])
-			copy.position = original.position - Vector2(_facing_of(original) * PACK_STRIDE * k, 0)
+			if spot:
+				copy.position = spot.position + Vector2(i * PrisonGuard.GUARD_SPACING, -_feet_of(original))
+			else:
+				copy.position = original.position - Vector2(_facing_of(original) * PACK_STRIDE * k, 0)
+			# In the tree before its room counts it: a room drops a foe that is not in the level.
 			original.add_sibling(copy)
+			if spot:
+				(spot.get_node(spot.get_meta("room")) as LockedRoom).add_foe(copy)
 	foes_label.visible = extra > 0
 	foes_label.text = "Extra packs: %d / %d" % [extra, MAX_EXTRA_PACKS]
+
+
+## The level's extra pack spots, ExtraPackSpot1 onward: the generator numbers them the room with the most floor first.
+func _extra_pack_spots() -> Array[Marker2D]:
+	var found: Array[Marker2D] = []
+	var spot := get_node_or_null("ExtraPackSpot1") as Marker2D
+	while spot:
+		found.append(spot)
+		spot = get_node_or_null("ExtraPackSpot%d" % (found.size() + 1)) as Marker2D
+	return found
+
+
+## How far below a guard's origin his feet are: the bottom of his body's collision shape.
+func _feet_of(guard: PrisonGuard) -> float:
+	var shape_node := guard.get_node("CollisionShape2D") as CollisionShape2D
+	return shape_node.position.y + shape_node.shape.get_rect().end.y
 
 
 func _guards() -> Array[PrisonGuard]:
