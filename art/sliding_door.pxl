@@ -1,0 +1,60 @@
+# Sliding door of a locked fight room, 16px wide, drawn at 2x: a dark wooden lattice (koshi) with lit stiles down both
+# sides, two upright slats and a cross rail every tile over near-black gaps, so a shut door reads as a solid barrier. The
+# lattice tiles down to any height and rests on an iron-shod foot rail with studs.
+# Each frame is built to its own PNG in assets/sprites/.
+
+size 16 16
+
+color . transparent
+# outline
+color K 1a1c2c
+# stile and rail wood
+color W 5d3a24
+# lit wood edge
+color h 8a5a3a
+# shaded wood edge
+color w 4a3426
+# slats
+color s 6e4428
+# the dark between the slats
+color D 150f14
+# iron shoe
+color i 333c57
+# iron studs
+color o 8b9bb4
+
+frame sliding_door_lattice
+KhWDDsDDDDsDDWwK
+KhWDDsDDDDsDDWwK
+KhWDDsDDDDsDDWwK
+KhWDDsDDDDsDDWwK
+KhWDDsDDDDsDDWwK
+KhWDDsDDDDsDDWwK
+KhWDDsDDDDsDDWwK
+KhWhhhhhhhhhhWwK
+KhWssssssssssWwK
+KhWwwwwwwwwwwWwK
+KhWDDsDDDDsDDWwK
+KhWDDsDDDDsDDWwK
+KhWDDsDDDDsDDWwK
+KhWDDsDDDDsDDWwK
+KhWDDsDDDDsDDWwK
+KhWDDsDDDDsDDWwK
+
+frame sliding_door_foot
+KhWhhhhhhhhhhWwK
+KiioiiiiiiiioiiK
+KiiiiiiiiiiiiiiK
+KKKKKKKKKKKKKKKK
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................

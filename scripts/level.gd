@@ -366,11 +366,15 @@ func _on_secret_heart_collected() -> void:
 	_notice("Secret heart!  Max hearts +1")
 
 
+## Where Hopmaru is never brought back to after a fall: hazards' danger zones, and every locked room not yet cleared.
 func _danger_zones() -> Array:
 	var zones := []
 	for node in get_tree().get_nodes_in_group(Hazard.DANGER_ZONES):
 		if is_ancestor_of(node):
 			zones.append(node.danger_zone())
+	for room in get_tree().get_nodes_in_group(LockedRoom.GROUP):
+		if is_ancestor_of(room):
+			zones.append_array(room.no_safe_ground())
 	return zones
 
 

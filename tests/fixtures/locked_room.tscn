@@ -1,0 +1,78 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="5_hud"]
+[ext_resource type="PackedScene" path="res://scenes/prison_guard.tscn" id="6_guard"]
+[ext_resource type="PackedScene" path="res://scenes/sliding_door.tscn" id="7_door"]
+[ext_resource type="PackedScene" path="res://scenes/locked_room.tscn" id="8_room"]
+
+[node name="LockedRoomFixture" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 1000.0
+level_title = "Locked Room Fixture"
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(200, 684)
+
+[node name="WallFarLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(-50, 400)
+size = Vector2(100, 800)
+style = 6
+
+[node name="FloorLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(400, 800)
+size = Vector2(800, 200)
+style = 6
+
+[node name="FloorRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1650, 800)
+size = Vector2(1500, 200)
+style = 6
+
+[node name="Roof" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1032, 412)
+size = Vector2(1264, 64)
+style = 6
+
+[node name="LintelLeft" parent="." instance=ExtResource("3_platform")]
+position = Vector2(432, 508)
+size = Vector2(64, 128)
+style = 6
+
+[node name="LintelRight" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1632, 508)
+size = Vector2(64, 128)
+style = 6
+
+[node name="DoorLeft" parent="." instance=ExtResource("7_door")]
+position = Vector2(432, 636)
+height = 128.0
+
+[node name="DoorRight" parent="." instance=ExtResource("7_door")]
+position = Vector2(1632, 636)
+height = 128.0
+
+[node name="GuardA" parent="." instance=ExtResource("6_guard")]
+position = Vector2(1400, 684)
+pack = &"room"
+start_facing = -1.0
+
+[node name="GuardB" parent="." instance=ExtResource("6_guard")]
+position = Vector2(1440, 684)
+pack = &"room"
+start_facing = -1.0
+
+[node name="Room" parent="." instance=ExtResource("8_room")]
+doors = Array[NodePath]([NodePath("../DoorLeft"), NodePath("../DoorRight")])
+foes = Array[NodePath]([NodePath("../GuardA"), NodePath("../GuardB")])
+spans = Array[Rect2]([Rect2(464, 444, 1136, 256)])
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(2300, 668)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="HUD" parent="." instance=ExtResource("5_hud")]
