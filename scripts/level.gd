@@ -1,5 +1,5 @@
 # ABOUTME: Level rules: spawning, pits (a heart, then back on safe ground), lost runs (more foes or a tougher boss till
-# ABOUTME: cleared or back on the map), secret hearts, a boss arena, gate pans, darkness, the goal, reset and map; HUD sync.
+# ABOUTME: cleared or back on the map), secret hearts, freed Kasumi, a boss arena, gate pans, darkness, goal, reset, map; HUD.
 class_name Level
 extends Node2D
 
@@ -44,6 +44,8 @@ const DARK_TINT := Color(0.42, 0.4, 0.48)
 const GLOW_BASE := 0.4
 ## In a dark level a lantern (unshaded) burns this much brighter than drawn, so it outshines what its pool lights.
 const LANTERN_BURN := Color(1.4, 1.3, 1.15)
+## Once she is freed, every level brings Kasumi along from this scene.
+const KASUMI_SCENE := "res://scenes/kasumi.tscn"
 
 @onready var player: Player = $Player
 @onready var spawn_point: Marker2D = $SpawnPoint
@@ -74,10 +76,13 @@ var _safe_ground: SafeGround
 var _notice_left: float = 0.0
 ## True while the level holds still for a camera pan to an opening gate.
 var _holding: bool = false
+## Kasumi, brought along because she was freed before this level started; null until then.
+var _kasumi: Kasumi = null
 
 
 func _ready() -> void:
 	player.respawn_at(spawn_point.global_position)
+	_bring_kasumi()
 	_safe_ground = SafeGround.new(spawn_point.global_position)
 	_darken()
 	_bring_extra_foes()
@@ -119,6 +124,29 @@ func restart() -> void:
 
 func is_holding() -> bool:
 	return _holding
+
+
+## The Kasumi following Hopmaru here (or waiting at a boss arena's entry): the one the level brought along once she
+## was freed, else the one just freed from a cage in this level; null when neither is.
+func kasumi() -> Kasumi:
+	if _kasumi:
+		return _kasumi
+	var cage := boss_arena.cage() if boss_arena else null
+	return cage.kasumi() if cage and cage.kasumi().is_following() else null
+
+
+## Once 4-8 is cleared in this save, Kasumi starts the level beside Hopmaru and follows him. In 4-8 itself her cage
+## then stands empty and open.
+func _bring_kasumi() -> void:
+	if not ProgressStore.of(self).progress.is_cleared(Kasumi.FREED_BY):
+		return
+	_kasumi = load(KASUMI_SCENE).instantiate()
+	_kasumi.name = "Kasumi"
+	add_child(_kasumi)
+	_kasumi.follow(player)
+	var cage := boss_arena.cage() if boss_arena else null
+	if cage:
+		cage.stand_empty()
 
 
 ## Shows Hopmaru a gate opening out of his view. The whole level holds still (foes, projectiles, timers and Hopmaru,

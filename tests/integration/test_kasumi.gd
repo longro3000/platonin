@@ -208,3 +208,35 @@ func test_motion_pose_is_his_movement_without_attacks() -> void:
 	_send(&"jump", true)
 	await wait_physics_frames(3)
 	assert_eq(player.motion_pose(), &"jump")
+
+
+func test_wait_at_stands_her_idle_at_the_spot_while_he_walks_on() -> void:
+	kasumi.follow(player)
+	await wait_physics_frames(2)
+	var spot := Vector2(-200, STAND_Y)
+	kasumi.wait_at(spot)
+	assert_true(kasumi.is_waiting())
+	assert_false(kasumi.is_following(), "a waiting Kasumi follows no one")
+	_send(&"move_right", true)
+	await wait_physics_frames(40)
+	assert_eq(kasumi.global_position, spot, "she stays at the spot")
+	assert_eq(_sprite().animation, &"idle")
+	assert_false(_sprite().flip_h, "she faces the way he went")
+
+
+func test_resume_follows_him_again_from_just_behind_him_in_a_puff() -> void:
+	kasumi.follow(player)
+	await wait_physics_frames(2)
+	kasumi.wait_at(Vector2(-200, STAND_Y))
+	_send(&"move_right", true)
+	await wait_physics_frames(40)
+	_send(&"move_right", false)
+	await wait_physics_frames(20)
+	_puff().hide()
+	kasumi.resume()
+	assert_false(kasumi.is_waiting())
+	assert_true(kasumi.is_following(), "she follows the same Hopmaru again")
+	assert_true(_puff().visible, "she blinks to him in a puff")
+	await wait_physics_frames(1)
+	assert_almost_eq(kasumi.global_position, player.global_position - Vector2(20, 0), Vector2(0.5, 0.5),
+		"just behind him")

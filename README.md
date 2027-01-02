@@ -341,7 +341,9 @@ Hopmaru on the floor), so a quick Hook loop cannot stun-lock him; a strike durin
 does not stagger him again. In phase 2 his charges crack and then crumble the ledge above. Plinths at each wall's foot
 keep him out from under the ledges. Beating him opens the cage: **Kasumi**, an original kunoichi in plum, navy and gold
 with a mist scarf, is freed, shows a "Kasumi joins you!" card (no skill), and follows about 0.5s behind, retracing
-Hopmaru's path. Chapter 4 says "Chapter complete!" at 4-8 until the temple climb is built. The design is in
+Hopmaru's path. Once 4-8 is cleared in a save slot she follows him in every level of every chapter, replays included,
+starting beside him; in a boss arena she waits 48px outside the entry gate until the boss falls, and a replayed 4-8
+shows her cage standing empty and open. Chapter 4 says "Chapter complete!" at 4-8 until the temple climb is built. The design is in
 `docs/superpowers/specs/2026-12-20-chapter-4-prison-depths-design.md`; the reasons are in
 `docs/decisions/2026-12-21-cube-hopper-super-guard-and-kasumi.md`.
 

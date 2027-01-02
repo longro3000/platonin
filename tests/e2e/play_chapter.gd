@@ -1,5 +1,5 @@
 # ABOUTME: End-to-end test for a chapter from the map: the bot picks each level with real key presses, clears it and
-# ABOUTME: comes back; locked stops can't be picked; a semi-boss teaches no skill; the last level says chapter complete.
+# ABOUTME: comes back; locked stops can't be picked; a semi-boss teaches no skill; no Kasumi till 4-8; last says complete.
 # Pick the chapter with `-- 2` for chapter 2 (and so on), else 1. Later chapters are reached by walking on into them,
 # with every earlier boss's skill learned.
 extends SceneTree
@@ -36,6 +36,8 @@ var _target: Chapter
 var _walking_on := false
 ## How many skills Hopmaru knew as the current level started.
 var _skills_at_start := 0
+## Whether Kasumi was already freed (4-8 cleared) as the current level started.
+var _kasumi_freed_at_start := false
 
 
 func _initialize() -> void:
@@ -145,6 +147,7 @@ func _on_level_started(level: Level) -> void:
 	_entering = false
 	_frames = 0
 	_skills_at_start = _progress.progress.skills().size()
+	_kasumi_freed_at_start = _progress.progress.is_cleared(Kasumi.FREED_BY)
 	if _bot == null:
 		_bot = RouteBot.new(level)
 	else:
@@ -165,6 +168,11 @@ func _on_completed() -> void:
 	var path := _level.scene_file_path
 	if _chapter.is_boss_fight(path) and not _chapter.is_boss(path) and _progress.progress.skills().size() != _skills_at_start:
 		_fail("the semi-boss at %s taught a skill" % _chapter.level_code(path))
+		return
+	# 4-8 itself frees her from her cage; every other level brings her along only once she is free.
+	if path != Kasumi.FREED_BY and (_level.kasumi() != null) != _kasumi_freed_at_start:
+		_fail("Kasumi %s at %s, but 4-8 was %s" % ["followed" if _level.kasumi() else "was missing",
+			_chapter.level_code(path), "cleared" if _kasumi_freed_at_start else "not cleared"])
 		return
 	if _chapter.is_last(path) and _level.complete_label.text != "Chapter complete!":
 		_fail("the chapter's last level says \"%s\"" % _level.complete_label.text)

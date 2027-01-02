@@ -1,5 +1,5 @@
 # ABOUTME: Kasumi's cage, hung on a chain over the Super Guard's pit with her sitting caged inside. drop_and_open breaks
-# ABOUTME: the chain: the cage falls onto the floor below, its door falls open, and opened is emitted to free her.
+# ABOUTME: the chain: the cage falls to the floor, its door falls open, opened frees her. stand_empty shows it after that.
 class_name KasumiCage
 extends Node2D
 
@@ -22,6 +22,9 @@ const FLOOR_SEARCH := 4000.0
 
 var _open: bool = false
 var _chain_broken: bool = false
+## Physics frames left before an empty cage (stand_empty) is set on its floor, or -1. A level's floor joins the physics
+## space only at its first physics step, which comes after the first frame's _physics_process, so it waits two.
+var _settle_frames: int = -1
 
 @onready var _sprite: AnimatedSprite2D = $Sprite
 @onready var _kasumi: Kasumi = $Kasumi
@@ -38,6 +41,26 @@ func kasumi() -> Kasumi:
 
 func is_open() -> bool:
 	return _open
+
+
+## The cage once Kasumi is already free (a replay): it stands empty on the floor below with its door open and no chain,
+## and there is nothing left to drop or open, so opened is never emitted.
+func stand_empty() -> void:
+	_chain_broken = true
+	_open = true
+	queue_redraw()
+	_sprite.play(&"open")
+	_kasumi.hide()
+	_settle_frames = 2
+
+
+func _physics_process(_delta: float) -> void:
+	if _settle_frames < 0:
+		return
+	_settle_frames -= 1
+	if _settle_frames == 0:
+		_settle_frames = -1
+		global_position.y = _floor_y() - HALF_HEIGHT
 
 
 ## Breaks the chain: the cage falls to the floor, then its door falls open and opened is emitted.
@@ -58,19 +81,11 @@ func drop_and_open() -> void:
 ## (bodies that move, like Hopmaru, are skipped). With no floor below, it says so and stays where it hangs.
 func _floor_y() -> float:
 	var bottom := global_position + Vector2(0.0, HALF_HEIGHT)
-	var excluded: Array[RID] = []
-	var space := get_world_2d().direct_space_state
-	while true:
-		var query := PhysicsRayQueryParameters2D.create(bottom, bottom + Vector2(0.0, FLOOR_SEARCH), Combat.WORLD_LAYER,
-			excluded)
-		var hit := space.intersect_ray(query)
-		if hit.is_empty():
-			push_error("no floor under Kasumi's cage at %s" % global_position)
-			return bottom.y
-		if hit.collider is StaticBody2D:
-			return hit.position.y
-		excluded.append(hit.rid)
-	return bottom.y
+	var floor_y := FloorProbe.floor_y(get_world_2d().direct_space_state, bottom, FLOOR_SEARCH)
+	if is_nan(floor_y):
+		push_error("no floor under Kasumi's cage at %s" % global_position)
+		return bottom.y
+	return floor_y
 
 
 func _land() -> void:

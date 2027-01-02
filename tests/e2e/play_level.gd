@@ -1,4 +1,4 @@
-# ABOUTME: End-to-end test: boots the real main scene and lets RouteBot play it with real input events to the goal.
+# ABOUTME: End-to-end test: boots the real main scene, Kasumi freed, and lets RouteBot play it with real input events to the goal.
 # ABOUTME: Run with `godot --headless --fixed-fps 60 -s res://tests/e2e/play_level.gd [-- pad]`; `pad` plays with pad events only. Exits 0 on success, 1 on failure.
 extends SceneTree
 
@@ -15,6 +15,8 @@ const MIN_RIDE := 40.0
 const MIN_LIFT := 60.0
 ## Extra pass-through frames allowed per hit, for walking out of an enemy after the window ends.
 const PASS_THROUGH_SLACK_FRAMES := 30
+## At the goal Kasumi, half a second behind on his trail, is at most this far from Hopmaru.
+const KASUMI_REACH := 200.0
 
 var _level: Level
 var _bot: RouteBot
@@ -41,7 +43,10 @@ var _finished := false
 
 func _initialize() -> void:
 	# Clearing a level saves progress: keep it out of the player's save file.
-	(root.get_node("Progress") as ProgressStore).use_file("user://e2e_progress.cfg", true)
+	var progress := root.get_node("Progress") as ProgressStore
+	progress.use_file("user://e2e_progress.cfg", true)
+	# A save in which Kasumi is already freed, so she follows Hopmaru through the level.
+	progress.mark_cleared(Kasumi.FREED_BY)
 	_level = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_level)
 	_level.completed.connect(_on_completed)
@@ -151,11 +156,20 @@ func _on_completed() -> void:
 	if RouteBot.use_pad and root.get_node("Controls").device != ControlPrompts.Device.PAD:
 		_fail("played with pad events but Controls never switched to the pad")
 		return
+	var kasumi := _level.kasumi()
+	if kasumi == null or not kasumi.is_following():
+		_fail("Kasumi is freed in this save but did not follow Hopmaru to the goal")
+		return
+	var kasumi_gap := kasumi.global_position.distance_to(_level.player.global_position)
+	if kasumi_gap > KASUMI_REACH:
+		_fail("Kasumi fell %.0fpx behind Hopmaru by the goal" % kasumi_gap)
+		return
 	var walked := ", ".join(_enemy_travel.keys().map(func(n: String) -> String: return "%s %.0fpx" % [n, _enemy_travel[n][1]]))
 	var player: Player = _level.player
 	print("E2E walked: " + walked)
 	print("E2E rode the moving ledge %.0fpx, the lift up %.0fpx, smashed the gate crate" % [_ridden, _lifted])
 	print("E2E solid enemies: 0 overlap frames; %d pass-through frames after %d hit(s)" % [_pass_through_frames, _hits])
+	print("E2E Kasumi followed him to the goal, %.0fpx behind" % kasumi_gap)
 	print("E2E PASS: level completed in %d frames; dummies hit=%d/%d; enemies defeated=%d; player hp=%d/%d" % [
 		_frame, throw_target.hits_taken, slash_target.hits_taken, _enemies_defeated, player.health.hp, player.health.max_hp])
 	_finished = true

@@ -1,5 +1,5 @@
 # ABOUTME: A boss arena: shuts the entry gate once Hopmaru walks past trigger_x, plays the intro (skipped on a replay),
-# ABOUTME: runs the boss bar; on defeat: slow motion, the boss fades, his skill is taught or a caged friend freed, exit opens.
+# ABOUTME: runs the boss bar (a freed Kasumi waits outside); on defeat: slow motion, the boss fades, skill or friend, exit opens.
 class_name BossArena
 extends Node2D
 
@@ -33,6 +33,9 @@ signal cleared
 const FLASH_ALPHA := 0.85
 ## The intro camera looks this far above the boss's center, so the floor and his name card both show.
 const INTRO_LOOK_UP := 60.0
+## A freed Kasumi waits out the fight this far outside the entry gate (her middle from its outer face), on the side
+## Hopmaru came in from: the left, since walking right past trigger_x starts the fight.
+const KASUMI_WAIT_GAP := 48.0
 
 var _boss: Boss
 var _hud: Node
@@ -103,6 +106,11 @@ func exit_gate() -> Platform:
 	return _exit_gate
 
 
+## The cage holding a friend this boss keeps, or null.
+func cage() -> KasumiCage:
+	return _cage
+
+
 func is_closed(gate: Platform) -> bool:
 	return absf(gate.position.y - _closed_y[gate]) < 1.0
 
@@ -136,6 +144,9 @@ func _physics_process(delta: float) -> void:
 func _start(player: Player) -> void:
 	_started = true
 	_move_gate(_entry_gate, _closed_y[_entry_gate])
+	var kasumi := _kasumi()
+	if kasumi:
+		kasumi.wait_at(_kasumi_spot(player))
 	var player_camera: Camera2D = player.get_node("Camera2D")
 	_lock_camera(player_camera)
 	if _skip_intro:
@@ -206,6 +217,9 @@ func _end_slow_motion() -> void:
 		_show_skill_card()
 	if _cage and _boss.tuning.skill == &"":
 		_cage.drop_and_open()
+	var kasumi := _kasumi()
+	if kasumi:
+		kasumi.resume()
 	cleared.emit()
 
 
@@ -342,3 +356,18 @@ func _move_gate(gate: Platform, to_y: float) -> void:
 
 func _player() -> Player:
 	return get_tree().get_first_node_in_group("player") as Player
+
+
+## The freed Kasumi following Hopmaru through this level, or null.
+func _kasumi() -> Kasumi:
+	var level := get_parent() as Level
+	return level.kasumi() if level else null
+
+
+## Where Kasumi waits out the fight: KASUMI_WAIT_GAP outside the entry gate, standing on the floor below Hopmaru's
+## height there (at his height when there is none).
+func _kasumi_spot(player: Player) -> Vector2:
+	var x := _entry_gate.world_rect().position.x - KASUMI_WAIT_GAP
+	var from := Vector2(x, player.global_position.y)
+	var floor_y := FloorProbe.floor_y(get_world_2d().direct_space_state, from)
+	return Vector2(x, player.global_position.y if is_nan(floor_y) else floor_y - Kasumi.HALF_HEIGHT)
