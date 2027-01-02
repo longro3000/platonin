@@ -1051,16 +1051,29 @@ FIXTURES = {
   },
   # Mist over the middle of a dark hall: Hopmaru starts and the goal stands outside it. In the mist, a lit lantern with a
   # samurai inside its circle, a monk past every light, then an unlit lantern with a second monk inside the circle it
-  # clears once lit.
+  # clears once lit, and last, past every light, a second samurai who hides in the mist until Hopmaru comes near.
   "tests/fixtures/mist_maze.tscn": {
     "root": "MistMaze", "title": "Mist Maze", "darkness": 0.3, "facings": [], "hides": [],
-    "mist": [(3, 1, 24, 3)],
+    "mist": [(3, 1, 24, 3)], "ambushes": [(24, 3)],
     "grid": [
       "##############################",
       "#............................#",
       "#............................#",
-      "#S...o..s...m....u..m.......G#",
+      "#S...o..s...m....u..m...s...G#",
       "##############################",
+    ],
+  },
+  # A locked room in the mist, twelve cells long between two doors, with one samurai hiding in the mist at its far end:
+  # Hopmaru walking in by the left door shuts the room while the samurai is still past his wake reach.
+  "tests/fixtures/mist_room_maze.tscn": {
+    "root": "MistRoomMaze", "title": "Mist Room Maze", "darkness": 0.3, "facings": [], "hides": [],
+    "rooms": [(17, 3)], "mist": [(12, 1, 12, 3)], "ambushes": [(22, 3)],
+    "grid": [
+      "############################",
+      "#..........D............D..#",
+      "#..........D............D..#",
+      "#......S...D..........s.D.G#",
+      "############################",
     ],
   },
   # The route bot's maze course: from the top right it heads left past a lever (its gate far off in the middle band,

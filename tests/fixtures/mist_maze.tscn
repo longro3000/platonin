@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/temple_monk.tscn" id="16_monk"]
 [ext_resource type="PackedScene" path="res://scenes/prison_backdrop.tscn" id="26_prison_backdrop"]
 [ext_resource type="PackedScene" path="res://scenes/mist.tscn" id="33_mist"]
+[ext_resource type="PackedScene" path="res://scenes/mist_ambush.tscn" id="34_mist_ambush"]
 
 [node name="MistMaze" type="Node2D"]
 script = ExtResource("1_level")
@@ -19,7 +20,7 @@ kill_y = 520.0
 chapter = ExtResource("8_chapter")
 level_title = "Mist Maze"
 darkness = 0.3
-maze_rows = PackedStringArray("##############################", "#............................#", "#............................#", "#S...o..s...m....u..m.......G#", "##############################")
+maze_rows = PackedStringArray("##############################", "#............................#", "#............................#", "#S...o..s...m....u..m...s...G#", "##############################")
 
 [node name="Backdrop" parent="." instance=ExtResource("26_prison_backdrop")]
 
@@ -56,11 +57,17 @@ lit = false
 [node name="Samurai1" parent="." instance=ExtResource("11_samurai")]
 position = Vector2(544, 240)
 
+[node name="Samurai2" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(1568, 240)
+
 [node name="Monk1" parent="." instance=ExtResource("16_monk")]
 position = Vector2(800, 240)
 
 [node name="Monk2" parent="." instance=ExtResource("16_monk")]
 position = Vector2(1312, 240)
+
+[node name="Ambush1" parent="." instance=ExtResource("34_mist_ambush")]
+foe = NodePath("../Samurai2")
 
 [node name="Goal" parent="." instance=ExtResource("4_goal")]
 position = Vector2(1824, 200)

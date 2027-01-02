@@ -93,7 +93,7 @@ func cover(point: Vector2, edge: float = FEATHER) -> float:
 	return MistRules.cover(to_local(point), rects, holes(), edge)
 
 
-## The spots where a pair of eyes is drawn, in the level's coordinates: one per foe the mist hides.
+## The spots where a pair of eyes is drawn, in the level's coordinates: one per shown foe the mist hides.
 func eyes() -> Array[Vector2]:
 	return _eye_spots
 
@@ -118,7 +118,8 @@ func _update() -> void:
 	var parent := get_parent()
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var foe := node as Enemy
-		if foe == null or not parent.is_ancestor_of(foe) or foe.health.is_dead():
+		# A foe not shown (one hiding in the mist until it steps out) shows no eyes either.
+		if foe == null or not parent.is_ancestor_of(foe) or foe.health.is_dead() or not foe.is_visible_in_tree():
 			continue
 		if MistRules.hidden(to_local(foe.global_position), rects, found):
 			_eye_spots.append(to_local(MistRules.eye_spot(foe.head(), foe.facing())))

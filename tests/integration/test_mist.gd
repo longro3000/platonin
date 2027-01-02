@@ -1,5 +1,6 @@
 # ABOUTME: Integration tests for the mist on the mist maze fixture: Hopmaru and lit lanterns clear circles in it (a lantern
-# ABOUTME: lit mid-run too), a foe it hides shows only its eyes, one in a clear circle shows whole, and it draws under the HUD.
+# ABOUTME: lit mid-run too), a foe it hides shows only its eyes (none while not shown), one in a clear circle shows whole,
+# ABOUTME: and it draws under the HUD.
 extends GutTest
 
 const MistMazeScene := preload("res://tests/fixtures/mist_maze.tscn")
@@ -117,6 +118,19 @@ func test_a_foe_in_the_mist_shows_only_its_eyes() -> void:
 	assert_eq(eyes.get_parent(), mist, "the eyes draw after the mist, as its child")
 	assert_eq(_drawn_z(eyes), _drawn_z(mist), "and at its z, so on top of it")
 	assert_false(eyes.use_parent_material, "in their own colour, not through the mist's shader")
+
+
+func test_a_foe_not_shown_gets_no_eyes() -> void:
+	await _open()
+	var monk := level.get_node("Monk1") as Enemy
+	assert_true(_eyes_on(monk), "the monk in the mist shows his eyes")
+	monk.hide()
+	await wait_process_frames(1)
+	assert_true(mist.hides(monk.global_position), "the mist still covers his spot")
+	assert_false(_eyes_on(monk), "but a foe not shown (one hiding in the mist) shows no eyes either")
+	monk.show()
+	await wait_process_frames(1)
+	assert_true(_eyes_on(monk), "shown again, his eyes are back")
 
 
 func test_a_foe_in_a_clear_circle_shows_whole() -> void:

@@ -364,7 +364,8 @@ func _fire_hook() -> bool:
 	return true
 
 
-## What the Hook would catch right now: the nearest ring or foe in reach along his aim, in plain sight, or null.
+## What the Hook would catch right now: the nearest ring or foe in reach along his aim, in plain sight, or null. A foe
+## not shown (hiding in the mist) is never caught.
 func _hook_target() -> Node2D:
 	var aim := Vector2(facing(), 0.0)
 	if Input.is_action_pressed("move_up"):
@@ -378,7 +379,7 @@ func _hook_target() -> Node2D:
 			targets.append(ring)
 			points.append(ring.anchor())
 	for foe in get_tree().get_nodes_in_group("enemies"):
-		if foe is Area2D and foe.is_inside_tree() and not foe.health.is_dead() and _in_sight(foe.global_position):
+		if foe is Area2D and foe.is_visible_in_tree() and not foe.health.is_dead() and _in_sight(foe.global_position):
 			targets.append(foe)
 			points.append(foe.global_position)
 	var picked := HookAim.pick(global_position, aim, points, tuning.hook_reach, tuning.hook_cone_degrees)
