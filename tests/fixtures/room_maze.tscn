@@ -1,0 +1,134 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" path="res://scenes/goal.tscn" id="4_goal"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="Resource" path="res://resources/chapter_4.tres" id="8_chapter"]
+[ext_resource type="PackedScene" path="res://scenes/samurai.tscn" id="11_samurai"]
+[ext_resource type="Script" path="res://scripts/shake_camera.gd" id="13_camera"]
+[ext_resource type="PackedScene" path="res://scenes/temple_monk.tscn" id="16_monk"]
+[ext_resource type="PackedScene" path="res://scenes/prison_backdrop.tscn" id="26_prison_backdrop"]
+[ext_resource type="PackedScene" path="res://scenes/prison_guard.tscn" id="29_prison_guard"]
+[ext_resource type="PackedScene" path="res://scenes/sliding_door.tscn" id="31_sliding_door"]
+[ext_resource type="PackedScene" path="res://scenes/locked_room.tscn" id="32_locked_room"]
+
+[node name="RoomMaze" type="Node2D"]
+script = ExtResource("1_level")
+kill_y = 456.0
+chapter = ExtResource("8_chapter")
+level_title = "Room Maze"
+darkness = 0.3
+maze_rows = PackedStringArray("#####################################", "#.........#.....#######.........#...#", "#S..PPP...D.x..mD.....D.x....s..D..G#", "#####################################")
+
+[node name="Backdrop" parent="." instance=ExtResource("26_prison_backdrop")]
+
+[node name="SpawnPoint" type="Marker2D" parent="."]
+position = Vector2(96, 176)
+
+[node name="Rock7" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1184, 224)
+size = Vector2(2368, 64)
+style = 7
+
+[node name="Rock2" parent="." instance=ExtResource("3_platform")]
+position = Vector2(32, 128)
+size = Vector2(64, 192)
+style = 7
+
+[node name="Rock3" parent="." instance=ExtResource("3_platform")]
+position = Vector2(672, 80)
+size = Vector2(64, 96)
+style = 7
+
+[node name="Rock4" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1248, 80)
+size = Vector2(448, 96)
+style = 7
+
+[node name="Rock5" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2080, 80)
+size = Vector2(64, 96)
+style = 7
+
+[node name="Rock6" parent="." instance=ExtResource("3_platform")]
+position = Vector2(2336, 128)
+size = Vector2(64, 192)
+style = 7
+
+[node name="Rock1" parent="." instance=ExtResource("3_platform")]
+position = Vector2(1184, 32)
+size = Vector2(2368, 64)
+style = 7
+
+[node name="Door1" parent="." instance=ExtResource("31_sliding_door")]
+position = Vector2(672, 160)
+height = 64.0
+
+[node name="Door2" parent="." instance=ExtResource("31_sliding_door")]
+position = Vector2(1056, 160)
+height = 64.0
+
+[node name="Door3" parent="." instance=ExtResource("31_sliding_door")]
+position = Vector2(1440, 160)
+height = 64.0
+
+[node name="Door4" parent="." instance=ExtResource("31_sliding_door")]
+position = Vector2(2080, 160)
+height = 64.0
+
+[node name="Pack1Guard1" parent="." instance=ExtResource("29_prison_guard")]
+position = Vector2(312, 176)
+pack = &"pack1"
+start_facing = -1.0
+
+[node name="Pack1Guard2" parent="." instance=ExtResource("29_prison_guard")]
+position = Vector2(352, 176)
+pack = &"pack1"
+start_facing = -1.0
+
+[node name="Pack1Guard3" parent="." instance=ExtResource("29_prison_guard")]
+position = Vector2(392, 176)
+pack = &"pack1"
+start_facing = -1.0
+
+[node name="Samurai1" parent="." instance=ExtResource("11_samurai")]
+position = Vector2(1888, 176)
+
+[node name="Monk1" parent="." instance=ExtResource("16_monk")]
+position = Vector2(992, 176)
+
+[node name="Room1" parent="." instance=ExtResource("32_locked_room")]
+doors = Array[NodePath]([NodePath("../Door1"), NodePath("../Door2")])
+foes = Array[NodePath]([NodePath("../Monk1")])
+spans = Array[Rect2]([Rect2(704, 64, 320, 64), Rect2(704, 128, 320, 64)])
+
+[node name="Room2" parent="." instance=ExtResource("32_locked_room")]
+doors = Array[NodePath]([NodePath("../Door3"), NodePath("../Door4")])
+foes = Array[NodePath]([NodePath("../Samurai1")])
+spans = Array[Rect2]([Rect2(1472, 64, 576, 64), Rect2(1472, 128, 576, 64)])
+
+[node name="ExtraPackSpot1" type="Marker2D" parent="."]
+position = Vector2(1568, 192)
+metadata/room = NodePath("../Room2")
+
+[node name="ExtraPackSpot2" type="Marker2D" parent="."]
+position = Vector2(800, 192)
+metadata/room = NodePath("../Room1")
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(2272, 136)
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+zoom = Vector2(1.5, 1.5)
+limit_left = 0
+limit_top = 0
+limit_right = 2368
+limit_bottom = 256
+position_smoothing_enabled = true
+script = ExtResource("13_camera")
+
+[node name="HUD" parent="." instance=ExtResource("7_hud")]

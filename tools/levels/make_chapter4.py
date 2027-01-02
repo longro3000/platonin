@@ -1036,6 +1036,19 @@ FIXTURES = {
       "########################",
     ],
   },
+  # Lost-run packs in locked rooms: a pack of three by the start, outside every room, then a small room (five floor
+  # cells, a monk) and a big one (nine floor cells, a samurai), each between two doors and with a pack spot whose line
+  # of three fits on its floor. The big room is listed second, so its spot (the first) names Room2.
+  "tests/fixtures/room_maze.tscn": {
+    "root": "RoomMaze", "title": "Room Maze", "darkness": 0.3, "facings": [-1], "hides": [],
+    "rooms": [(12, 2), (24, 2)],
+    "grid": [
+      "#####################################",
+      "#.........#.....#######.........#...#",
+      "#S..PPP...D.x..mD.....D.x....s..D..G#",
+      "#####################################",
+    ],
+  },
   # The route bot's maze course: from the top right it heads left past a lever (its gate far off in the middle band,
   # so the level holds for the pan), a crate and a rope ninja, drops down the shaft to the bottom band, runs right to
   # pull the lever beside its gate, climbs the wall-jump shaft to the middle band, heads left through the breakable
