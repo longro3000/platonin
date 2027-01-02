@@ -1,4 +1,4 @@
-# ABOUTME: Route rules over a parsed prison maze (maze_grid.Maze): reachability with the gates and doors shut or open, shortest
+# ABOUTME: Route rules over a parsed prison maze (maze_grid.Maze): reachability with gates and doors shut or open, shortest
 # ABOUTME: paths, the route through the levers, reversals, off-path levers, ledges jumped through, locked rooms, mist lights.
 from __future__ import annotations
 
@@ -220,11 +220,14 @@ def _gate_cells(gates):
     return {cell for gate in gates for cell in gate}
 
 
-def reachable(maze, start, goal, gates_shut: bool, opened=()) -> bool:
+def reachable(maze, start, goal, gates_shut: bool, opened=(), doors_shut: bool = False) -> bool:
     """True when a walk leads from start to goal; with gates_shut, every iron gate is as solid as rock but those of the
-    levers in opened (indices in reading order), which stand open, and so is every sliding door, as in a shut room."""
+    levers in opened (indices in reading order), which stand open. Sliding doors stand open unless doors_shut, when
+    every one is as solid as rock, as in a shut room: the gates never shut them."""
     gates = [gate for index, gate in enumerate(maze.gates()) if index not in opened]
-    shut = (_gate_cells(gates) | _gate_cells(maze.doors())) if gates_shut else set()
+    shut = _gate_cells(gates) if gates_shut else set()
+    if doors_shut:
+        shut |= _gate_cells(maze.doors())
     return _search(maze, start, goal, shut) is not None
 
 

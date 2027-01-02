@@ -58,11 +58,16 @@ class ReachableTest(unittest.TestCase):
         self.assertFalse(reachable(corridor, start, goal, gates_shut=True, opened=[1]))
 
 
-    def test_a_shut_door_blocks_like_a_shut_gate(self):
+    def test_a_shut_door_blocks_the_way(self):
         corridor = parse(["#######", "#S.D.G#", "#######"])
         start, goal = corridor.cells("S")[0], corridor.cells("G")[0]
-        self.assertFalse(reachable(corridor, start, goal, gates_shut=True))
+        self.assertFalse(reachable(corridor, start, goal, gates_shut=False, doors_shut=True))
         self.assertTrue(reachable(corridor, start, goal, gates_shut=False))
+
+    def test_shut_gates_leave_doors_open(self):
+        # A door is shut only by its room, never with the gates: the lever rules see every door open.
+        corridor = parse(["#######", "#S.D.G#", "#######"])
+        self.assertTrue(reachable(corridor, corridor.cells("S")[0], corridor.cells("G")[0], gates_shut=True))
 
 
 class LockedRoomTest(unittest.TestCase):
