@@ -186,11 +186,19 @@ func _darken() -> void:
 	shade.color = Color.WHITE.lerp(DARK_TINT, darkness)
 	add_child(shade)
 	for lantern in get_tree().get_nodes_in_group("lanterns"):
-		if is_ancestor_of(lantern):
-			var glow := lantern.get_node("Glow") as PointLight2D
-			glow.energy = GLOW_BASE + darkness
-			glow.enabled = true
-			(lantern as CanvasItem).self_modulate = LANTERN_BURN
+		if is_ancestor_of(lantern) and lantern.is_lit():
+			shine(lantern)
+
+
+## In a dark level, a lit lantern burns at LANTERN_BURN and switches on its Glow; in a lit level it keeps its look. A
+## lantern lit during play calls this too, so it shines like one that started lit.
+func shine(lantern: CanvasItem) -> void:
+	if darkness <= 0.0:
+		return
+	var glow := lantern.get_node("Glow") as PointLight2D
+	glow.energy = GLOW_BASE + darkness
+	glow.enabled = true
+	lantern.self_modulate = LANTERN_BURN
 
 
 ## Stops everything in the level but the camera.

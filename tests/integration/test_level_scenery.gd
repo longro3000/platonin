@@ -98,7 +98,14 @@ func test_level_has_flickering_stone_lanterns() -> void:
 func test_decorations_never_collide() -> void:
 	for node in level.get_tree().get_nodes_in_group("lanterns"):
 		assert_false(node is CollisionObject2D)
-		assert_eq(node.find_children("*", "CollisionObject2D").size(), 0)
+		# A stone lantern's only collision object is the Hurtbox a slash lights it through: never solid, and off
+		# while it burns, so a lit lantern stops nothing, not even a shuriken.
+		for part: CollisionObject2D in node.find_children("*", "CollisionObject2D"):
+			assert_true(part is Area2D, "%s/%s must not block movement" % [node.name, part.name])
+			assert_eq(part.collision_layer & Combat.WORLD_LAYER, 0,
+				"%s/%s is not on the world layer" % [node.name, part.name])
+			if node.is_lit():
+				assert_false((part as Area2D).monitorable, "%s is lit, so nothing hits it" % node.name)
 
 
 func test_camera_is_zoomed_in_by_half() -> void:
