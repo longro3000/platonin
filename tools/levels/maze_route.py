@@ -1,11 +1,11 @@
-# ABOUTME: Route rules over a parsed prison maze (maze_grid.Maze): reachability with the iron gates shut or open, shortest
-# ABOUTME: paths, the full route through the levers in order, reversals, off-path levers and ledges jumped up through.
+# ABOUTME: Route rules over a parsed prison maze (maze_grid.Maze): reachability with the gates and doors shut or open, shortest
+# ABOUTME: paths, the route through the levers, reversals, off-path levers, ledges jumped through, locked rooms, mist lights.
 from __future__ import annotations
 
 import math
 from collections import deque
 
-from maze_grid import ROCK
+from maze_grid import ROCK, in_rects, touches
 
 # A one-way ledge: a slab at the top of its cell. Hopmaru jumps up through it and stands on it, and drops down through it
 # only on the Hook.
@@ -33,6 +33,11 @@ KICKS_OFF = "#BbI"
 # SHAFT_ROWS rows tall.
 SHAFT_WIDTH = 2
 SHAFT_ROWS = 2
+# The way on: what Hopmaru must find to go on (a lever, a door, the goal), and the lanterns, lit or waiting for a slash,
+# whose clear circle in mist (MistRules.LANTERN_CLEAR, 256px) reaches this many cells, in rows or columns.
+WAYS_ON = "LDG"
+LANTERNS = "ou"
+LANTERN_CLEAR_CELLS = 4
 
 
 def _hook_point(maze, cell):
@@ -217,10 +222,30 @@ def _gate_cells(gates):
 
 def reachable(maze, start, goal, gates_shut: bool, opened=()) -> bool:
     """True when a walk leads from start to goal; with gates_shut, every iron gate is as solid as rock but those of the
-    levers in opened (indices in reading order), which stand open."""
+    levers in opened (indices in reading order), which stand open, and so is every sliding door, as in a shut room."""
     gates = [gate for index, gate in enumerate(maze.gates()) if index not in opened]
-    shut = _gate_cells(gates) if gates_shut else set()
+    shut = (_gate_cells(gates) | _gate_cells(maze.doors())) if gates_shut else set()
     return _search(maze, start, goal, shut) is not None
+
+
+def room_skippable(maze, room_cells, doors) -> bool:
+    """True when a walk leads from the start to the goal with the room's doors (those of doors touching room_cells, up,
+    down, left or right) shut and every other door and gate open: the room lies beside the way, not on it."""
+    touching = [door for door in doors if touches(door, room_cells)]
+    return _search(maze, maze.cells("S")[0], maze.cells("G")[0], _gate_cells(touching)) is not None
+
+
+def unlit_ways_on(maze, mist_rects) -> list:
+    """The levers, doors and goal inside the mist ((col, row, w, h) rects, in cells) with no lantern, lit or unlit,
+    within LANTERN_CLEAR_CELLS cells in rows or columns: a way on nobody can see. In reading order."""
+    lanterns = [cell for char in LANTERNS for cell in maze.cells(char)]
+    found = []
+    for cell in sorted((cell for char in WAYS_ON for cell in maze.cells(char)), key=lambda cell: (cell[1], cell[0])):
+        col, row = cell
+        if in_rects(cell, mist_rects) and not any(max(abs(col - x), abs(row - y)) <= LANTERN_CLEAR_CELLS
+                                                  for x, y in lanterns):
+            found.append(cell)
+    return found
 
 
 def path(maze, start, goal) -> list:

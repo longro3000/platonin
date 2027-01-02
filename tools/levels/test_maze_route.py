@@ -1,5 +1,5 @@
-# ABOUTME: Unit tests for maze_route (reachability, shortest paths, the full route through the levers, reversals,
-# ABOUTME: off-path levers, the Hook down a ledge, ledges jumped up through) and the rules chapter 4's grid levels obey.
+# ABOUTME: Unit tests for maze_route (reachability, shortest paths, the route through the levers, reversals, off-path levers,
+# ABOUTME: the Hook down a ledge, ledges jumped through, locked rooms, the way on in mist) and chapter 4's grid level rules.
 import os
 import re
 import unittest
@@ -7,8 +7,8 @@ import unittest
 import make_chapter4
 import maze_route
 from maze_grid import Maze, parse
-from maze_route import (full_route, horizontal_reversals, off_path_levers, path, reachable, stranded_cells,
-                        vertical_reversals)
+from maze_route import (full_route, horizontal_reversals, off_path_levers, path, reachable, room_skippable,
+                        stranded_cells, unlit_ways_on, vertical_reversals)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 
@@ -56,6 +56,59 @@ class ReachableTest(unittest.TestCase):
         self.assertTrue(reachable(corridor, start, goal, gates_shut=True, opened=[0, 1]))
         self.assertFalse(reachable(corridor, start, goal, gates_shut=True, opened=[0]))
         self.assertFalse(reachable(corridor, start, goal, gates_shut=True, opened=[1]))
+
+
+    def test_a_shut_door_blocks_like_a_shut_gate(self):
+        corridor = parse(["#######", "#S.D.G#", "#######"])
+        start, goal = corridor.cells("S")[0], corridor.cells("G")[0]
+        self.assertFalse(reachable(corridor, start, goal, gates_shut=True))
+        self.assertTrue(reachable(corridor, start, goal, gates_shut=False))
+
+
+class LockedRoomTest(unittest.TestCase):
+    def test_a_room_on_the_only_way_cannot_be_skipped(self):
+        maze = parse(["##########", "#S.D..D.G#", "##########"])
+        self.assertFalse(room_skippable(maze, maze.room((4, 1)), maze.doors()))
+
+    def test_a_room_beside_the_way_can_be_skipped(self):
+        # A bypass corridor under the room leads round it to the goal.
+        maze = parse(["##########", "#S.D..D.G#", "#.######.#", "#........#", "##########"])
+        self.assertTrue(room_skippable(maze, maze.room((4, 1)), maze.doors()))
+
+    def test_only_the_room_s_own_doors_shut(self):
+        # A door of another room further on stays open while this room is checked: the first room sits beside the way.
+        maze = parse(["##############", "#S.D..D.D..DG#", "#.######.#####", "#........#####", "##############"])
+        doors = maze.doors()
+        self.assertTrue(room_skippable(maze, maze.room((4, 1)), doors))
+        self.assertFalse(room_skippable(maze, maze.room((9, 1)), doors))
+
+
+# A lever and its gate, a door and the goal in a row: mist_rects over parts of it say which of them stand in mist.
+IN_A_ROW = ["############", "#S.LI..D..G#", "############"]
+
+
+def _with(rows, col, char):
+    """rows with the cell (col, 1) holding char."""
+    return [row[:col] + char + row[col + 1:] if number == 1 else row for number, row in enumerate(rows)]
+
+
+class MistTest(unittest.TestCase):
+    def test_a_lit_or_unlit_lantern_near_a_goal_in_mist_lights_the_way(self):
+        # Four cells from the goal, three from the lever: near enough to light them all.
+        for lantern in "ou":
+            maze = parse(_with(IN_A_ROW, 6, lantern))
+            self.assertEqual(unlit_ways_on(maze, [(3, 0, 9, 3)]), [], lantern)
+
+    def test_a_goal_in_mist_with_no_lantern_near_is_reported(self):
+        maze = parse(IN_A_ROW)
+        self.assertEqual(unlit_ways_on(maze, [(3, 0, 9, 3)]), [(3, 1), (7, 1), (10, 1)], "lever, door and goal")
+        # Out of the mist, the lever and the door need no light.
+        self.assertEqual(unlit_ways_on(maze, [(8, 0, 4, 3)]), [(10, 1)])
+        # Five cells from the goal, a lantern is too far to light it.
+        self.assertEqual(unlit_ways_on(parse(_with(IN_A_ROW, 5, "u")), [(8, 0, 4, 3)]), [(10, 1)])
+
+    def test_no_mist_hides_nothing(self):
+        self.assertEqual(unlit_ways_on(parse(IN_A_ROW), []), [])
 
 
 class PathTest(unittest.TestCase):
@@ -296,6 +349,7 @@ class OffPathLeverTest(unittest.TestCase):
 
 DEEP = [(name, spec) for name, spec in make_chapter4.LEVELS.items() if spec.get("deep")]
 GRID = [(name, spec) for name, spec in make_chapter4.LEVELS.items() if "grid" in spec]
+ROOMED = [(name, spec) for name, spec in GRID if spec.get("rooms")]
 # A lantern lights a cell of the full route within this many cells (in rows or columns).
 LANTERN_LIGHT = 2
 # The only ledge cells a grid level may let Hopmaru reach from below, by level. 4-7's oubliette stair: the ring swing
@@ -410,6 +464,22 @@ class DeepMazeTest(unittest.TestCase):
                     full_route(maze, spec["lever_order"], blocked=closed)
                 except ValueError as error:
                     self.fail("%s: no way round %s: %s" % (name, sorted(closed), error))
+
+
+class ClimbLevelTest(unittest.TestCase):
+    """The temple climb's grid levels: no locked room is skipped, and the way on is never unlit in the mist."""
+
+    def test_no_room_can_be_skipped(self):
+        for name, spec in ROOMED:
+            maze = parse(spec["grid"])
+            for seed in spec["rooms"]:
+                self.assertFalse(room_skippable(maze, maze.room(seed), maze.doors()),
+                                 "%s: the room at %s can be skipped" % (name, seed))
+
+    def test_every_way_on_in_mist_has_a_lantern_near_it(self):
+        # Every lever, door and goal in the mist has a lantern, lit or waiting for a slash, within its clear circle.
+        for name, spec in GRID:
+            self.assertEqual(unlit_ways_on(parse(spec["grid"]), spec.get("mist", [])), [], name)
 
 
 if __name__ == "__main__":

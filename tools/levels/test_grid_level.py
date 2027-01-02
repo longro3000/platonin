@@ -1,5 +1,5 @@
-# ABOUTME: Unit tests for make_chapter4.grid_level: a maze drawn as a text grid becomes level scene text (rock, ledges,
-# ABOUTME: walls before foes, named guard packs, lever-gate pairs, camera and kill line); coordinate levels stay unchanged.
+# ABOUTME: Unit tests for make_chapter4.grid_level: a maze drawn as a text grid becomes level scene text (rock, ledges, walls
+# ABOUTME: before foes, guard packs, lever-gate pairs, doors, rooms, mist, camera, kill line); coordinate levels stay unchanged.
 import os
 import re
 import tempfile
@@ -370,6 +370,145 @@ class GridLevelTest(unittest.TestCase):
         self.assertTrue(self.text.startswith("[gd_scene load_steps=%d format=3]\n" % (count + 1)))
         used = set(re.findall(r'ExtResource\("([^"]+)"\)', self.text))
         self.assertEqual(used, set(resources(self.text)), "every resource is used and every used one is declared")
+
+
+# Two locked rooms in a row: the first, with a pack of two and a pack spot, between a door two cells tall and one a cell
+# tall; the second, bigger, with a monk and a spot two cells wide, between two doors a cell tall.
+ROOMS = [
+    "#########################",
+    "###D....####.........####",
+    "#S.D.PPx.D.D..m..xx..D.G#",
+    "#########################",
+]
+
+
+def room_spec(**changes):
+    base = {"root": "RoomTest", "title": "Room Test", "grid": ROOMS, "facings": [1], "hides": [], "darkness": 0.3,
+            "rooms": [(5, 1), (14, 1)]}
+    base.update(changes)
+    return base
+
+
+def with_cell(rows, col, row, char):
+    return [line[:col] + char + line[col + 1:] if number == row else line for number, line in enumerate(rows)]
+
+
+class GridRoomTest(unittest.TestCase):
+    def setUp(self):
+        self.nodes = nodes(grid_level(room_spec()))
+
+    def named(self, name):
+        return next(node for node in self.nodes if node["name"] == name)
+
+    def test_a_door_becomes_a_sliding_door_hung_from_rock_to_a_floor(self):
+        doors = of_scene(self.nodes, "res://scenes/sliding_door.tscn")
+        self.assertEqual([door["name"] for door in doors], ["Door1", "Door2", "Door3", "Door4"])
+        # Two cells tall, from the rock above row 1 down to the floor under row 2, centered on its doorway as an iron
+        # gate is.
+        self.assertEqual(vector(doors[0]["props"]["position"]), (3.5 * CELL, 2 * CELL))
+        self.assertEqual(doors[0]["props"]["height"], "128.0")
+        self.assertEqual(vector(doors[1]["props"]["position"]), (9.5 * CELL, 2.5 * CELL))
+        self.assertEqual(doors[1]["props"]["height"], "64.0")
+        with self.assertRaisesRegex(ValueError, "door at col 9 row 2 must hang from rock"):
+            grid_level(room_spec(grid=with_cell(ROOMS, 9, 1, ".")))
+        with self.assertRaisesRegex(ValueError, "door at col 9 row 1 must reach down to a floor"):
+            grid_level(room_spec(grid=with_cell(with_cell(ROOMS, 9, 1, "D"), 9, 2, ".")))
+
+    def test_a_room_lists_its_doors_its_foes_and_its_spans(self):
+        first, second = self.named("Room1"), self.named("Room2")
+        self.assertEqual(first["scene"], "res://scenes/locked_room.tscn")
+        self.assertEqual(first["parent"], ".", "a room watches ../Player, so it is a child of the level")
+        self.assertEqual(first["props"]["doors"], 'Array[NodePath]([NodePath("../Door1"), NodePath("../Door2")])')
+        self.assertEqual(first["props"]["foes"],
+                         'Array[NodePath]([NodePath("../Pack1Guard1"), NodePath("../Pack1Guard2")])')
+        # One rect per row of the room's cells: its cells exactly, the doorways outside them.
+        self.assertEqual(first["props"]["spans"], "Array[Rect2]([Rect2(256, 64, 256, 64), Rect2(256, 128, 320, 64)])")
+        self.assertEqual(second["props"]["doors"], 'Array[NodePath]([NodePath("../Door3"), NodePath("../Door4")])')
+        self.assertEqual(second["props"]["foes"], 'Array[NodePath]([NodePath("../Monk1")])')
+        self.assertEqual(second["props"]["spans"], "Array[Rect2]([Rect2(768, 64, 576, 64), Rect2(768, 128, 576, 64)])")
+        order = [node["name"] for node in self.nodes]
+        foes = [i for i, node in enumerate(self.nodes) if node["scene"] in FOE_SCENES]
+        self.assertLess(max(foes), order.index("Room1"), "rooms come after every foe")
+
+    def test_a_room_seed_in_rock_or_a_room_with_one_door_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "rock or a door"):
+            grid_level(room_spec(rooms=[(5, 1), (9, 1)]))
+        with self.assertRaisesRegex(ValueError, "rock or a door"):
+            grid_level(room_spec(rooms=[(5, 1), (9, 2)]))
+        # Without its last door, the second room runs on to the goal: one door is no locked room.
+        with self.assertRaisesRegex(ValueError, "room at col 14 row 1 has 1 door"):
+            grid_level(room_spec(grid=with_cell(ROOMS, 21, 2, ".")))
+
+    def test_the_kill_line_lies_below_every_room_by_more_than_hopmaru_s_body(self):
+        # A fall in a shut room brings him back outside it: the kill line must be past the room's floor before he is.
+        make_chapter4._check_kill_line(201, [(0, 0, 64, 168)])
+        with self.assertRaisesRegex(ValueError, "kill line"):
+            make_chapter4._check_kill_line(200, [(0, 0, 64, 64), (0, 100, 64, 68)])
+
+    def test_pack_spots_are_ordered_by_their_room_s_size(self):
+        spots = [node for node in self.nodes if node["name"].startswith("ExtraPackSpot")]
+        self.assertEqual([spot["type"] for spot in spots], ["Marker2D", "Marker2D"])
+        # The second room has more floor: its spot comes first, at the middle of its run of two, on the floor.
+        self.assertEqual([spot["name"] for spot in spots], ["ExtraPackSpot1", "ExtraPackSpot2"])
+        self.assertEqual(vector(spots[0]["props"]["position"]), (18 * CELL, 3 * CELL))
+        self.assertEqual(spots[0]["props"]["metadata/room"], 'NodePath("../Room2")')
+        self.assertEqual(vector(spots[1]["props"]["position"]), (7.5 * CELL, 3 * CELL))
+        self.assertEqual(spots[1]["props"]["metadata/room"], 'NodePath("../Room1")')
+
+    def test_a_pack_spot_outside_every_room_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "pack spot at col 2 row 2 is outside every room"):
+            grid_level(room_spec(grid=with_cell(ROOMS, 2, 2, "x")))
+        with self.assertRaisesRegex(ValueError, "pack spot at col 5 row 1 has no floor"):
+            grid_level(room_spec(grid=with_cell(ROOMS, 5, 1, "x"), rooms=[(6, 1), (14, 1)]))
+
+
+class GridMistTest(unittest.TestCase):
+    def test_an_unlit_lantern_is_written_unlit(self):
+        found = nodes(grid_level(spec(grid=with_cell(EVERYTHING, 3, 3, "u"))))
+        lanterns = of_scene(found, "res://scenes/stone_lantern.tscn")
+        self.assertEqual([lantern["name"] for lantern in lanterns], ["Lantern1", "Lantern2"])
+        self.assertEqual(vector(lanterns[0]["props"]["position"]), (3.5 * CELL, 4 * CELL))
+        self.assertEqual(lanterns[0]["props"]["lit"], "false")
+        self.assertNotIn("lit", lanterns[1]["props"], "a lit lantern keeps the scene's default")
+
+    def test_mist_rects_are_written_in_pixels(self):
+        found = nodes(grid_level(spec(mist=[(1, 1, 4, 2), (10, 5, 3, 3)])))
+        mist = next(node for node in found if node["name"] == "Mist")
+        self.assertEqual((mist["scene"], mist["parent"]), ("res://scenes/mist.tscn", "."))
+        self.assertEqual(mist["props"]["rects"], "Array[Rect2]([Rect2(64, 64, 256, 128), Rect2(640, 320, 192, 192)])")
+        order = [node["name"] for node in found]
+        self.assertEqual(order.index("Mist") + 1, order.index("HUD"), "the mist draws over the level, under the HUD")
+        plain = grid_level(spec())
+        self.assertNotIn("mist", plain, "a level without mist has no Mist and no mist resource")
+
+    def test_an_ambush_names_the_foe_that_steps_out(self):
+        found = nodes(grid_level(spec(mist=[(10, 1, 5, 3), (12, 6, 4, 2)], ambushes=[(12, 3), (14, 7)])))
+        ambushes = of_scene(found, "res://scenes/mist_ambush.tscn")
+        self.assertEqual([(node["name"], node["props"]["foe"]) for node in ambushes],
+                         [("Ambush1", 'NodePath("../Samurai1")'), ("Ambush2", 'NodePath("../Pack1Guard2")')])
+
+    def test_an_ambush_outside_the_mist_or_on_no_foe_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "ambush at col 12 row 3 lies outside the mist"):
+            grid_level(spec(mist=[(1, 1, 4, 2)], ambushes=[(12, 3)]))
+        with self.assertRaisesRegex(ValueError, "ambush at col 12 row 3 lies outside the mist"):
+            grid_level(spec(ambushes=[(12, 3)]))
+        with self.assertRaisesRegex(ValueError, "ambush at col 13 row 3 stands on no foe"):
+            grid_level(spec(mist=[(10, 1, 5, 3)], ambushes=[(13, 3)]))
+
+    def test_style_and_backdrop_default_to_the_prison(self):
+        found = nodes(grid_level(spec()))
+        stone = [node for node in found if node["name"].startswith(("Rock", "Bolt", "Wall"))]
+        self.assertEqual({node["props"]["style"] for node in stone}, {str(make_chapter4.PRISON)})
+        self.assertEqual(next(node for node in found if node["name"] == "Backdrop")["scene"],
+                         "res://scenes/prison_backdrop.tscn")
+        # Told otherwise, the rock, its bolts and the breakable walls take the level's style; ledges stay planks.
+        hall = nodes(grid_level(spec(style=9, backdrop="35_hall_backdrop")))
+        stone = [node for node in hall if node["name"].startswith(("Rock", "Bolt", "Wall"))]
+        self.assertEqual({node["props"]["style"] for node in stone}, {"9"})
+        self.assertEqual(next(node for node in hall if node["name"] == "Ledge1")["props"]["style"],
+                         str(make_chapter4.PLANK))
+        self.assertEqual(next(node for node in hall if node["name"] == "Backdrop")["scene"],
+                         "res://scenes/temple_hall_backdrop.tscn")
 
 
 class CoordinateLevelsTest(unittest.TestCase):

@@ -1,5 +1,5 @@
 # ABOUTME: Parses a prison maze drawn as text, one character per cell, into rock rects, runs of cells (a guard pack, an
-# ABOUTME: iron gate), cells in reading order and lever-gate pairs. Pure parsing: make_chapter4.py turns it into a scene.
+# ABOUTME: iron gate, a sliding door), cells in reading order, lever-gate pairs and rooms. Pure parsing: make_chapter4.py turns it into a scene.
 from __future__ import annotations
 
 # One character per cell. make_chapter4.grid_level says how each becomes a node.
@@ -11,6 +11,7 @@ LEGEND = {
     "b": "breakable floor block",
     "^": "spikes",
     "I": "iron gate (a vertical run is one gate)",
+    "D": "sliding door (a vertical run is one door)",
     "L": "lever",
     "G": "goal",
     "S": "start",
@@ -20,10 +21,13 @@ LEGEND = {
     "m": "monk",
     "n": "rope ninja (anchored at the rock above)",
     "o": "lit stone lantern",
+    "u": "unlit stone lantern",
     "R": "hook ring (bolted to the rock above)",
     "c": "crate",
+    "x": "extra pack spot (a horizontal run is one spot)",
 }
 ROCK = "#"
+DOOR = "D"
 
 
 class Maze:
@@ -94,6 +98,27 @@ class Maze:
         """Each iron gate: a vertical run of I, in reading order of its top cell."""
         return self.runs("I", vertical=True)
 
+    def doors(self) -> list[list[tuple[int, int]]]:
+        """Each sliding door: a vertical run of D, in reading order of its top cell."""
+        return self.runs(DOOR, vertical=True)
+
+    def room(self, seed: tuple[int, int]) -> set[tuple[int, int]]:
+        """The cells joined to seed, up, down, left and right, through anything but rock and sliding doors (one-way
+        ledges too): a locked room, walled by rock and shut by its doors. Raises ValueError when seed is rock or a door."""
+        if self.at(*seed) in ROCK + DOOR:
+            raise ValueError("a room's seed at col %d row %d lies in rock or a door" % seed)
+        cols, rows = self.size
+        found = {seed}
+        frontier = [seed]
+        while frontier:
+            col, row = frontier.pop()
+            for step in ((col + 1, row), (col - 1, row), (col, row + 1), (col, row - 1)):
+                if 0 <= step[0] < cols and 0 <= step[1] < rows and step not in found and \
+                        self.at(*step) not in ROCK + DOOR:
+                    found.add(step)
+                    frontier.append(step)
+        return found
+
     def lever_gates(self) -> list[tuple[tuple[int, int], list[tuple[int, int]]]]:
         """(lever cell, gate cells) pairs: the n-th lever in reading order opens the n-th gate."""
         return list(zip(self.cells("L"), self.gates()))
@@ -101,6 +126,17 @@ class Maze:
     def _holds(self, cell: tuple[int, int], char: str) -> bool:
         col, row = cell
         return 0 <= row < len(self.rows) and 0 <= col < len(self.rows[row]) and self.rows[row][col] == char
+
+
+def touches(run: list[tuple[int, int]], cells: set[tuple[int, int]]) -> bool:
+    """True when a cell of run lies right beside (up, down, left or right of) one of cells: a door into a room."""
+    return any((col + dx, row + dy) in cells for col, row in run for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+
+
+def in_rects(cell: tuple[int, int], rects: list[tuple[int, int, int, int]]) -> bool:
+    """True when cell lies inside one of the (col, row, w, h) rects."""
+    col, row = cell
+    return any(x <= col < x + w and y <= row < y + h for x, y, w, h in rects)
 
 
 def parse(rows: list[str]) -> Maze:

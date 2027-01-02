@@ -1,8 +1,8 @@
 # ABOUTME: Unit tests for maze_grid: parsing a prison maze drawn as text, one character per cell, into rock rects, runs
-# ABOUTME: (guard packs, iron gates), cells in reading order and lever-gate pairs; malformed grids are rejected.
+# ABOUTME: (guard packs, iron gates, doors), cells in reading order, lever-gate pairs and rooms; bad grids are rejected.
 import unittest
 
-from maze_grid import parse
+from maze_grid import LEGEND, parse
 
 
 class MazeGridTest(unittest.TestCase):
@@ -56,6 +56,47 @@ class MazeGridTest(unittest.TestCase):
         self.assertEqual(gates, [[(3, 1), (3, 2), (3, 3)]])
         # Read across the rows instead, the same cells are three runs of one.
         self.assertEqual(len(maze.runs("I")), 3)
+
+    def test_a_vertical_run_of_D_is_one_door(self):
+        maze = parse([
+            "#########",
+            "#...D..D#",
+            "#S..D..D#",
+            "#########",
+        ])
+        self.assertEqual(maze.doors(), [[(4, 1), (4, 2)], [(7, 1), (7, 2)]])
+
+    def test_a_room_floods_to_rock_and_doors(self):
+        # The room between the two doors: across its one-way ledge and up into the nook above it, but never through a
+        # door or into the rock.
+        maze = parse([
+            "###########",
+            "#...##.####",
+            "#...D.-..D#",
+            "#S..D....D#",
+            "###########",
+        ])
+        room = maze.room((5, 3))
+        self.assertEqual(room, {(6, 1), (5, 2), (6, 2), (7, 2), (8, 2), (5, 3), (6, 3), (7, 3), (8, 3)})
+        self.assertFalse(room & set(maze.cells("D")), "a door's cells belong to no room")
+
+    def test_a_room_seeded_in_rock_or_a_door_is_rejected(self):
+        maze = parse(["########", "#S.D..G#", "#..D...#", "########"])
+        with self.assertRaisesRegex(ValueError, "rock or a door"):
+            maze.room((0, 0))
+        with self.assertRaisesRegex(ValueError, "rock or a door"):
+            maze.room((3, 1))
+
+    def test_the_legend_knows_unlit_lanterns_and_pack_spots(self):
+        maze = parse([
+            "########",
+            "#S.u.xx#",
+            "########",
+        ])
+        self.assertEqual(maze.cells("u"), [(3, 1)])
+        self.assertEqual(maze.runs("x"), [[(5, 1), (6, 1)]])
+        for char in "Dux":
+            self.assertIn(char, LEGEND)
 
     def test_levers_pair_with_gates_in_reading_order(self):
         # The first lever in reading order is the top-right one; the first gate is the one whose top is highest.

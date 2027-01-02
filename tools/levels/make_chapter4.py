@@ -2,7 +2,7 @@
 # ABOUTME: tunnels inside the mountain, bending bamboo) from compact specs, and the prison under it (and grid test fixtures) from mazes drawn as text grids. Run from the project root: python3 tools/levels/make_chapter4.py (then reimport in Godot).
 import sys
 import os
-from maze_grid import parse
+from maze_grid import in_rects, parse, touches
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 STONE, CAVE, TEMPLE = 2, 5, 6
 # The temple grounds' floor, and the great stage deck up on its pillars.
@@ -217,6 +217,9 @@ GRID_KILL_DROP = 200
 STANDING = 16
 GOAL_RISE = 56
 LEVER_RISE = 32
+# Hopmaru's body is this tall: a fall in a shut room must cross the room's floor by more than it before the kill line,
+# so the room lets him go (its entry door opening) before he is brought back outside it.
+PLAYER_BODY = 2 * STANDING
 # Levers and gates share a painted mark: IronGate.MARK_COLORS has four.
 MARKS = 4
 # What a breakable wall may hide: BreakableWall.HIDDEN_THINGS.
@@ -250,6 +253,11 @@ GRID_RESOURCES = [
     ("28_iron_gate", "PackedScene", "res://scenes/iron_gate.tscn"),
     ("29_prison_guard", "PackedScene", "res://scenes/prison_guard.tscn"),
     ("30_control_text", "Script", "res://scripts/control_text.gd"),
+    ("31_sliding_door", "PackedScene", "res://scenes/sliding_door.tscn"),
+    ("32_locked_room", "PackedScene", "res://scenes/locked_room.tscn"),
+    ("33_mist", "PackedScene", "res://scenes/mist.tscn"),
+    ("34_mist_ambush", "PackedScene", "res://scenes/mist_ambush.tscn"),
+    ("35_hall_backdrop", "PackedScene", "res://scenes/temple_hall_backdrop.tscn"),
 ]
 # Lone foes: (grid character, node name, resource id).
 GRID_FOES = [("s", "Samurai", "11_samurai"), ("a", "Archer", "12_archer"), ("m", "Monk", "16_monk")]
@@ -313,12 +321,51 @@ def _check_spec(maze, spec, walls):
     if len(maze.cells("L")) > MARKS:
         raise ValueError("%d levers, but only %d marks to tell them apart" % (len(maze.cells("L")), MARKS))
     for char, what in (("S", "the start"), ("G", "the goal"), ("L", "a lever"), ("P", "a guard"), ("s", "a samurai"),
-                       ("a", "an archer"), ("m", "a monk"), ("n", "a rope ninja"), ("o", "a lantern"), ("c", "a crate"),
-                       ("^", "spikes")):
+                       ("a", "an archer"), ("m", "a monk"), ("n", "a rope ninja"), ("o", "a lantern"),
+                       ("u", "an unlit lantern"), ("c", "a crate"), ("^", "spikes"), ("x", "a pack spot")):
         for cell in maze.cells(char):
             _needs_floor(maze, cell, what)
     for col, row, _template in spec.get("hints", []):
         _needs_floor(maze, (col, row), "a hint")
+
+
+def _hung(maze, run, what):
+    """The (x, y, height) of a gate or door filling a vertical run of cells: centered on the run, which must hang from the
+    rock above it and reach down to a floor."""
+    (col, top_row), bottom_row = run[0], run[-1][1]
+    if top_row == 0 or maze.at(col, top_row - 1) != "#":
+        raise ValueError("the %s at col %d row %d must hang from rock" % (what, col, top_row))
+    if maze.at(col, bottom_row + 1) not in "#-":
+        raise ValueError("the %s at col %d row %d must reach down to a floor" % (what, col, top_row))
+    top, bottom = top_row * CELL, (bottom_row + 1) * CELL
+    return _mid_x(run[0]), (top + bottom) / 2, bottom - top
+
+
+def _spans(cells):
+    """A room's cells as px rects (x, y, w, h): one per row's run of cells, top row first."""
+    runs = []
+    for col, row in sorted(cells, key=lambda cell: (cell[1], cell[0])):
+        if runs and runs[-1][1] == row and runs[-1][0] + runs[-1][2] == col:
+            runs[-1][2] += 1
+        else:
+            runs.append([col, row, 1])
+    return [(col * CELL, row * CELL, w * CELL, CELL) for col, row, w in runs]
+
+
+def _check_kill_line(kill_y, spans):
+    """Raises ValueError unless the kill line lies more than PLAYER_BODY below every span's bottom."""
+    for x, y, w, h in spans:
+        if kill_y - (y + h) <= PLAYER_BODY:
+            raise ValueError("the kill line at y %s is not more than %dpx below the room span at (%s, %s)" % (
+                num(kill_y), PLAYER_BODY, num(x), num(y)))
+
+
+def _rect2s(rects):
+    return "Array[Rect2]([%s])" % ", ".join("Rect2(%s)" % ", ".join(num(v) for v in rect) for rect in rects)
+
+
+def _node_paths(names):
+    return "Array[NodePath]([%s])" % ", ".join('NodePath("../%s")' % name for name in names)
 
 
 def _over_the_goal(maze, rect):
@@ -351,20 +398,25 @@ def grid_level(spec, out_path=None):
     """A prison level's scene text from a maze drawn as a text grid: spec["grid"] (its rows), "root", "title", "darkness",
     "facings" (1 or -1 per guard pack, in reading order) and "hides" (per breakable wall, in reading order); "tint" and
     "hints" ((col, row, template) each: a control text label standing on that cell's floor) and "ring_lift" ({(col, row):
-    pixels} raising a hook ring that far above its cell's middle) are optional. Written to
-    out_path when given. Breakable walls come before every foe in the tree, so an opened wall's dark inside never draws
-    over a foe walking through it; a wall that hides the gate also covers the goal beside it."""
+    pixels} raising a hook ring that far above its cell's middle) are optional, as are "style" (the Platform.Style of
+    its rock, bolts and breakable walls; PRISON by default), "backdrop" (its backdrop's resource id; the prison's by
+    default), "rooms" (a seed cell per locked room: the room is every cell joined to it short of rock and doors, with
+    two or more doors), "mist" ((col, row, w, h) rects, in cells) and "ambushes" (the cells of foes that step out of the
+    mist). Written to out_path when given. Breakable walls come before every foe in the tree, so an opened wall's dark
+    inside never draws over a foe walking through it; a wall that hides the gate also covers the goal beside it. Rooms
+    come after every foe, as children of the level, since each watches its ../Player."""
     maze = parse(spec["grid"])
     cols, rows = maze.size
     width, height = cols * CELL, rows * CELL
     walls = sorted([(rect, False) for rect in maze.rects("B")] + [(rect, True) for rect in maze.rects("b")],
                    key=lambda wall: (wall[0][1], wall[0][0]))
     _check_spec(maze, spec, walls)
+    style = spec.get("style", PRISON)
     body = []
     body.append('[node name="%s" type="Node2D"]\nscript = ExtResource("1_level")\nkill_y = %d.0\nchapter = ExtResource("8_chapter")\nlevel_title = "%s"\ndarkness = %s\nmaze_rows = PackedStringArray(%s)\n'
                 % (spec["root"], height + GRID_KILL_DROP, spec["title"], num(spec["darkness"]),
                    ", ".join('"%s"' % row for row in maze.rows)))
-    backdrop = '[node name="Backdrop" parent="." instance=ExtResource("26_prison_backdrop")]\n'
+    backdrop = '[node name="Backdrop" parent="." instance=ExtResource("%s")]\n' % spec.get("backdrop", "26_prison_backdrop")
     if "tint" in spec:
         backdrop += "tint = Color(%s, %s, %s, 1)\n" % spec["tint"]
     body.append(backdrop)
@@ -379,7 +431,7 @@ def grid_level(spec, out_path=None):
             top -= TILE
         if row + h < rows and all(maze.at(x, row + h) == "#" for x in range(col, col + w)):
             bottom += TILE
-        rocks.append((row, col, _platform("Rock%d" % number, col * CELL, top, (col + w) * CELL, bottom)))
+        rocks.append((row, col, _platform("Rock%d" % number, col * CELL, top, (col + w) * CELL, bottom, style=style)))
     body.extend(text for _, _, text in sorted(rocks, key=lambda rock: (-rock[0], rock[1])))
     for number, run in enumerate(maze.runs("-"), 1):
         (left_col, row), right_col = run[0], run[-1][0]
@@ -398,38 +450,50 @@ def grid_level(spec, out_path=None):
         x, y = _mid_x(cell), cell[1] * CELL + CELL / 2 - lifts.get(cell, 0)
         roof = _rock_above(maze, cell, "a hook ring")
         if roof < y - RING_TOP:
-            body.append(_platform("Bolt%d" % number, x - 16, roof, x + 16, y - RING_TOP))
+            body.append(_platform("Bolt%d" % number, x - 16, roof, x + 16, y - RING_TOP, style=style))
         rings.append(_instance("Ring%d" % number, "24_ring", (x, y)))
     levers = []
     for number, (lever, gate) in enumerate(maze.lever_gates(), 1):
-        (col, top_row), bottom_row = gate[0], gate[-1][1]
-        if top_row == 0 or maze.at(col, top_row - 1) != "#":
-            raise ValueError("the iron gate at col %d row %d must hang from rock" % (col, top_row))
-        if maze.at(col, bottom_row + 1) not in "#-":
-            raise ValueError("the iron gate at col %d row %d must reach down to a floor" % (col, top_row))
-        top, bottom = top_row * CELL, (bottom_row + 1) * CELL
-        body.append(_instance("Gate%d" % number, "28_iron_gate", (_mid_x(gate[0]), (top + bottom) / 2),
-                              ["height = %d.0" % (bottom - top), "mark = %d" % (number - 1)]))
+        x, y, gate_height = _hung(maze, gate, "iron gate")
+        body.append(_instance("Gate%d" % number, "28_iron_gate", (x, y),
+                              ["height = %d.0" % gate_height, "mark = %d" % (number - 1)]))
         levers.append(_instance("Lever%d" % number, "27_lever", (_mid_x(lever), _floor_y(lever) - LEVER_RISE),
                                 ['gate = NodePath("../Gate%d")' % number, "mark = %d" % (number - 1)]))
+    doors = maze.doors()
+    for number, door in enumerate(doors, 1):
+        x, y, door_height = _hung(maze, door, "sliding door")
+        body.append(_instance("Door%d" % number, "31_sliding_door", (x, y), ["height = %d.0" % door_height]))
+    rooms = []  # (cells, door numbers), one per seed
+    for seed in spec.get("rooms", []):
+        cells = maze.room(seed)
+        numbers = [number for number, door in enumerate(doors, 1) if touches(door, cells)]
+        if len(numbers) < 2:
+            raise ValueError("the room at col %d row %d has %d door(s): a locked room needs one at each way in and out"
+                             % (seed[0], seed[1], len(numbers)))
+        rooms.append((cells, numbers))
+    spans = [_spans(cells) for cells, _numbers in rooms]
+    _check_kill_line(height + GRID_KILL_DROP, [span for room_spans in spans for span in room_spans])
     for number, (((col, row, w, h), floor_block), hidden) in enumerate(zip(walls, spec["hides"]), 1):
         if hidden == "gate":
             col, w = _over_the_goal(maze, (col, row, w, h))
-        extra = ["style = %d" % PRISON] + (["floor_block = true"] if floor_block else []) + ['hides = &"%s"' % hidden]
+        extra = ["style = %d" % style] + (["floor_block = true"] if floor_block else []) + ['hides = &"%s"' % hidden]
         body.append(_instance("Wall%d" % number, "21_breakable_wall", ((col + w / 2) * CELL, (row + h / 2) * CELL),
                               ["size = %s" % vec(w * CELL, h * CELL)] + extra))
     for number, run in enumerate(maze.runs("^"), 1):
         body.append(_instance("Spikes%d" % number, "17_spikes", ((run[0][0] + len(run) / 2) * CELL, _floor_y(run[0])),
                               ["width = %d.0" % (len(run) * CELL)]))
-    for number, cell in enumerate(maze.cells("o"), 1):
-        body.append(_instance("Lantern%d" % number, "5_lantern", (_mid_x(cell), _floor_y(cell))))
+    # Lit and unlit lanterns, numbered together in reading order.
+    for number, cell in enumerate(sorted(maze.cells("o") + maze.cells("u"), key=lambda cell: (cell[1], cell[0])), 1):
+        unlit = ["lit = false"] if maze.at(*cell) == "u" else []
+        body.append(_instance("Lantern%d" % number, "5_lantern", (_mid_x(cell), _floor_y(cell)), unlit))
     for number, cell in enumerate(maze.cells("c"), 1):
         body.append(_instance("Crate%d" % number, "18_crate", (_mid_x(cell), _floor_y(cell))))
     for number, (col, row, template) in enumerate(spec.get("hints", []), 1):
         body.append(_hint(number, (col, row), template))
     body.extend(rings)
     body.extend(levers)
-    # Foes, after every breakable wall.
+    # Foes, after every breakable wall; foes lists (cell, node name) in tree order.
+    foes = []
     for number, (run, facing) in enumerate(zip(maze.runs("P"), spec["facings"]), 1):
         # One guard per P, standing GUARD_SPACING apart in a line centered on the run.
         middle = (run[0][0] + len(run) / 2) * CELL
@@ -437,9 +501,11 @@ def grid_level(spec, out_path=None):
             x = middle + (i - (len(run) - 1) / 2) * GUARD_SPACING
             body.append(_instance("Pack%dGuard%d" % (number, i + 1), "29_prison_guard", (x, _floor_y(cell) - STANDING),
                                   ['pack = &"pack%d"' % number, "start_facing = %d.0" % facing]))
+            foes.append((cell, "Pack%dGuard%d" % (number, i + 1)))
     for char, name, rid in GRID_FOES:
         for number, cell in enumerate(maze.cells(char), 1):
             body.append(_instance("%s%d" % (name, number), rid, (_mid_x(cell), _floor_y(cell) - STANDING)))
+            foes.append((cell, "%s%d" % (name, number)))
     for number, cell in enumerate(maze.cells("n"), 1):
         # Hung from the rock above: the bottom of his swing is a standing ninja's height over the floor, or a little
         # higher, so the rock must be three cells above his floor.
@@ -448,10 +514,39 @@ def grid_level(spec, out_path=None):
             raise ValueError("the rope ninja at col %d row %d needs rock %d-%dpx above his floor, not %d" % (
                 cell[0], cell[1], ROPE + STANDING, ROPE + STANDING + CELL // 2, floor_y - anchor))
         body.append(_instance("Ninja%d" % number, "14_ninja", (_mid_x(cell), anchor)))
+        foes.append((cell, "Ninja%d" % number))
+    for number, ((cells, numbers), room_spans) in enumerate(zip(rooms, spans), 1):
+        body.append('[node name="Room%d" parent="." instance=ExtResource("32_locked_room")]\ndoors = %s\nfoes = %s\n'
+                    'spans = %s\n' % (number, _node_paths("Door%d" % door for door in numbers),
+                                      _node_paths(name for cell, name in foes if cell in cells), _rect2s(room_spans)))
+    # Extra pack spots, the rooms with the most floor first (a stable sort, so ties keep reading order).
+    floor = [sum(1 for col, row in cells if maze.at(col, row + 1) in FLOORS) for cells, _numbers in rooms]
+    spots = []
+    for run in maze.runs("x"):
+        room = next((index for index, (cells, _numbers) in enumerate(rooms) if run[0] in cells), None)
+        if room is None:
+            raise ValueError("the pack spot at col %d row %d is outside every room" % run[0])
+        spots.append((run, room))
+    spots.sort(key=lambda spot: -floor[spot[1]])
+    for number, (run, room) in enumerate(spots, 1):
+        body.append('[node name="ExtraPackSpot%d" type="Marker2D" parent="."]\nposition = %s\nmetadata/room = NodePath("../Room%d")\n'
+                    % (number, vec((run[0][0] + len(run) / 2) * CELL, _floor_y(run[0])), room + 1))
+    mist = spec.get("mist", [])
+    named = dict(foes)
+    for number, cell in enumerate(spec.get("ambushes", []), 1):
+        if not in_rects(cell, mist):
+            raise ValueError("the ambush at col %d row %d lies outside the mist" % cell)
+        if cell not in named:
+            raise ValueError("the ambush at col %d row %d stands on no foe" % cell)
+        body.append('[node name="Ambush%d" parent="." instance=ExtResource("34_mist_ambush")]\nfoe = NodePath("../%s")\n'
+                    % (number, named[cell]))
     goal = maze.cells("G")[0]
     body.append('[node name="Goal" parent="." instance=ExtResource("4_goal")]\nposition = %s\n' % vec(_mid_x(goal), _floor_y(goal) - GOAL_RISE))
     body.append('[node name="Player" parent="." instance=ExtResource("2_player")]\n')
     body.append('[node name="Camera2D" type="Camera2D" parent="Player"]\nzoom = Vector2(1.5, 1.5)\nlimit_left = 0\nlimit_top = 0\nlimit_right = %d\nlimit_bottom = %d\nposition_smoothing_enabled = true\nscript = ExtResource("13_camera")\n' % (width, height))
+    if mist:
+        body.append('[node name="Mist" parent="." instance=ExtResource("33_mist")]\nrects = %s\n'
+                    % _rect2s([(col * CELL, row * CELL, w * CELL, h * CELL) for col, row, w, h in mist]))
     body.append('[node name="HUD" parent="." instance=ExtResource("7_hud")]\n')
     used = "".join(body)
     header = "".join('[ext_resource type="%s" path="%s" id="%s"]\n' % (kind, path, rid)
